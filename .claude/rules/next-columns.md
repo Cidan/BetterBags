@@ -196,11 +196,34 @@ compute what the most compact layout is possible, but making sure section names 
   ever placed across by a measured pixel length. So a section's left edge and every icon line up with every other section's, wherever it stands down the bag.
 - **Down the bag, the usual spacing, nothing more:** a section under another stands `SectionSpacing` below it, the same as outside compact, in whole pixels. Asked, of a first version
   that kept icons on a grid of rows too, each title taking a whole row of it (about 14 pixels more between sections): "why when we have compact sections, do we have a wider gap on the
-  Y axis between sections? feels... like that defeats the purpose". So a section tucked beside a taller one does not line up with that section's rows (the "no disjoint rows" the player
-  gave up for this, below). Compact is never looser than the layout it replaces.
+  Y axis between sections? feels... like that defeats the purpose". So a section stacked beside a taller one does not line up with that section's icon rows (chosen again
+  for the rows, below). Compact is never looser than the layout it replaces.
 - **Packing** (`compactPlaces`): in the bag's order, each section takes the place where it ends highest, whichever its bag's columns, beside a
-  taller section or in a hole an earlier one left; for one height, its usual shape, then the leftmost place. Only here does §7a's "no disjoint
-  rows" not hold (asked, above); section columns keep it.
+  taller section or in a hole an earlier one left; for one height, its usual shape, then the leftmost place. Sections stand in rows (below): §7a's
+  "no disjoint rows" holds for every section on a row's line, and gives way (asked, above) only for a section stacked within a taller one.
+- **Rows** (`compactInRow`, `compactNested`, `compactAbsorbs`, `compactStand`). Reported on WoW: Forever (2026-11-28, from a `/bbdb` backpack dump with
+  Compact Sections on, Guild Wars 2, 9 cells): Cooking stacked under Other beside Quest and past Quest's bottom, so Leatherworking stacked under Cooking
+  partway down Consumable, the row after: "sections should never be off grid like cooking and leatherworking are right now". Of three ways offered, chosen: a
+  section starts on a row's line, or stacks beside a taller section and ends within that section's height, at the usual spacing, its icons not lined up with
+  the taller section's rows (the others: lining them up, up to 16 units more above each stacked section; or no stacking at all). And: "no icon should be
+  off-center on the grid": every icon stays in the grid's columns (above).
+  - A row's line is the top (the first row) or one spacing below the lowest section of the row before. A row's bottom is its lowest section's.
+  - A section is on a row's line, or stacked directly under a section in its cells (or the cell either side, with a gap between sections, §7c) partway down
+    the row, ending within the row.
+  - No section starts partway down another and ends past that one's bottom (`compactNested`), whichever was placed first: a section on the line beside a
+    stacked one is held to it too. Across the whole row, not only beside it (judgment call, reported to the user): found by the bug review, 12 cells, A 8
+    (cells 0-3, two rows), B 16 (4-7, four rows), C and D (8-11, one row), then S 8 directly under C and D and within B is refused, as it starts partway down A
+    two columns away and ends past it, and goes to a new row (218 to 352 units tall). So every row's sections are nested or apart, and a line partway down a
+    row is one all its sections share. 13 of 600 random bags came out taller than with sections beside it alone, 5 shorter: 0.26% of their height.
+  - A section on a row's line taller than the row merges into its row the rows whose lines are above its bottom (`compactAbsorbs`, `compactStand`), when every
+    section on their lines is directly under a section in its cells (it is then stacked), and it ends at the last merged row's bottom exactly, or at least at
+    the bag's last row's bottom: at any other bottom the next row's line would not be one spacing below it. Found by the random bags: a tall section listed
+    after a row it can stand beside. A merge leaving a section on a merged row's line under nothing in its cells is refused (a section never stands partway
+    down a row in a hole): 10 cells, wide sections off, Annnn 12, a 27-letter B 3, Cnnnnnnnnnn 15, D 12, E 7: E on the first row's line would merge the row
+    of C and D, and D, under nothing (B ends a row higher), so E starts a third row. Found as the one bag of 4,000 small random ones it changed.
+  - The reported bag (`spec/next/content_spec.lua`, the Default theme's lengths; and offline with Guild Wars 2's): Quest and Other; Consumable, Cooking and
+    Reagent; Keep; Junk; Mining and Leatherworking; Miscellaneous and Send For Disenchant. Every row on one line, and the bag no taller (624 units in Guild
+    Wars 2, as before).
 - **Judgment call:** a later section can stand ahead of an earlier one to fill a hole: the first section of a list never moves, each after takes the
   best of what is left. So a bag's order is a priority, not a reading order. Asked for the most compact layout, and order given up only where a hole
   would otherwise stay empty.
@@ -213,8 +236,16 @@ compute what the most compact layout is possible, but making sure section names 
   count (`CountGap`), the count, and what the theme keeps after them (`Sections.Compact.TextEnd`), in whole pixels on the grid it is drawn on, as `placeTitleRow`
   works its room out: `ceil((text + gap) / step)`. A name too long for the whole row is cut, its count kept, as it always was. A count gaining a digit past its cells
   packs the bag afresh rather than cut the name.
-- **Held while it shows** (`compactLayout`, `heldPlaces`), as §7a's widths are held and for the same reason: each section keeps the cell it starts on and its
-  cells until the layout starts afresh, and only finds its row. One more item grows it taller where it stands, and what is under it moves down, never across the bag.
+- **Held while it shows** (`compactLayout`, `heldPlaces`), as §7a's widths are held and for the same reason: each section retains the cell it starts on, its
+  cells, its row, whether it is on the row's line, and its order down the row (its last top), until the layout starts afresh. Only its top is worked out again
+  (`compactPlaces` given held places): row by row, a section on the line at the line, a stacked one directly under the lowest section above it in its cells,
+  and each row one spacing below the lowest section of the row before. One more item grows a section taller where it stands, and what is under it, and every row
+  under its row, moves down, never across the bag. Drawn again with nothing changed, the layout is the one packed: a stacked section listed before the section
+  on the line above it is placed after it, by its last top, as the packing placed it.
+- **Left while it shows (judgment call):** a section that grows where it stands can end past the taller section beside it, or past one it starts partway down,
+  and so can one whose taller neighbour loses items (the bug review: A 16 to 9 left D at 134 to 202, past A's new bottom at 168), until the bag is packed
+  afresh (a sort, its bag closing). The rows under it move down, so every row's line stays one spacing below the row before. Packing
+  afresh while the bag shows would move sections across it, which holding prevents.
   Packed afresh for: a read that starts the layout over, a sort, another tab or view, its bag closing; a window of other cells or other settings; a section coming or
   going (waiting in a dock, leaving, gone); a drag; a count outgrowing its cells; a theme.
 - **Recent Items and Free Space** stay at the full width, above and below, as in §7a. Dock cards lead the column as ever.
@@ -237,7 +268,9 @@ compute what the most compact layout is possible, but making sure section names 
   end; Make It So 16, its bar's end cap. Everything else comes from what a theme already sets: its icon and gap (the grid), its title's place,
   fonts and count gap (the text), its section header and spacing (how far apart sections stand).
 - **Measured offline** (PUC Lua 5.1, mock widgets, wide sections off, 2 columns), compact on against off: 15 sections, a render 1.26 / 1.11 ms; 60 sections at 30 cells, a render 5.16 / 4.45 ms,
-  packed afresh 10.69 / 4.39 ms, every room of a drag (`dragSlots`) 8.76 / 1.61 ms (measured with whole rows; the packing's work is the same). Not measured in game.
+  packed afresh 10.69 / 4.39 ms, every room of a drag (`dragSlots`) 8.76 / 1.61 ms (measured with whole rows; the packing's work is the same). With rows (2026-11-28, 60
+  sections at 30 cells, seed 7): packed afresh 24.0 ms against 20.5 ms without them (58.5 ms before a section taller than a row was tried only on its line), a held
+  render 7.5 / 7.6 ms. Not measured in game.
 - **Known:** a name's room is worked out on the grid it is drawn on, as it must be not to be cut, so a name within a pixel or two of a cell's end can take a
   different number of cells at another Bag Scale, and so the packing can differ. A layout otherwise does not depend on the grid (next-pixel-perfect.md §3; tested at Bag Scales 50% to 150% on three
   screens). A section of few cells looted into while the bag shows grows tall where it stands (25 items in one cell's width), until the next sort or close: the same hold as §7a's.
@@ -245,7 +278,10 @@ compute what the most compact layout is possible, but making sure section names 
 Coverage: `spec/next/content_spec.lua` ("compact"; "packing": the reported bag, the usual spacing down, one grid across, names whole, a hole filled ahead of its order, a narrower shape, its usual shape, a name's width, the
 limit; held: moved down never across, afresh when told, a section going or coming, a count outgrowing its cells, a window of other cells; the exact fit, the gap, wide sections, wide sections off,
 icons across a name's width, a name too long, Fill Order, a narrow window, one column, off; themes: title, count gap, `TextEnd`, none, another grid, a theme applied; `Widest`; 400 random bags keeping every
-icon in the grid's columns, nothing overlapping or closer than the spacing, every name whole and each section as high as it can stand; 300 random snaps leaving every section where it stands; reordering by drag; a drag working each section's width out once; drawn on another grid; a dock and back), `spec/next/pixel_perfect_spec.lua` ("compact": one grid measured on four screens, at a Bag Scale, in every shipped
+icon in the grid's columns, nothing overlapping or closer than the spacing, every name whole and each section as high as it can stand; rows: the reported Forever bag, none partway down another
+past its bottom, the next row a spacing under the tallest of a row, rows merged under a tall section and their sections stacked, no merge leaving a section under nothing, held: the next
+row moving down with a stacked section that grows, a stacked section listed before the section on the line above it; the 400 random bags keeping the rows too, by the spec's own model of them (each section on a row's line, or within every section it starts partway down and directly under one in its
+cells, and none higher that keeps them); 300 random bags drawn again (the places packed), grown (cells kept, only down, nothing overlapping, every row's line a spacing under the row before) and back (the places packed); 300 random snaps leaving every section where it stands; reordering by drag; a drag working each section's width out once; drawn on another grid; a dock and back), `spec/next/pixel_perfect_spec.lua` ("compact": one grid measured on four screens, at a Bag Scale, in every shipped
 theme; the same cells at every Bag Scale; a grip; "in section columns": a real drag), `spec/next/small_spec.lua`, `spec/next/bag_spec.lua`, `spec/config/catalog_spec.lua`,
 `spec/config/settings_effects_spec.lua`, `spec/database_spec.lua`, `spec/core/constants_spec.lua`, `spec/next/settings/content_spec.lua`, `spec/sonata/next_themes_spec.lua`,
 `spec/integration/next_settings_spec.lua`.
@@ -253,8 +289,11 @@ theme; the same cells at every Bag Scale; a grip; "in section columns": a real d
 Mutation-tested: 110 mutations of the first version, which kept rows, and 72 of the packing, every one caught but what cannot be told apart. Of the packing's, seven first survived: five led to tests (a
 drag's slots under Recent Items, their height, how far down they stand; a snap for another window, and for other sections); and two cover for each other (`compactKey`'s start and `compactWidest` counting a
 section's start: either alone finds a layout that fits). Rounding a name or a count up alone cannot be told apart either, as any fraction left in the sum still goes past a whole pixel, while both together are caught.
+Rows: 17 mutations, 15 caught. Two cannot be told apart: the row left out of `compactKey` (in the mocks one icon gap gives the same rows for the same cells), and rows pruned without the
+section's height (`compactFit`: its shapes only get taller). Bug review of the rows: no bug found; the whole-row nesting above, reported to the user; no fixed bag merged rows (merges, and the
+check on a merged row's sections, were caught only by random bags), now two do; the held random bags now check the rows' lines and taking the items away again.
 
-**Not seen in game** since the packing. To check: a bag with wide sections off and a tall section (the reported Consumable 16 with Back, Item Enhancement, Miscellaneous and Quest), on a few themes; drag a section; resize a small panel; loot into a small section with the bag open.
+**Not seen in game** since the packing. To check: a bag with wide sections off and a tall section (the reported Consumable 16 with Back, Item Enhancement, Miscellaneous and Quest), on a few themes; drag a section; resize a small panel; loot into a small section with the bag open. Since the rows: the reported Forever bag; loot into a section stacked in a row with the bag open.
 
 ## 7c. A gap between sections (`NextColumnSplit.apart`)
 
@@ -275,7 +314,7 @@ one section (§7a: that gap keeps every icon on one grid), so a row of sections 
   second column take two rows. Any gap less than a cell would put the second column off the grid.
 - **A wide section spans the cells between** the columns it takes (`cellsOf`, `spanFrom`): across 4 and 3 it is all 8 cells, its icons in
   line with both columns' and its right edge with the row's.
-- **Compact** (§7b): the packing holds the cell either side of a section to the rule its own cells keep (`compactFreeTop`'s `apart`, from
+- **Compact** (§7b): the packing holds the cell either side of a section to the rule its own cells keep (`compactOverlaps`' `apart`, from
   `compactLengths`): nothing whose top and bottom reach within the usual spacing of its own stands closer beside it than an empty cell. So a
   section in the cell after another stands the usual spacing below it, as one under it does, and §7b's "a minimum of the icon grid's normal gap"
   becomes an empty cell. Held places are kept to it when drawn again, and packed afresh when the gap changes (`compactGridKey`).

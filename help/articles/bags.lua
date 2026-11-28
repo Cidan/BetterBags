@@ -181,7 +181,7 @@ articles:Define({
     { setting = "sectionGap", bag = "Backpack" },
     { heading = L:G("Packing") },
     { text = L:G("Fill Order sets how sections fill multiple columns: Side to Side fills a row left to right before starting the next row, while Top to Bottom fills down a column before starting the next column. In both modes, sections positioned side by side retain aligned row lines.") },
-    { text = L:G("Compact Sections packs sections as tightly as their item grids and section names permit, placing sections side by side or into open space beside taller sections so every section is positioned as high as possible while every icon remains on one grid and every section name remains uncut. Because Compact Sections packs freely into open spaces instead of fixed columns, Fill Order is disabled while Compact Sections is on.") },
+    { text = L:G("Compact Sections packs sections as tightly as their item grids and section names permit. Each section starts on the title line of a row, or is stacked directly under another section beside a taller section and ends within that taller section's height. Every icon remains in the columns of one grid, and every section name is displayed whole. While Compact Sections is on, Fill Order is disabled because Compact Sections packs sections into open space rather than fixed columns.") },
     { setting = "sectionFill", bag = "Backpack" },
     { setting = "sectionCompact", bag = "Backpack" },
     { heading = L:G("Wide Sections") },

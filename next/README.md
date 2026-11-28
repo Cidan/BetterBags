@@ -127,10 +127,12 @@ tab's categories in their order, Free Space) and draws the static per-slot item 
 44 pixels; `NextContent:Render` lays them out in one column inside the panel's scroll box, through
 Motion so what changed place glides there. A draw while the panel is hidden is deferred until the panel opens.
 
-Each bag's Layout tab can set its sections out side by side instead, read from the panel at every layout
+Each bag's Layout tab configures side-by-side section layouts using settings read from the panel on every layout
 (`NextPanel:SectionColumns`, `NextContent:SetColumnSource`): Section Columns, Compact Sections, Gap Between Sections (an
-empty cell of the grid between sections side by side), Fill Order and the wide sections' two settings. Every icon in a
-bag stands on one grid. The rules are in `.claude/rules/next-columns.md` §7a to §7c.
+empty grid cell between side-by-side sections), Fill Order, and the two wide-section settings. Every icon in a bag is
+placed in the columns of one grid. With Compact Sections enabled, sections are arranged in rows: each section starts on a
+row's title line, or is stacked directly under another section partway down the row beside a taller section and ends
+within that taller section's height. The layout rules are documented in `.claude/rules/next-columns.md` §7a to §7c.
 
 ## A small panel's width
 
