@@ -2116,6 +2116,80 @@ describe("NextContent", function()
           assert.are.same({ 0, height(1) + SPACING }, place("B"))
         end)
 
+        -- Reported on WoW: Forever, from a backpack dump: Cooking stacked under Other past the bottom of Quest beside it, and
+        -- Leatherworking under Cooking partway down Consumable. Asked: "sections should never be off grid", a section either on a
+        -- row's line, or stacked beside a taller one and ending within its height.
+        it("stands every section on a row's line unless it stacks within a taller one: the reported Forever bag", function()
+          compact()
+          sections({ { "Quest", 12 }, { "Consumable", 10 }, { "Keep", 8 }, { "Junk", 7 }, { "Mining", 5 }, { "Other", 2 },
+            { "Cooking", 1 }, { "Leatherworking", 1 }, { "Miscellaneous", 1 }, { "Reagent", 1 }, { "Send For Disenchant", 1 } })
+          local result = draw(canvas:RowWidth(9))
+          local second = height(2) + SPACING
+          local third = second + height(2) + SPACING
+          local fourth = third + height(1) + SPACING
+          local fifth = fourth + height(1) + SPACING
+          local sixth = fifth + height(1) + SPACING
+          assert.are.same({ 0, 0 }, place("Quest"))
+          assert.are.same({ 6 * STEP, 0 }, place("Other"))
+          assert.are.same({ 0, second }, place("Consumable"))
+          assert.are.same({ 5 * STEP, second }, place("Cooking"), "under Other it ends past Quest")
+          assert.are.same({ 7 * STEP, second }, place("Miscellaneous"))
+          assert.are.same({ 0, third }, place("Keep"))
+          assert.are.same({ 0, fourth }, place("Junk"))
+          assert.are.same({ 7 * STEP, fourth }, place("Reagent"))
+          assert.are.same({ 0, fifth }, place("Mining"))
+          assert.are.same({ 5 * STEP, fifth }, place("Leatherworking"))
+          assert.are.same({ 0, sixth }, place("Send For Disenchant"))
+          assert.are.equal(sixth + height(1), result.Height)
+        end)
+
+        it("stands no section partway down another past that one's bottom", function()
+          compact({ span = false })
+          sections({ { "A", 16 }, { "B", 1 }, { "C", 6 }, { "D", 1 } })
+          draw()
+          assert.are.same({ 4 * STEP, 0 }, place("B"))
+          assert.are.same({ 5 * STEP, 0 }, place("C"))
+          assert.are.equal(cellsWide(3), width("C"))
+          assert.are.same({ 5 * STEP, height(2) + SPACING }, place("D"), "under B it starts partway down C and ends past it")
+        end)
+
+        it("merges the rows under a section on a row's line taller than its row, stacking the sections on their lines", function()
+          compact({ span = false })
+          local long = string.rep("b", 30)
+          sections({ { "A", 4 }, { long, 6 }, { "C", 8 } })
+          draw()
+          assert.are.same({ 0, height(1) + SPACING }, place(long), "under A, too wide beside it")
+          assert.are.same({ 5 * STEP, 0 }, place("C"), "on the first row's line, ending past the row under A")
+          assert.are.equal(cellsWide(2), width("C"))
+          assert.are.same({ start = 0, cells = 5, row = 1, line = false, top = height(1) + SPACING }, canvas.heldPlaces[long],
+            "now stacked under A, in the first row")
+          assert.are.same({ start = 5, cells = 2, row = 1, line = true, top = 0 }, canvas.heldPlaces.C)
+          draw()
+          assert.are.same({ 0, height(1) + SPACING }, place(long), "the same when drawn again")
+          assert.are.same({ 5 * STEP, 0 }, place("C"))
+        end)
+
+        it("merges no rows that would leave a section on a merged row's line under nothing in its cells", function()
+          compact({ span = false })
+          local B = "B" .. string.rep("n", 26)
+          sections({ { "Annnn", 12 }, { B, 3 }, { "Cnnnnnnnnnn", 15 }, { "D", 12 }, { "E", 7 } })
+          draw(canvas:RowWidth(10))
+          local second = height(3) + SPACING
+          assert.are.same({ 4 * STEP, 0 }, place(B))
+          assert.are.same({ 0, second }, place("Cnnnnnnnnnn"), "under Annnn")
+          assert.are.same({ 5 * STEP, second }, place("D"), "under nothing in its cells: B ends a row higher")
+          assert.are.same({ 0, second + height(3) + SPACING }, place("E"), "on the first row's line it would merge D's row")
+        end)
+
+        it("starts the next row a spacing under the tallest of a row, never under what stacks in it", function()
+          compact({ span = false })
+          local long = string.rep("c", 24)
+          sections({ { "A", 12 }, { "B", 1 }, { "Item Enhancement", 1 }, { long, 1 }, { "D", 1 } })
+          draw()
+          assert.are.same({ 4 * STEP, height(1) + SPACING }, place(long), "stacked under B and Item Enhancement, within A")
+          assert.are.same({ 0, height(3) + SPACING }, place("D"), "under the long one it would start past A's bottom")
+        end)
+
         describe("held while it shows", function()
           it("moves a section down when the one above it grows, never across", function()
             compact({ span = false })
@@ -2198,6 +2272,31 @@ describe("NextContent", function()
             draw()
             draw(canvas:RowWidth(12))
             assert.are.same({ 10 * STEP, 0 }, place("Miscellaneous"))
+          end)
+
+          it("moves the next row down with a section stacked in a row that grows past it, every row on its line", function()
+            compact({ span = false })
+            local long = string.rep("e", 24)
+            sections({ { "A", 12 }, { "B", 1 }, { "Item Enhancement", 1 }, { "D", 1 }, { long, 1 } })
+            draw()
+            assert.are.same({ 4 * STEP, height(1) + SPACING }, place("D"))
+            assert.are.same({ 0, height(3) + SPACING }, place(long))
+            sections({ { "A", 12 }, { "B", 1 }, { "Item Enhancement", 1 }, { "D", 2 }, { long, 1 } })
+            draw()
+            assert.are.same({ 4 * STEP, height(1) + SPACING }, place("D"), "where it stands, never across")
+            assert.are.same({ 0, height(1) + SPACING + height(2) + SPACING }, place(long), "a spacing under D, which ends past A")
+          end)
+
+          it("moves a stacked section down under one on the line that grew, whichever comes first in the list", function()
+            compact({ span = false })
+            sections({ { "A", 16 }, { "B", 2 }, { "Item Enhancement", 1 }, { "M", 1 } })
+            draw()
+            assert.are.same({ 4 * STEP, height(1) + SPACING }, place("Item Enhancement"))
+            assert.are.same({ 6 * STEP, 0 }, place("M"), "on the line, above Item Enhancement")
+            sections({ { "A", 16 }, { "B", 2 }, { "Item Enhancement", 1 }, { "M", 2 } })
+            draw()
+            assert.are.same({ 6 * STEP, 0 }, place("M"))
+            assert.are.same({ 4 * STEP, height(2) + SPACING }, place("Item Enhancement"))
           end)
         end)
       end)
@@ -2860,6 +2959,49 @@ describe("NextContent", function()
             or a.top + a.height + SPACING <= b.top or b.top + b.height + SPACING <= a.top)
         end
 
+        local function partway(top, block)
+          return block.top < top and top < block.top + block.height
+        end
+
+        -- broken returns the rule block b breaks among blocks, or nil: a block that starts partway down another ends within it
+        -- and is directly under a block in its own cells (or the cell beside them, with a gap between sections); a block on a
+        -- row's line is at the top, or one spacing below everything above it.
+        local function broken(blocks, b, apart)
+          local nested = false
+          for _, o in ipairs(blocks) do
+            if o ~= b then
+              if partway(b.top, o) then
+                nested = true
+                if b.top + b.height > o.top + o.height then
+                  return "starts partway down " .. o.name .. " and ends past it"
+                end
+              end
+              if partway(o.top, b) and o.top + o.height > b.top + b.height then
+                return o.name .. " starts partway down it and ends past it"
+              end
+            end
+          end
+          if nested then
+            for _, o in ipairs(blocks) do
+              if o ~= b and o.start < b.start + b.cells + apart and b.start < o.start + o.cells + apart
+                and o.top + o.height + SPACING == b.top then
+                return nil
+              end
+            end
+            return "stands partway down a row under nothing"
+          end
+          local above
+          for _, o in ipairs(blocks) do
+            if o ~= b and o.top < b.top then
+              above = math.max(above or 0, o.top + o.height)
+            end
+          end
+          if (above == nil and b.top ~= 0) or (above ~= nil and b.top ~= above + SPACING) then
+            return "starts between two rows"
+          end
+          return nil
+        end
+
         for _, case in ipairs({ { apart = 0, seed = 1244, title = "" }, { apart = 1, seed = 1312, title = ", a gap between sections" } }) do
         it("keeps what was asked, in 400 random bags" .. case.title, function()
           math.randomseed(case.seed)
@@ -2895,7 +3037,8 @@ describe("NextContent", function()
                 assert.is_false(clash(block, other, apart), name .. " and " .. other.name
                   .. " overlap, or stand closer than the spacing or the gap")
               end
-              -- As high as it can stand, in its shape, with what stands before it in the list: right at the top, or right under one.
+              -- As high as it can stand, in its shape, with what stands before it in the list: right at the top, or right under one,
+              -- unless that breaks the rows.
               local tops = { 0 }
               for _, other in ipairs(blocks) do
                 table.insert(tops, other.top + other.height + SPACING)
@@ -2903,16 +3046,29 @@ describe("NextContent", function()
               for start = 0, cells - block.cells do
                 for _, top in ipairs(tops) do
                   if top < block.top then
-                    local higher = { start = start, cells = block.cells, top = top, height = block.height }
+                    local higher = { name = name .. " higher", start = start, cells = block.cells, top = top, height = block.height }
                     local blocked = false
                     for _, other in ipairs(blocks) do
                       blocked = blocked or clash(higher, other, apart)
+                    end
+                    if not blocked then
+                      local with = { higher }
+                      for _, other in ipairs(blocks) do
+                        table.insert(with, other)
+                      end
+                      for _, b in ipairs(with) do
+                        blocked = blocked or broken(with, b, apart) ~= nil
+                      end
                     end
                     assert.is_true(blocked, name .. " would fit higher, at " .. start .. "," .. top)
                   end
                 end
               end
               table.insert(blocks, block)
+            end
+            for _, block in ipairs(blocks) do
+              local why = broken(blocks, block, apart)
+              assert.is_nil(why, block.name .. " " .. tostring(why))
             end
           end
         end)
@@ -2941,6 +3097,62 @@ describe("NextContent", function()
                 .. " snapped to " .. snapped)
             end
             assert.are.equal(snapped, math.min(snapped, canvas:Widest(canvas:RowWidth(snapped))), "and it stays there")
+          end
+        end)
+        end
+
+        for _, case in ipairs({ { gap = false, seed = 1381, title = "" }, { gap = true, seed = 1382, title = ", a gap between sections" } }) do
+        it("draws the places it packed again while it shows, and moves sections only down as others grow" .. case.title, function()
+          math.randomseed(case.seed)
+          local rand = math.random
+          local apart = case.gap and 1 or 0
+          for _ = 1, 300 do
+            compact({ columns = rand(2, 4), span = rand(1, 3) > 1, rows = rand(2, 4), gap = case.gap })
+            local cells = rand(4, 16)
+            local list = randomBag(rand)
+            canvas:ReleaseWidths()
+            sections(list)
+            draw(canvas:RowWidth(cells))
+            local packed = {}
+            for _, s in ipairs(list) do
+              packed[s[1]] = blockOf(s[1])
+            end
+            draw(canvas:RowWidth(cells))
+            for _, s in ipairs(list) do
+              assert.are.same(packed[s[1]], blockOf(s[1]), s[1] .. " drawn again")
+            end
+            -- A count that gains a digit packs the bag afresh (its name's cells), so each count grows within its digits.
+            local grown = {}
+            for i, s in ipairs(list) do
+              local more = s[2] + (rand(1, 3) == 1 and rand(1, 6) or 0)
+              grown[i] = { s[1], #tostring(more) == #tostring(s[2]) and more or s[2] }
+            end
+            sections(grown)
+            draw(canvas:RowWidth(cells))
+            local blocks, lowest = {}, {}
+            for _, s in ipairs(grown) do
+              local block, was = blockOf(s[1]), packed[s[1]]
+              assert.are.same({ was.start, was.cells }, { block.start, block.cells }, s[1] .. " never across")
+              assert.is_true(block.top >= was.top, s[1] .. " only down")
+              for _, other in ipairs(blocks) do
+                assert.is_false(clash(block, other, apart), s[1] .. " and " .. other.name .. " overlap")
+              end
+              table.insert(blocks, block)
+              local row = canvas.heldPlaces[s[1]].row
+              lowest[row] = math.max(lowest[row] or 0, block.top + block.height)
+            end
+            for _, block in ipairs(blocks) do
+              local held = canvas.heldPlaces[block.name]
+              if held.line then
+                assert.are.equal(held.row == 1 and 0 or lowest[held.row - 1] + SPACING, block.top, block.name
+                  .. " on its row's line, a spacing under the row before")
+              end
+            end
+            sections(list)
+            draw(canvas:RowWidth(cells))
+            for _, s in ipairs(list) do
+              assert.are.same(packed[s[1]], blockOf(s[1]), s[1] .. " where it was packed once the items are gone again")
+            end
           end
         end)
         end

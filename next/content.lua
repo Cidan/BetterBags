@@ -114,6 +114,34 @@ nextContent.MIN_COLUMN_CELLS = 2
 ---@field cells number How many cells it takes.
 ---@field top number How far down it stands, from the top of what is packed.
 ---@field height number How tall it is.
+---@field row number Its row, counted from the top.
+---@field line boolean It is on its row's line, not stacked partway down the row.
+
+-- NextCompactHeld is the place a compact section retains while its canvas is shown (compactLayout).
+---@class (exact) NextCompactHeld
+---@field start number
+---@field cells number
+---@field row number
+---@field line boolean
+---@field top number Its top at the last layout, which orders it within its row.
+
+-- NextCompactBlock is the area a compact section occupies in its row.
+---@class (exact) NextCompactBlock
+---@field top number
+---@field bottom number
+---@field start number
+---@field cells number
+---@field place NextCompactPlace
+
+-- NextCompactRow is a row of compact sections: those on its line, and those stacked partway down it.
+---@class (exact) NextCompactRow
+---@field top number Its line, where the sections on it start.
+---@field bottom number The bottom of its lowest section.
+---@field blocks NextCompactBlock[]
+
+-- NextCompactPacking is what a compact packing has placed so far, row by row.
+---@class (exact) NextCompactPacking
+---@field rows NextCompactRow[]
 
 -- NextCompactLengths is what a compact layout is worked out from.
 ---@class (exact) NextCompactLengths
@@ -147,7 +175,7 @@ nextContent.MIN_COLUMN_CELLS = 2
 ---@field grid? NextColumnSplit The columns its last render laid out, none for one column.
 ---@field heldCells table<string, number> The cells each section takes to stay within its bag's Wide Column Limit, held while it shows (neededCells).
 ---@field heldRows? number The limit it holds them for.
----@field heldPlaces table<string, {start: number, cells: number}> The cells each compact section was packed into, held while it shows (compactLayout).
+---@field heldPlaces table<string, NextCompactHeld> The cells and row each compact section was packed into, retained while it is shown (compactLayout).
 ---@field heldPlacesFor? string The window and settings it holds them for.
 ---@field layoutResets? number Which layout of its bag it holds them for (slotInfo.layoutResets).
 ---@field leaving table<string, number> Sections moved away, left out until this time (GetTime).
@@ -1212,98 +1240,262 @@ local function compactHeight(lengths, entries, cells)
   return lengths.header + math.ceil(entries / cells) * lengths.step - lengths.gap
 end
 
--- compactFreeTop is the highest a section this tall can stand in the cells from start, the usual spacing clear of what stands
--- there: at the top, in a hole, or under the rest. With a gap between sections (apart) the cell either side of it is held to
--- the same, so nothing stands beside it closer than an empty cell.
----@param taken {[1]: number, [2]: number}[][] What stands in each cell, from its top to its bottom.
+-- compactOverlaps returns whether a block occupies the cells from start, or the cell on either side of them when sections have a
+-- gap between them (apart).
+---@param block NextCompactBlock
+---@param start number
+---@param cells number
+---@param apart number
+---@return boolean
+local function compactOverlaps(block, start, cells, apart)
+  return block.start < start + cells + apart and start < block.start + block.cells + apart
+end
+
+-- compactClear returns whether a section of this height at top, in the cells from start, is at least the section spacing from
+-- every block. With a gap between sections (apart) the cell on either side is checked too, so no section is closer beside it
+-- than one empty cell.
+---@param blocks NextCompactBlock[]
+---@param start number
+---@param cells number
+---@param top number
+---@param height number
+---@param lengths NextCompactLengths
+---@return boolean
+local function compactClear(blocks, start, cells, top, height, lengths)
+  for _, block in ipairs(blocks) do
+    if compactOverlaps(block, start, cells, lengths.apart) and block.top < top + height + lengths.spacing - 1e-6
+      and block.bottom + lengths.spacing > top + 1e-6 then
+      return false
+    end
+  end
+  return true
+end
+
+-- compactNested returns whether a section of this height at top nests with every section of its row: it does not start partway
+-- down one and end below it, and none starts partway down it and ends below it. Asked: "sections should never be off grid", of a
+-- section stacked beside a taller one past that one's bottom, and the next section stacked under it partway down the row after.
+---@param row NextCompactRow
+---@param top number
+---@param height number
+---@return boolean
+local function compactNested(row, top, height)
+  local bottom = top + height
+  for _, block in ipairs(row.blocks) do
+    if block.top < top - 1e-6 and top < block.bottom - 1e-6 and bottom > block.bottom + 1e-6 then
+      return false
+    end
+    if top < block.top - 1e-6 and block.top < bottom - 1e-6 and block.bottom > bottom + 1e-6 then
+      return false
+    end
+  end
+  return true
+end
+
+-- compactAbsorbs returns whether a section of this height can be placed on row r's line when it ends below the row. The rows whose
+-- lines are above its bottom merge into row r, so each section on one of their lines must be directly under a section in its
+-- cells (or the cell on either side, apart). Its bottom must equal the bottom of the last merged row, or reach at least the bottom
+-- of the bag's last row: at any other bottom, the next row's line would not be one spacing below it.
+---@param packing NextCompactPacking
+---@param r number
 ---@param start number
 ---@param cells number
 ---@param height number
----@param spacing number
----@param apart number
----@return number
-local function compactFreeTop(taken, start, cells, height, spacing, apart)
-  local top, clear = 0, false
-  while not clear do
-    clear = true
-    for c = math.max(1, start + 1 - apart), math.min(#taken, start + cells + apart) do
-      for _, block in ipairs(taken[c]) do
-        if block[1] < top + height + spacing - 1e-6 and block[2] + spacing > top + 1e-6 then
-          top = block[2] + spacing
-          clear = false
+---@param lengths NextCompactLengths
+---@return boolean
+local function compactAbsorbs(packing, r, start, cells, height, lengths)
+  local rows = packing.rows
+  local top = rows[r].top
+  local bottom = top + height
+  local last = r
+  while rows[last + 1] ~= nil and rows[last + 1].top < bottom - 1e-6 do
+    last = last + 1
+  end
+  if bottom < rows[last].bottom - 1e-6 or (last < #rows and bottom > rows[last].bottom + 1e-6) then
+    return false
+  end
+  for k = r, last do
+    if not compactClear(rows[k].blocks, start, cells, top, height, lengths) then
+      return false
+    end
+  end
+  for k = r + 1, last do
+    for _, block in ipairs(rows[k].blocks) do
+      if block.top < rows[k].top + 1e-6 then
+        local under = false
+        for _, above in ipairs(rows[k - 1].blocks) do
+          under = under or (compactOverlaps(above, block.start, block.cells, lengths.apart)
+            and math.abs(above.bottom + lengths.spacing - block.top) < 1e-6)
+        end
+        if not under then
+          return false
         end
       end
     end
   end
-  return top
+  return true
 end
 
--- compactFit is where a section ends highest, of its shapes: for one height, its usual shape, then the leftmost place.
----@param taken {[1]: number, [2]: number}[][]
+-- compactInRow returns the highest top for a section of this height in row r, in the cells from start, or nil: the row's line, or
+-- directly under a section in its cells (or the cell on either side, apart). A stacked section ends within the row; a section on
+-- the line ends within the row too, unless the rows under it merge into its row (compactAbsorbs).
+---@param packing NextCompactPacking
+---@param r number
+---@param start number
+---@param cells number
+---@param height number
+---@param lengths NextCompactLengths
+---@return number?
+local function compactInRow(packing, r, start, cells, height, lengths)
+  local row = packing.rows[r]
+  -- A section taller than the row can only be placed on its line.
+  if row.top + height > row.bottom + 1e-6 then
+    if compactClear(row.blocks, start, cells, row.top, height, lengths)
+      and compactAbsorbs(packing, r, start, cells, height, lengths) then
+      return row.top
+    end
+    return nil
+  end
+  local tops = { row.top }
+  for _, block in ipairs(row.blocks) do
+    if compactOverlaps(block, start, cells, lengths.apart) then
+      table.insert(tops, block.bottom + lengths.spacing)
+    end
+  end
+  table.sort(tops)
+  for _, top in ipairs(tops) do
+    if top + height > row.bottom + 1e-6 then
+      return nil
+    end
+    if compactClear(row.blocks, start, cells, top, height, lengths) and compactNested(row, top, height) then
+      return top
+    end
+  end
+  return nil
+end
+
+-- compactFit is where a section ends highest, of its shapes, in the rows packed so far or on a new row's line a spacing under
+-- the last: for one height, its usual shape, then the leftmost place.
+---@param packing NextCompactPacking
 ---@param gridCells number
 ---@param shapes number[]
 ---@param entries number
 ---@param lengths NextCompactLengths
 ---@return NextCompactPlace
-local function compactFit(taken, gridCells, shapes, entries, lengths)
-  local best
+local function compactFit(packing, gridCells, shapes, entries, lengths)
+  local rows, best = packing.rows, nil
+  local nextLine = #rows > 0 and rows[#rows].bottom + lengths.spacing or 0
   for _, cells in ipairs(shapes) do
     local height = compactHeight(lengths, entries, cells)
     for start = 0, gridCells - cells do
-      local top = compactFreeTop(taken, start, cells, height, lengths.spacing, lengths.apart)
+      local top, row = nextLine, #rows + 1
+      for r = 1, #rows do
+        -- No place in this row or under it ends higher than the best found.
+        if best ~= nil and rows[r].top + height >= best.top + best.height - 1e-6 then
+          break
+        end
+        local at = compactInRow(packing, r, start, cells, height, lengths)
+        if at ~= nil then
+          top, row = at, r
+          break
+        end
+      end
       if best == nil or top + height < best.top + best.height - 1e-6 then
-        best = { start = start, cells = cells, top = top, height = height }
+        best = { start = start, cells = cells, top = top, height = height, row = row,
+          line = row > #rows or top < rows[row].top + 1e-6 }
       end
     end
   end
   return best
 end
 
--- compactStand marks what a section takes.
----@param taken {[1]: number, [2]: number}[][]
+-- compactStand records the area a section occupies in its row: a new row when the section starts one. For a section on a row's
+-- line that ends below the row, the rows whose lines are above its bottom merge into that row (compactAbsorbs).
+---@param packing NextCompactPacking
 ---@param place NextCompactPlace
-local function compactStand(taken, place)
-  for c = place.start + 1, place.start + place.cells do
-    table.insert(taken[c], { place.top, place.top + place.height })
+local function compactStand(packing, place)
+  local rows = packing.rows
+  local row = rows[place.row]
+  if row == nil then
+    row = { top = place.top, bottom = place.top, blocks = {} }
+    rows[place.row] = row
   end
-end
-
--- compactTaken is an empty grid of so many cells.
----@param gridCells number
----@return {[1]: number, [2]: number}[][]
-local function compactTaken(gridCells)
-  local taken = {}
-  for c = 1, gridCells do
-    taken[c] = {}
+  local bottom = place.top + place.height
+  while rows[place.row + 1] ~= nil and rows[place.row + 1].top < bottom - 1e-6 do
+    local merged = table.remove(rows, place.row + 1)
+    for _, block in ipairs(merged.blocks) do
+      table.insert(row.blocks, block)
+    end
+    row.bottom = math.max(row.bottom, merged.bottom)
   end
-  return taken
+  row.bottom = math.max(row.bottom, bottom)
+  table.insert(row.blocks, { top = place.top, bottom = bottom, start = place.start, cells = place.cells, place = place })
 end
 
 -- compactPlaces packs compact sections onto the icon grid's cells, in their order: each where it ends highest, whatever its bag's
 -- columns, beside a taller section or in a hole an earlier one left, the usual spacing from what stands above it. Asked: "try to
--- compute what the most compact layout is possible, but making sure section names are always visible". Given held places
--- (compactLayout), each keeps its cells and only finds how far down it stands.
+-- compute what the most compact layout is possible, but making sure section names are always visible". Sections are arranged in
+-- rows: each is on a row's line, or stacked partway down a row and ending within it, and a row's line is one spacing below the
+-- lowest section of the row before (compactInRow). With held places (compactLayout), each section retains its cells, its row and
+-- whether it is on the row's line, and only its top is worked out again: row by row, in the order of their last tops, each one
+-- directly under the lowest section above it in its cells, or on the line, and each row one spacing below the one before. A
+-- section that grew moves the sections under it, and the rows below its row, down, never across.
 ---@private
 ---@param grid NextColumnSplit
 ---@param sections NextSection[]
----@param held? table<string, {start: number, cells: number}>
+---@param held? table<string, NextCompactHeld>
 ---@return NextCompactPlace[]
 function canvasProto:compactPlaces(grid, sections, held)
   local lengths = self:compactLengths(grid)
-  local taken, places = compactTaken(grid.cells), {}
-  for _, section in ipairs(sections) do
-    local place
-    if held ~= nil then
-      local at = held[section.name]
-      local height = compactHeight(lengths, #section.entries, at.cells)
-      place = { start = at.start, cells = at.cells, height = height,
-        top = compactFreeTop(taken, at.start, at.cells, height, lengths.spacing, lengths.apart) }
-    else
-      place = compactFit(taken, grid.cells, self:compactShapes(grid, section, lengths.step, lengths.gap), #section.entries, lengths)
+  local packing, places = { rows = {} }, {}
+  if held == nil then
+    for _, section in ipairs(sections) do
+      local place = compactFit(packing, grid.cells, self:compactShapes(grid, section, lengths.step, lengths.gap),
+        #section.entries, lengths)
+      place.section = section
+      compactStand(packing, place)
+      table.insert(places, place)
     end
-    place.section = section
-    compactStand(taken, place)
-    table.insert(places, place)
+    -- A merged row's sections are in the row it merged into, and those on its line are stacked.
+    for r, row in ipairs(packing.rows) do
+      for _, block in ipairs(row.blocks) do
+        block.place.row, block.place.line = r, block.top < row.top + 1e-6
+      end
+    end
+    return places
+  end
+  local byRow = {}
+  for i, section in ipairs(sections) do
+    local at = held[section.name]
+    byRow[at.row] = byRow[at.row] or {}
+    table.insert(byRow[at.row], { section = section, at = at, order = i })
+  end
+  local placeOf, top = {}, 0
+  for r, list in ipairs(byRow) do
+    table.sort(list, function(a, b)
+      if a.at.top ~= b.at.top then
+        return a.at.top < b.at.top
+      end
+      return a.order < b.order
+    end)
+    local row = { top = top, bottom = top, blocks = {} }
+    packing.rows[r] = row
+    -- Sections on the line sort first and have nothing above them in their cells, so they are placed on the line.
+    for _, entry in ipairs(list) do
+      local at, standsAt = entry.at, top
+      for _, block in ipairs(row.blocks) do
+        if compactOverlaps(block, at.start, at.cells, lengths.apart) then
+          standsAt = math.max(standsAt, block.bottom + lengths.spacing)
+        end
+      end
+      local place = { section = entry.section, start = at.start, cells = at.cells, top = standsAt, row = r, line = at.line,
+        height = compactHeight(lengths, #entry.section.entries, at.cells) }
+      compactStand(packing, place)
+      placeOf[entry.section] = place
+    end
+    top = row.bottom + lengths.spacing
+  end
+  for _, section in ipairs(sections) do
+    table.insert(places, placeOf[section])
   end
   return places
 end
@@ -1338,10 +1530,11 @@ local function compactGridKey(grid)
   return table.concat({ grid.cells, grid.count, tostring(grid.wide), tostring(grid.wideRows), grid.apart }, ":")
 end
 
--- compactLayout is where compact sections stand as it draws them. While it shows, each keeps the cells it was packed into, as
--- neededCells holds a width and for the same reason: one more item grows a section taller where it stands, and what is under it
--- moves down, never across the bag. Packed afresh when the layout starts afresh (its bag closes, a sort, another tab), for a
--- window of other cells, when a section comes or goes, for a drag (a place in the list), and when a count outgrows its cells.
+-- compactLayout returns the places of compact sections for a draw. While the canvas is shown, each section retains the cells and
+-- the row it was packed into, as neededCells retains a width and for the same reason: one more item makes a section taller in
+-- place, and the sections under it move down, never across the bag. They are packed afresh when the layout starts afresh (its bag
+-- closes, a sort, another tab), for a window of other cells, when a section is added or removed, for a drag (a place in the list),
+-- and when a count outgrows its cells.
 ---@private
 ---@param grid NextColumnSplit
 ---@param sections NextSection[]
@@ -1354,20 +1547,22 @@ function canvasProto:compactLayout(grid, sections)
   self.heldPlaces, self.heldPlacesFor = {}, key
   if holding then
     for _, place in ipairs(places) do
-      self.heldPlaces[place.section.name] = { start = place.start, cells = place.cells }
+      self.heldPlaces[place.section.name] = { start = place.start, cells = place.cells, row = place.row, line = place.line,
+        top = place.top }
     end
   end
   return places
 end
 
--- compactKey says which cells compact sections stand in, to tell whether two layouts are the same: how far down follows from
--- that, and differs by a pixel or two between windows where the grid's gap closes (gridLengths).
+-- compactKey returns the cells and rows of compact sections, to compare two layouts: the tops follow from them, and differ by a
+-- pixel or two between windows where the grid's gap closes (gridLengths). The row is in the key because such a pixel can decide
+-- whether a section on a row's line merges the rows under it (compactAbsorbs).
 ---@param places NextCompactPlace[]
 ---@return string
 local function compactKey(places)
   local parts = {}
   for _, place in ipairs(places) do
-    table.insert(parts, place.start .. ":" .. place.cells)
+    table.insert(parts, place.start .. ":" .. place.cells .. ":" .. place.row .. ":" .. tostring(place.line))
   end
   return table.concat(parts, ",")
 end
@@ -1890,15 +2085,15 @@ function canvasProto:dragSlots()
   if grid.compact then
     -- Where it stands at a place depends only on the sections before it, so one pass of them finds every place.
     local lengths = self:compactLengths(grid)
-    local taken, entries = compactTaken(grid.cells), #drag.section.entries
+    local packing, entries = { rows = {} }, #drag.section.entries
     local shapes = self:compactShapes(grid, drag.section, lengths.step, lengths.gap)
     for index = first, last do
-      local at = compactFit(taken, grid.cells, shapes, entries, lengths)
+      local at = compactFit(packing, grid.cells, shapes, entries, lengths)
       table.insert(slots, { index = index, x = at.start * places.step, y = places.top + at.top,
         width = at.cells * places.step - places.gap, height = at.height })
       if index < last then
         local other = others[index]
-        compactStand(taken, compactFit(taken, grid.cells, self:compactShapes(grid, other, lengths.step, lengths.gap),
+        compactStand(packing, compactFit(packing, grid.cells, self:compactShapes(grid, other, lengths.step, lengths.gap),
           #other.entries, lengths))
       end
     end
