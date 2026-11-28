@@ -1,0 +1,17 @@
+{
+  "id": 1795894151,
+  "version": "v0.9.5-8-g6b1da03",
+  "channel": "alpha",
+  "date": "2026-11-28",
+  "from": "482c329c4b5f6fe67a49d3ad55f2bb07fa241dd9",
+  "to": "6b1da036f7e57903dd4848fc0d6fb08d819c2254",
+  "headline": "Compact Sections now aligns sections on row title lines.",
+  "entries": [
+    {
+      "category": "Improved",
+      "title": "Align Compact Sections to row title lines",
+      "details": "With Compact Sections on, sections start on row title lines or stack under another section beside a taller section in the same row. While the bag is open, sections stay in their columns and rows and move only vertically, so stacked sections can extend past taller ones until sorted or closed.",
+      "clients": []
+    }
+  ]
+}
