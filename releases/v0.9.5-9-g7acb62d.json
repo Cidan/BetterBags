@@ -1,0 +1,17 @@
+{
+  "id": 1795921862,
+  "version": "v0.9.5-9-g7acb62d",
+  "channel": "alpha",
+  "date": "2026-11-29",
+  "from": "6b1da036f7e57903dd4848fc0d6fb08d819c2254",
+  "to": "7acb62d73ce32c9d8d8b64c214086a3c697755a7",
+  "headline": "Added the Quest Items in Quest Section option to file quest objective items and draw quest outlines.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Quest Items in Quest Section and quest outlines",
+      "details": "Added the Quest Items in Quest Section toggle (General, Items), enabled by default for backpack, bank, and guild bank. It files quest objective items as Quest items and draws quest outlines on Quest and objective items. Search, manual, equipment set, and plugin categories retain their items.",
+      "clients": []
+    }
+  ]
+}
