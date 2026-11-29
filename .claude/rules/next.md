@@ -115,7 +115,10 @@ drew that nobody claimed are released afterwards. A draw on a hidden panel is de
 2. **The tab's categories**, in `tabData.categories` order, each with the tab's items of that
    category in `tabData.items` order. Gaps stay gaps (an empty cell). A category with no cells is
    not shown.
-3. **Free Space**, the tab's `freeSpace` buttons (`SetFreeSlots`), when the data carries it.
+3. **Free Space**, the tab's `freeSpace` buttons (`SetFreeSlots`), when the data carries it. Data marked `hidden` (the
+   bag's Show Free Space off, data-loader.md §8) makes no section and claims none of its buttons, but its slots are still
+   added to `freeTotal`, so the bank's and the guild bank's footers count the same free slots either way; the backpack
+   shows its count only in Free Space's header (currency.md §4), so it shows none while Free Space is hidden.
 
 Sections are kept by name across passes and reused; one not drawn again is hidden and pooled.
 

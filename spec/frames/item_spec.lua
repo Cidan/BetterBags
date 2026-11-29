@@ -18,6 +18,7 @@ local database = StubBetterBagsModule("Database")
 database.GetItemLevelOptions = function() return { color = true, enabled = true } end
 database.GetStackingOptions = function() return { mergeUnstackable = false } end
 database.GetShowAllFreeSpace = function() return false end
+database.GetShowFreeSpace = function() return true end
 database.GetGlowIntensity = function() return 60 end
 
 local color = StubBetterBagsModule("Color")

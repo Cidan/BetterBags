@@ -28,6 +28,7 @@ database.GetGroupsEnabled = function() return true end
 database.GetActiveGroup = function() return 1 end
 database.GetShowBankTabs = function() return false end
 database.GetShowAllFreeSpace = function() return false end
+database.GetShowFreeSpace = function() return true end
 database.GetCategoryFilter = function() return nil end
 database.GetStackingOptions = function()
   return {

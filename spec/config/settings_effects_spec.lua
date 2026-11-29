@@ -99,6 +99,7 @@ describe("What each setting asks the bags for", function()
       SetGroupsEnabled = function() end,
       GetCategoryFilters = function() return {} end,
       SetShowAllFreeSpace = function() end,
+      SetShowFreeSpace = function() end,
       SetPreserveItemGaps = function() end,
       GetNextSectionColumns = function() return 1 end,
       SetNextSectionColumns = function() end,
@@ -188,6 +189,7 @@ describe("What each setting asks the bags for", function()
     { "Merge Unstackable", true },
     { "Don't Merge Partial Stacks", true },
     { "Unmerge on Interactions", true },
+    { "Show Free Space", false },
     { "Show All Free Space Slots", true },
     { "Preserve Empty Slots as Gaps", true },
   }

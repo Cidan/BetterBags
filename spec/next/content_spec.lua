@@ -218,6 +218,38 @@ describe("NextContent", function()
     assert.are.equal(0, canvas.freeTotal, "none without free space")
   end)
 
+  -- Issue #1393: Show Free Space off (the data marks the tab's Free Space hidden) draws no Free Space section and claims
+  -- none of its buttons; the footer still counts its free slots.
+  it("draws no Free Space section for hidden Free Space, and still counts its free slots", function()
+    bind(data({
+      categories = { { name = "Armor" } },
+      items = { item("0_1", "Armor") },
+      free = { showAll = false, hidden = true, buttons = { { slotkey = "1_5", count = 12 }, { slotkey = "5_1", count = 30 } } },
+    }))
+    assert.are.same({ "Armor" }, names())
+    assert.is_nil(canvas.byName["Free Space"])
+    assert.is_nil(buttons["1_5"], "no button drawn for it")
+    assert.is_nil(buttons["5_1"], "no button drawn for it")
+    assert.are.equal(42, canvas.freeTotal)
+    bind(data({ free = { showAll = true, hidden = true, buttons = { { slotkey = "1_5", count = 1 }, { slotkey = "1_6", count = 1 } } } }))
+    assert.are.same({}, names())
+    assert.are.equal(2, canvas.freeTotal)
+  end)
+
+  it("puts away the Free Space section drawn before once Free Space is hidden", function()
+    local slots = { { slotkey = "1_5", count = 12 } }
+    bind(data({ free = { showAll = false, buttons = slots } }))
+    local section = canvas.byName["Free Space"]
+    assert.is_not_nil(section)
+    assert.is_true(claims[buttons["1_5"]])
+    claims = {}
+    bind(data({ free = { showAll = false, hidden = true, buttons = slots } }))
+    assert.is_nil(canvas.byName["Free Space"])
+    assert.are.same({}, names())
+    assert.is_false(section.frame:IsShown())
+    assert.is_nil(claims[buttons["1_5"]], "its button is not claimed again")
+  end)
+
   it("lays its sections out in one column, in rows of as many icons as fit", function()
     local items = {}
     for i = 1, 10 do table.insert(items, item("0_" .. i, "A")) end

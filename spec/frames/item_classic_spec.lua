@@ -126,6 +126,7 @@ local function stubModules()
   override(database, "GetStackingOptions", function() return { mergeUnstackable = false } end)
   override(database, "GetGlowIntensity", function() return 100 end)
   override(database, "GetShowAllFreeSpace", function() return false end)
+  override(database, "GetShowFreeSpace", function() return true end)
 
   local color = stubModule("Color")
   override(color, "GetItemLevelColor", function() return 1, 1, 1 end)

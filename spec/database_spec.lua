@@ -1110,6 +1110,16 @@ describe("Database", function()
       assert.is_true(DB:GetShowAllFreeSpace(const.BAG_KIND.BACKPACK))
     end)
 
+    -- Issue #1393: Free Space is shown in every bag until the player turns it off, in each bag apart.
+    it("GetShowFreeSpace / SetShowFreeSpace", function()
+      assert.is_true(DB:GetShowFreeSpace(const.BAG_KIND.BACKPACK))
+      DB:SetShowFreeSpace(const.BAG_KIND.BACKPACK, false)
+      assert.is_false(DB:GetShowFreeSpace(const.BAG_KIND.BACKPACK))
+      assert.is_true(DB:GetShowFreeSpace(const.BAG_KIND.BANK), "the bank's stays")
+      DB:SetShowFreeSpace(const.BAG_KIND.BACKPACK, true)
+      assert.is_true(DB:GetShowFreeSpace(const.BAG_KIND.BACKPACK))
+    end)
+
     -- Asked: the default of largest section first is BetterBags Next's: "i did mean bbn here".
     it("keeps each design's section order apart", function()
       local kind, view = const.BAG_KIND.BACKPACK, const.BAG_VIEW.SECTION_GRID

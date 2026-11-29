@@ -104,6 +104,7 @@ database.GetCategoryFilter = function() return false end
 database.GetEnableBankBag = function() return false end
 database.GetMarkRecentItems = function() return false end
 database.GetShowAllFreeSpace = function() return true end
+database.GetShowFreeSpace = function() return true end
 
 addon.isRetail = true
 addon.isClassic = false
@@ -1603,6 +1604,53 @@ describe("Items (New Data Farming Engine)", function()
 
       DB.GetGroupsEnabled = originalGetGroupsEnabled
       DB.GetShowAllFreeSpace = originalGetShowAllFreeSpace
+    end)
+
+    -- Issue #1393: with Show Free Space off the tab keeps its Free Space entries, marked hidden: no bag draws a Free
+    -- Space section for them, and BetterBags Next's footer still counts their slots.
+    it("marks a tab's Free Space hidden while Show Free Space is off, in both free space modes", function()
+      local DB = addon:GetModule("Database")
+      local saved = {
+        groups = DB.GetGroupsEnabled, showAll = DB.GetShowAllFreeSpace, shown = DB.GetShowFreeSpace,
+        bags = const.BACKPACK_BAGS,
+      }
+      DB.GetGroupsEnabled = function() return false end
+      const.BACKPACK_BAGS = { [0] = 0 }
+      local ctx = addon:GetModule("Context"):New("TestHiddenFreeSpace")
+      local empties = { { bagid = 0, slotid = 2, slotkey = "0_2", itemInfo = { emptySlotName = "Bag" } } }
+      local byBag = { [0] = { name = "Bag", count = 1, family = 0 } }
+      local function free()
+        return items:Phase10_PartitionIntoTabs(ctx, const.BAG_KIND.BACKPACK, {}, empties, byBag, { [0] = "0_2" }, {})[1]
+          .freeSpace
+      end
+      local asked = {}
+      for _, showAll in ipairs({ true, false }) do
+        DB.GetShowAllFreeSpace = function() return showAll end
+        DB.GetShowFreeSpace = function(_, kind)
+          asked[kind] = true
+          return false
+        end
+        local hidden = free()
+        assert.is_true(hidden.hidden, "showAll " .. tostring(showAll))
+        assert.are.equal(showAll, hidden.showAll)
+        assert.are.same({ "0_2", 1 }, { hidden.buttons[1].slotkey, hidden.buttons[1].count })
+        DB.GetShowFreeSpace = function() return true end
+        assert.is_nil(free().hidden, "shown, showAll " .. tostring(showAll))
+      end
+      assert.are.same({ [const.BAG_KIND.BACKPACK] = true }, asked, "the bag's own setting")
+
+      -- Each bag reads its own: the bank's Free Space shows while the backpack's is hidden.
+      DB.GetShowAllFreeSpace = function() return false end
+      DB.GetShowFreeSpace = function(_, kind) return kind ~= const.BAG_KIND.BACKPACK end
+      local bankEmpties = { { bagid = -1, slotid = 3, slotkey = "-1_3", itemInfo = { emptySlotName = "Bag" } } }
+      local bank = items:Phase10_PartitionIntoTabs(ctx, const.BAG_KIND.BANK, {}, bankEmpties,
+        { [-1] = { name = "Bag", count = 1, family = 0 } }, { [-1] = "-1_3" }, {})[1].freeSpace
+      assert.are.same({ "-1_3", 1 }, { bank.buttons[1].slotkey, bank.buttons[1].count })
+      assert.is_nil(bank.hidden, "the bank's own setting")
+      assert.is_true(free().hidden, "the backpack's own setting")
+
+      DB.GetGroupsEnabled, DB.GetShowAllFreeSpace, DB.GetShowFreeSpace = saved.groups, saved.showAll, saved.shown
+      const.BACKPACK_BAGS = saved.bags
     end)
   end)
 

@@ -173,7 +173,9 @@ category only the bags, color and priority change, and they are saved
 (`DB:UpdateEphemeralItemCategory`; `CreateOrUpdateCategory` keeps them, `CreateCategory` applies
 them over the plugin's values). `GetCustomCategory` also returns the category it found.
 `HideCategory`, `ShowCategory` and `ToggleCategoryShown` do nothing, and `IsCategoryShown` is always
-true: what a plugin hides this way stays shown. Hiding came back as a player's per-bag setting (§10).
+true: what a plugin hides this way stays shown. Hiding came back as a player's per-bag setting (§10). Free Space, which
+the old Hide Category menu also hid, is no category: it has its own per-bag setting, Show Free Space (issue #1393,
+data-loader.md §8).
 
 **Resolution** (`items:GetCategory`, and the vendor's copy in `next/merchant.lua`): an item added by
 hand to a category of yours stays there, whatever the order (§7); a plugin's item lists compete with

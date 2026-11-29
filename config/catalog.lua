@@ -773,6 +773,25 @@ define('fullSectionNames', {
   end,
 })
 
+-- Asked (issue #1393): hiding Free Space came back as a setting of each bag. Off, the data phase marks the tab's Free
+-- Space hidden: neither design draws its section, and BetterBags Next's footer still counts its slots
+-- (data-loader.md §8).
+define('showFreeSpace', {
+  kind = "toggle",
+  bag = true,
+  title = 'Show Free Space',
+  description = function(bag)
+    return 'Display the Free Space section, which lists the empty slots in the ' .. lower(bag) .. ', at the bottom of the '
+      .. lower(bag) .. '.'
+  end,
+  keywords = { 'free space', 'empty slots', 'free slots', 'hide', 'remove' },
+  get = function(_, bag) return db:GetShowFreeSpace(bag.kind) end,
+  set = function(ctx, value, bag)
+    db:SetShowFreeSpace(bag.kind, value)
+    rederive(ctx)
+  end,
+})
+
 define('showAllFreeSpace', {
   kind = "toggle",
   bag = true,
@@ -781,6 +800,7 @@ define('showAllFreeSpace', {
     return 'Show all free space slots, individually, at the bottom of the ' .. lower(bag) .. '.'
   end,
   keywords = { 'free space', 'empty slots' },
+  disabled = function(bag) return not db:GetShowFreeSpace(bag.kind) end,
   get = function(_, bag) return db:GetShowAllFreeSpace(bag.kind) end,
   set = function(ctx, value, bag)
     db:SetShowAllFreeSpace(bag.kind, value)

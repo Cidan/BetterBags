@@ -183,6 +183,7 @@ local function stubModules()
   override(database, "GetActiveGroup", function() return 1 end)
   override(database, "GetShowBankTabs", function() return false end)
   override(database, "GetShowAllFreeSpace", function() return false end)
+  override(database, "GetShowFreeSpace", function() return true end)
   override(database, "GetShowFullSectionNames", function() return false end)
   override(database, "GetItemLevelOptions", function() return { enabled = false, color = false } end)
   override(database, "GetStackingOptions", function() return { mergeUnstackable = false } end)
@@ -620,6 +621,27 @@ describe("Bag Draw: shared item button ownership across global sections and view
       local button2 = itemFrame.buttonsBySlotkey["0_2"]
       assert.is_false(button2.isFreeSlot or false)
       assert.is_true(button2.frame:IsShown())
+    end)
+
+    -- Issue #1393: Show Free Space off marks the tab's Free Space hidden (data/items.lua Phase10_PartitionIntoTabs).
+    it("draws no Free Space section for hidden Free Space, and removes the one drawn before", function()
+      local bag = newBag()
+      bag:Draw(context:New("draw1"), slotInfoWith({ itemAt(0, 1, "Weapons") }, { freeSpaceButton(0, 2, 1) }), function() end)
+      local freeSection = bag.globalSections["Free Space"]
+      local freeButton = itemFrame.buttonsBySlotkey["0_2"]
+      assert.is_true(freeSection.frame:IsShown())
+      assert.is_true(freeButton.frame:IsShown())
+
+      local hidden = slotInfoWith({ itemAt(0, 1, "Weapons") }, { freeSpaceButton(0, 2, 1) })
+      hidden.tabs[1].freeSpace.hidden = true
+      bag:Draw(context:New("draw2"), hidden, function() end)
+
+      assert.is_nil(bag.globalSections["Free Space"])
+      assert.is_nil(bag.freeSpaceSection)
+      assert.are.same({}, bag:GetGlobalLayoutSections())
+      assert.is_false(freeSection.frame:IsShown(), "the old Free Space section is released")
+      assert.is_false(freeButton.frame:IsShown(), "its button is released")
+      assert.is_true(itemFrame.buttonsBySlotkey["0_1"].frame:IsShown())
     end)
   end)
 
