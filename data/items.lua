@@ -98,6 +98,7 @@ local async = addon:GetModule("Async")
 ---@field drawGeneration number The kind's draw generation when this sweep ran (see items:Init).
 ---@field itemContextResolvedInContext? boolean Its itemContextMatchResult was worked out while an item context was active (Feed Pet, an enchant), so it holds only while one is; set in Phase 6.
 ---@field junkMarked? boolean Blizzard's junk coin shows on it (UpdateJunkItem): poor, sells for something, a vendor open; set in Phase 6.
+---@field questOutline? boolean The quest outline is drawn on it (Items:QuestOutlineOf, quest-items.md); set in Phase 6.
 ---@field harvestIncomplete boolean True when the client had no item info at harvest; never reused.
 ---@field rawItemName string|nil The client's ContainerItemInfo.itemName, before fallbacks (see ReuseHarvestedSlot).
 ---@field rawIconFileID number|nil The client's ContainerItemInfo.iconFileID, before fallbacks.
@@ -378,12 +379,27 @@ local function vendorOpen()
 end
 
 -- categoryStamp is what an item's own category was worked out under, besides the item and its
--- recency: the kind's category generation and the Categories module's.
+-- recency: the kind's category generation, the Categories module's, and what the quest log asks for
+-- (QuestItems:Stamp, quest-items.md), which changes without any bag being read.
 ---@param kind BagKind
 ---@return string
 function items:categoryStamp(kind)
   local generation = categories and categories.GetGeneration and categories:GetGeneration() or 0
-  return self._categoryGeneration[kind] .. ":" .. generation
+  local quest = addon:GetModule('QuestItems', true)
+  return self._categoryGeneration[kind] .. ":" .. generation .. ":" .. (quest and quest:Stamp() or "off")
+end
+
+-- QuestOutlineOf says whether the quest outline is drawn on an item: with Quest Items in Quest Section on, on every
+-- item of Blizzard's Quest class and every item a quest in the log asks for, whatever section it shows in
+-- (quest-items.md). The module is looked up by name, as the specs that load this file without it read it off.
+---@param data ItemData
+---@return boolean
+function items:QuestOutlineOf(data)
+  local quest = addon:GetModule('QuestItems', true)
+  if quest == nil or not quest:Enabled() then
+    return false
+  end
+  return data.itemInfo.classID == Enum.ItemClass.Questitem or quest:Needs(data.itemInfo.itemName)
 end
 
 -- InvalidateUpgrades starts a new upgrade generation, so kept verdicts are computed again.
@@ -1360,6 +1376,8 @@ function items:Phase6_EnrichData(ctx, kind, itemData, emptySlotsByBag)
       -- From the quality and no-value flag the draw hands UpdateJunkItem, so it agrees with the coin drawn.
       currentItem.junkMarked = atVendor and currentItem.itemInfo.itemQuality == const.ITEM_QUALITY.Poor
         and not (currentItem.containerInfo and currentItem.containerInfo.hasNoValue)
+      -- Every sweep, as the junk mark: what the quest log asks for changes without the item changing.
+      currentItem.questOutline = self:QuestOutlineOf(currentItem)
     end
     -- Kept verdicts are reused inside (caches.md §2). The search indexes the arrow: a kept item
     -- whose arrow changed is compared with its search entry again (search-indexing.md §11).
@@ -4317,16 +4335,19 @@ function items:GetCategory(ctx, data, own, ignoreRecent, withoutAdded)
     return self:GroupedCategory(ctx, customCategory, customFilter, data)
   end
 
-  return self:BuiltInCategory(data)
+  return self:BuiltInCategory(data, own)
 end
 
 -- BuiltInCategory returns the category an item no category of yours or a plugin's takes shows in: Blizzard's
 -- (BlizzardCategory), or Everything, where an item with no category goes, for one that a category of yours of that
--- name ignores where the bag uses it: it has no other Blizzard category (category-lifecycle.md §11).
+-- name ignores where the bag uses it: it has no other Blizzard category (category-lifecycle.md §11). With own, the
+-- item's own category, which search categories are matched against: Blizzard's data alone, so a rule of yours selecting
+-- by the category field keeps an item a quest asks for (quest-items.md §3).
 ---@param data ItemData
+---@param own? boolean
 ---@return string
-function items:BuiltInCategory(data)
-  local name = self:BlizzardCategory(data)
+function items:BuiltInCategory(data, own)
+  local name = self:BlizzardCategory(data, own)
   local owner = categories:CategoryIn(name, data.kind)
   if owner and owner.ignoredItems and owner.ignoredItems[data.itemInfo.itemID] then
     return L:G("Everything")
@@ -4352,18 +4373,30 @@ end
 
 -- BlizzardCategory returns the category Blizzard's item data names for an item no category of yours takes: Junk for
 -- poor quality, else its equipment location, else its type, subtype, trade skill and expansion as the bag's filters
--- say, joined with " - ".
+-- say, joined with " - ". An item a quest in the log asks for, with Quest Items in Quest Section on, is named as an
+-- item of the Quest class is, poor or worn as it may be, unless withoutQuests (quest-items.md §3).
 ---@param data ItemData
+---@param withoutQuests? boolean
 ---@return string
-function items:BlizzardCategory(data)
+function items:BlizzardCategory(data, withoutQuests)
+  local quest = addon:GetModule('QuestItems', true)
+  local needed = not withoutQuests and quest ~= nil and quest:Needs(data.itemInfo.itemName)
+  local classID, itemType, itemSubType = data.itemInfo.classID, data.itemInfo.itemType, data.itemInfo.itemSubType
+  if needed then
+    classID = Enum.ItemClass.Questitem
+    itemType = quest:ClassName()
+    itemSubType = itemType
+  end
+
   local quality = data.containerInfo and data.containerInfo.quality
-  if quality == const.ITEM_QUALITY.Poor then
+  if quality == const.ITEM_QUALITY.Poor and not needed then
     return L:G("Junk")
   end
 
   -- Item Equipment location takes precedence filters below and does not bisect.
   if
-    database:GetCategoryFilter(data.kind, "EquipmentLocation")
+    not needed
+    and database:GetCategoryFilter(data.kind, "EquipmentLocation")
     and data.itemInfo.itemEquipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
     and data.itemInfo.itemEquipLoc ~= nil
     and _G[data.itemInfo.itemEquipLoc] ~= nil
@@ -4380,13 +4413,13 @@ function items:BlizzardCategory(data)
   -- labeled as "Tailoring" and not "Tradeskill - Tailoring", which is redundent.
   if
     database:GetCategoryFilter(data.kind, "Type")
-    and not (data.itemInfo.classID == Enum.ItemClass.Tradegoods and database:GetCategoryFilter(
+    and not (classID == Enum.ItemClass.Tradegoods and database:GetCategoryFilter(
       data.kind,
       "TradeSkill"
     ))
-    and data.itemInfo.itemType
+    and itemType
   then
-    typeName = data.itemInfo.itemType
+    typeName = itemType
     category = category .. typeName --[[@as string]]
   end
 
@@ -4396,21 +4429,21 @@ function items:BlizzardCategory(data)
   -- "Quest" / "Quest") is not repeated.
   if
     database:GetCategoryFilter(data.kind, "Subtype")
-    and not (data.itemInfo.classID == Enum.ItemClass.Tradegoods and database:GetCategoryFilter(
+    and not (classID == Enum.ItemClass.Tradegoods and database:GetCategoryFilter(
       data.kind,
       "TradeSkill"
     ))
-    and data.itemInfo.itemSubType
-    and data.itemInfo.itemSubType ~= typeName
+    and itemSubType
+    and itemSubType ~= typeName
   then
     if category ~= "" then
       category = category .. " - "
     end
-    category = category .. data.itemInfo.itemSubType
+    category = category .. itemSubType
   end
 
   -- Add the tradeskill filter to the category if enabled.
-  if data.itemInfo.classID == Enum.ItemClass.Tradegoods and database:GetCategoryFilter(data.kind, "TradeSkill") then
+  if classID == Enum.ItemClass.Tradegoods and database:GetCategoryFilter(data.kind, "TradeSkill") then
     if category ~= "" then
       category = category .. " - "
     end

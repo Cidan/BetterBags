@@ -440,7 +440,7 @@ describe("NextSettingsContent", function()
           "interactionMail", "interactionAuctionHouse", "interactionGuildBank", "interactionVoidStorage",
           "interactionScrapper", "interactionItemUpgrade" } },
         { "General", "Search", { "inBagSearch", "enterToMakeCategory [classic]" } },
-        { "General", "Items", { "upgradeProvider", "newItemDuration", "categorySell" } },
+        { "General", "Items", { "upgradeProvider", "newItemDuration", "categorySell", "questItemsInQuestSection" } },
         { "General", "What's New", { "changelogOnLogin" } },
       }, idsOf(pages:Get("general")))
     end)
@@ -653,14 +653,15 @@ describe("NextSettingsContent", function()
           end
         end
       end
-      -- The general pages' 41 (the ten Interactions the latest, interaction-bags.md; Enable QuickFind Integration, #1262;
+      -- The general pages' 42 (Quest Items in Quest Section the latest, quest-items.md; the ten Interactions before it,
+      -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
       -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 7 (food-drink.md §5), each bag's 43
       -- (Then By and And Then By the latest, #108; Hide Empty Groups before them, #1321; Gap Between Sections before it,
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 5 (its switch and its Size tab).
-      assert.are.equal(41 + 10 + 7 + 3 * 43 + 2 + 1 + 5, named)
+      assert.are.equal(42 + 10 + 7 + 3 * 43 + 2 + 1 + 5, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -1147,6 +1148,7 @@ describe("NextSettingsContent", function()
         GetNextGuildBankEnabled = per(true), GetShowBagButton = per(true), GetClampBagsToScreen = per(false),
         GetEnableBagFading = per(false), GetAnimateItemMovement = per(false), GetInBagSearch = per(true),
         GetEnterToMakeCategory = per(true), GetCategorySell = per(false), GetChangelogAutoOpen = per(true),
+        GetQuestItemsInQuestSection = per(true),
         GetData = per({ profile = { newItemTime = 300 } }), GetInteractionBags = per("openClose"),
       }) do
         override(db, name, value)
@@ -1582,7 +1584,7 @@ describe("NextSettingsContent", function()
         GetItemOrder = per({ "quality" }), GetMarkRecentItems = per(false), GetMaxItemLevel = per(1), GetNextBagScale = per(100),
         GetNextEnabled = per(design == "next"), GetNextIconScale = per(100), GetNextFitNamesWhileOpen = per(false),
         GetNextAutosize = per(true), GetNextVendorEnabled = per(true), GetNextGuildBankEnabled = per(true),
-        GetQuickFindEnabled = per(true),
+        GetQuickFindEnabled = per(true), GetQuestItemsInQuestSection = per(true),
         GetPreserveItemGaps = per(true),
         GetSectionSortType = per(1), GetShowAllFreeSpace = per(false), GetShowBagButton = per(true),
         GetShowFullSectionNames = per(false), GetShowNewItemFlash = per(false), GetStackingOptions = per(stacking),

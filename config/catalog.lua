@@ -242,6 +242,24 @@ define('categorySell', {
   set = function(_, value) db:SetCategorySell(value) end,
 })
 
+-- Read by the data phase (Items:BlizzardCategory, Items:QuestOutlineOf, quest-items.md). Nothing reads the quest log
+-- while it is off, so turning it on reads the log first.
+define('questItemsInQuestSection', {
+  kind = "toggle",
+  title = 'Quest Items in Quest Section',
+  description = 'In every bag, BetterBags files items that quests in your quest log require into the Quest section and '
+    .. 'draws the quest outline on every item of the Quest type and every item a quest requires.',
+  keywords = { 'quest', 'quest items', 'objectives', 'outline', 'border', 'yellow' },
+  get = function() return db:GetQuestItemsInQuestSection() == true end,
+  set = function(ctx, value)
+    db:SetQuestItemsInQuestSection(value)
+    if value then
+      addon:GetModule('QuestItems'):Read()
+    end
+    rederive(ctx)
+  end,
+})
+
 define('showBagButton', {
   kind = "toggle",
   title = 'Show Blizzard Bag Button',

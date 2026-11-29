@@ -3045,6 +3045,15 @@ end
 _G.C_Item.GetItemSubClassInfo = _G.C_Item.GetItemSubClassInfo or function(classID, subclassID)
   return "Bag"
 end
+-- C_Item.GetItemClassInfo(itemClassID) -> result, a cstring that is never nil (ItemDocumentation.lua): the class's name,
+-- in English for the Enum.ItemClass values below.
+_G._itemClassNames = {
+  [0] = "Consumable", [1] = "Container", [2] = "Weapon", [3] = "Gem", [4] = "Armor", [7] = "Tradeskill",
+  [11] = "Quiver", [12] = "Quest",
+}
+_G.C_Item.GetItemClassInfo = _G.C_Item.GetItemClassInfo or function(itemClassID)
+  return _G._itemClassNames[itemClassID] or ""
+end
 -- C_Item.GetItemNameByID(itemInfo) -> itemName and GetItemQualityByID(itemInfo) -> itemQuality, both
 -- nilable (ItemDocumentation.lua; nil while the client has not loaded the item): read from whatever
 -- C_Item.GetItemInfo answers now, so a spec's own GetItemInfo drives them.
@@ -3537,7 +3546,94 @@ _G.Enum.ItemClass = {
   Armor = 4,
   Tradegoods = 7,
   Quiver = 11,
+  Questitem = 12,
 }
+
+-- The quest log (QuestLogDocumentation.lua). _G._questLog lists its entries in order, each a header
+-- ({ title, isHeader = true, isCollapsed? }) or a quest ({ questID, title, objectives = QuestObjectiveInfo[] }). A
+-- collapsed header's quests are not among the shown entries: Blizzard's quest search expands every collapsed header to
+-- read them (QuestSearcher:SaveHeaderStates, QuestMapFrame.lua). IsOnQuest and GetQuestObjectives take a quest ID and
+-- answer for every quest in the log. Retail and WoW: Forever list the log through C_QuestLog.GetInfo; the Classic
+-- clients through GetQuestLogTitle (title, level, suggestedGroup, isHeader, isCollapsed, isComplete, frequency,
+-- questID, as ElvUI's DataTexts/Quests.lua reads it), which a spec of a Classic client uses after removing GetInfo.
+_G._questLog = {}
+local function shownQuestLogEntries()
+  local shown, collapsed = {}, false
+  for _, entry in ipairs(_G._questLog) do
+    if entry.isHeader then
+      collapsed = entry.isCollapsed == true
+      table.insert(shown, entry)
+    elseif not collapsed then
+      table.insert(shown, entry)
+    end
+  end
+  return shown
+end
+local function questLogQuest(questID)
+  for _, entry in ipairs(_G._questLog) do
+    if not entry.isHeader and entry.questID == questID then
+      return entry
+    end
+  end
+  return nil
+end
+_G.C_QuestLog = _G.C_QuestLog or {}
+-- GetNumQuestLogEntries() -> numShownEntries, numQuests.
+_G.C_QuestLog.GetNumQuestLogEntries = function()
+  local quests = 0
+  for _, entry in ipairs(_G._questLog) do
+    if not entry.isHeader then
+      quests = quests + 1
+    end
+  end
+  return #shownQuestLogEntries(), quests
+end
+-- GetInfo(questLogIndex) -> QuestInfo, nil past the shown entries.
+_G.C_QuestLog.GetInfo = function(questLogIndex)
+  local entry = shownQuestLogEntries()[questLogIndex]
+  if entry == nil then
+    return nil
+  end
+  return {
+    title = entry.title or "", questLogIndex = questLogIndex, questID = entry.questID or 0, level = 1,
+    difficultyLevel = 1, suggestedGroup = 0, isHeader = entry.isHeader == true, useMinimalHeader = false,
+    sortAsNormalQuest = false, isCollapsed = entry.isCollapsed == true, startEvent = false, isTask = false,
+    isBounty = false, isStory = false, isScaling = false, isOnMap = false, hasLocalPOI = false, isHidden = false,
+    isAutoComplete = false, overridesSortOrder = false, readyForTranslation = true, isInternalOnly = false,
+    isAbandonOnDisable = false, questClassification = 0,
+  }
+end
+-- IsOnQuest(questID) -> isOnQuest.
+_G.C_QuestLog.IsOnQuest = function(questID)
+  return questLogQuest(questID) ~= nil
+end
+-- GetQuestObjectives(questID) -> QuestObjectiveInfo[] (text, type, finished, numFulfilled, numRequired,
+-- objectiveType?), a copy; nothing for a quest not in the log (MayReturnNothing).
+_G.C_QuestLog.GetQuestObjectives = function(questID)
+  local entry = questLogQuest(questID)
+  if entry == nil then
+    return nil
+  end
+  local objectives = {}
+  for i, objective in ipairs(entry.objectives or {}) do
+    local copy = {}
+    for k, v in pairs(objective) do
+      copy[k] = v
+    end
+    objectives[i] = copy
+  end
+  return objectives
+end
+_G.GetNumQuestLogEntries = function()
+  return _G.C_QuestLog.GetNumQuestLogEntries()
+end
+_G.GetQuestLogTitle = function(questLogIndex)
+  local entry = shownQuestLogEntries()[questLogIndex]
+  if entry == nil then
+    return nil
+  end
+  return entry.title or "", 1, 0, entry.isHeader == true, entry.isCollapsed == true, nil, 1, entry.questID
+end
 
 -- C_ActionBar.ShouldShowKeyring() -> isKeyringEnabled (WoW: Forever only,
 -- ActionBarFrameDocumentation.lua). Specs set _G._keyringEnabled = false to turn it off.
@@ -3991,6 +4087,23 @@ _G.ItemButtonUtil = {
   Event = { ItemContextChanged = 1 },
   TriggerEvent = function() end,
 }
+
+-- The quest item overlays (Blizzard_FrameXMLBase/Constants.lua) and ContainerFrameItemButtonMixin:UpdateQuestItem
+-- (Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua), Blizzard's own Lua ported as is.
+_G.TEXTURE_ITEM_QUEST_BANG = "Interface\\ContainerFrame\\UI-Icon-QuestBang"
+_G.TEXTURE_ITEM_QUEST_BORDER = "Interface\\ContainerFrame\\UI-Icon-QuestBorder"
+_G.ContainerFrameItemButtonMixin = _G.ContainerFrameItemButtonMixin or {}
+function _G.ContainerFrameItemButtonMixin:UpdateQuestItem(isQuestItem, questID, isActive)
+  if questID and not isActive then
+    self.IconQuestTexture:SetTexture(_G.TEXTURE_ITEM_QUEST_BANG)
+    self.IconQuestTexture:Show()
+  elseif questID or isQuestItem then
+    self.IconQuestTexture:SetTexture(_G.TEXTURE_ITEM_QUEST_BORDER)
+    self.IconQuestTexture:Show()
+  else
+    self.IconQuestTexture:Hide()
+  end
+end
 
 -- Merchants. The merchant functions are legacy globals with no generated documentation; their
 -- shapes are what Blizzard's own merchant code reads (Blizzard_UIPanels_Game/Mainline,

@@ -31,9 +31,10 @@ The main item management module that performs all item data operations including
 - **Keystone Level**: Every slot's item info carries a keystone's level (`itemInfo.keystoneLevel`, `ItemInfoOf`), read from its link by `items:KeystoneLevel(link)` (`keystone:itemID:challengeModeID:level:...`), nil for any other item; the button draws it (`.claude/rules/keystone-level.md`)
 - **Bag Type Detection**: Identifies different bag types (normal, profession, reagent, keyring). The keyring (Classic Era, TBC Anniversary, and WoW: Forever) is read with the backpack, only the slots the game opens (`GetKeyRingSize()`; the rest are padlocked), its slots are not free space, and Show Bags names it "Keyring", numbered after the last bag (`GetBagName`) and listed after every bag (`.claude/rules/keyring.md`). Each empty slot of a specialized bag carries its bag type's glyph (`itemInfo.emptySlotFamilyIcon`, `GetEmptySlotFamilyIcon` by bag family; the retail reagent bag and the keyring by bag ID; `.claude/rules/item-drawing.md` §11)
 - **Item Hashing**: Generates unique hashes for item stacking
-- **Category Assignment**: Determines item categories based on filters. Items not matched by any custom or search category receive their built-in category (`BuiltInCategory`), Blizzard's (`BlizzardCategory`): Junk, their equipment location, or the enabled filters joined with " - ": item type, subtype, trade skill, expansion. A subtype equal to the type before it is skipped, so quest items read "Quest", not "Quest - Quest" (settings saved under old names are moved by `DB:RenameRepeatedTypeCategories`, `.claude/rules/category-lifecycle.md` §5). An item that a category of the player's with that Blizzard name ignores, in a bag that uses the category, goes to "Everything" instead (`.claude/rules/category-lifecycle.md` §11)
+- **Category Assignment**: Determines item categories based on filters. Items not matched by any custom or search category receive their built-in category (`BuiltInCategory`), Blizzard's (`BlizzardCategory`): Junk, their equipment location, or the enabled filters joined with " - ": item type, subtype, trade skill, expansion. A subtype equal to the type before it is skipped, so quest items read "Quest", not "Quest - Quest" (settings saved under old names are moved by `DB:RenameRepeatedTypeCategories`, `.claude/rules/category-lifecycle.md` §5). An item that a category of the player's with that Blizzard name ignores, in a bag that uses the category, goes to "Everything" instead (`.claude/rules/category-lifecycle.md` §11). With Quest Items in Quest Section on, an item a quest in the log names (`QuestItems:Needs`) is worked out as an item of the Quest class, before Junk and its equipment location (`.claude/rules/quest-items.md` §3)
 - **New Item Tracking**: Manages "new item" status with timers
 - **Junk Mark**: Every sweep marks each item with whether Blizzard's junk coin shows on it (`junkMarked`: poor, sells for something, `MerchantFrame:IsShown()`), so opening or closing a vendor redraws only the junk (`.claude/rules/item-drawing.md` §7b)
+- **Quest Outline**: Every sweep marks each item with whether the quest outline is drawn on it (`questOutline`, `QuestOutlineOf`: the setting on, and the item of the Quest class or named by a quest in the log), a draw input as the junk mark is (`.claude/rules/quest-items.md` §4)
 - **Grey-Out**: Every sweep evaluates whether each backpack item fits the open window (`itemContextMatchResult`, `ResolveItemContextMatchResult`): Blizzard's item context, and BetterBags' own rules for what the Warbank rejects and what cannot be posted at the Auction House (nothing dims for the guild bank, `.claude/rules/guild-bank.md` §3a); retained until the open window changes (`contextSignature`, `.claude/rules/item-drawing.md` §8)
 - **Equipment Data**: Reads and caches equipped item information
 
@@ -283,6 +284,23 @@ Tracks which items belong to equipment sets, and makes each set's category.
   is renamed. A set another category (yours or a plugin's) is named after receives none, and its items go to that category
   instead. After `EQUIPMENT_SETS_CHANGED` (`SetsChanged`), a set the last read listed and this one does not was
   deleted: `Categories:ForgetGearSets` deletes what was saved for it first (`.claude/rules/category-lifecycle.md` §12)
+
+### Quest Items (`questitems.lua`)
+
+Reads the item objectives of the quests in the quest log (`.claude/rules/quest-items.md`).
+
+#### Features
+- **Item Names**: `ObjectiveItemName(objective)` is an `"item"` objective's text without its count and the colon beside
+  it ("3/10 Wolf Pelt", "Wolf Pelt: 3/10" are "Wolf Pelt"); no API names the item an objective asks for
+- **The Log**: `Read()` reads every quest shown in the log (`C_QuestLog.GetInfo` on retail and WoW: Forever,
+  `GetQuestLogTitle` on the Classic clients) and every quest read before that is still in it (`C_QuestLog.IsOnQuest`),
+  so a quest under a collapsed header remains read; `QUEST_ACCEPTED` (`Accepted`) adds the quest accepted. It returns
+  whether the names asked for changed, and a change starts a new `generation`
+- **What the Bags Read**: `Enabled()` (Quest Items in Quest Section), `Needs(name)`, `Stamp()` (part of every item's
+  category stamp: "off" or the generation) and `ClassName()` (Blizzard's name for the Quest item class)
+- **Updates**: `QUEST_LOG_UPDATE`, bucketed, runs `Update(ctx)`: `"off"`, `"unchanged"`, or `"changed"` with a
+  recalculation of the backpack and the open bank and guild bank (`bags/Rederive`)
+- **Diagnostics**: `Dump()`, in the `/bbdb` dump (`debugDumpExtras.questItems`)
 
 ### Binding (`binding.lua`)
 

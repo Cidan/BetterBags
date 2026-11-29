@@ -80,16 +80,24 @@ end
 guildButton:Init()
 
 -- newButton makes a button the way Blizzard makes its guild bank's, with the parts a bag button
--- shows that the item button has not: the item level text (as frames/item.lua makes it) and the
--- upgrade arrow (as ContainerFrameItemButtonTemplate defines it).
+-- shows that the item button has not: the item level text (as frames/item.lua makes it), the
+-- upgrade arrow and the quest texture (as ContainerFrameItemButtonTemplate defines them), drawn on
+-- retail by Blizzard's ContainerFrameItemButtonMixin:UpdateQuestItem as on a bag button; the Classic
+-- clients' bag buttons have none, and the theme draws their quest art (quest-items.md §4).
 ---@return NextGuildButtonFrame
 local function newButton()
   local button
   if addon.isRetail then
     button = CreateFrame("ItemButton")
+    button.UpdateQuestItem = ContainerFrameItemButtonMixin.UpdateQuestItem
   else
     button = CreateFrame("Button", nil, nil, "ItemButtonTemplate")
   end
+  local quest = button:CreateTexture(nil, "OVERLAY", nil, 2)
+  quest:SetSize(37, 38)
+  quest:SetPoint("TOP", button, "TOP", 0, 0)
+  quest:Hide()
+  button.IconQuestTexture = quest
   button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   button:RegisterForDrag("LeftButton")
   -- WoW: Forever's gamepad cursor lands on it (integrations/gamepad.lua).
@@ -173,6 +181,7 @@ function buttonProto:SetSize(ctx, width, height)
   self.button:SetSize(width, height)
   self.button.icon:SetSize(width, height)
   self.button.IconBorder:SetSize(width, height)
+  self.button.IconQuestTexture:SetSize(width, height)
 end
 
 -- PixelParts names what BetterBags Next puts on whole screen pixels of the button (NextItemFit,
@@ -195,7 +204,21 @@ function buttonProto:reset()
   self.button.IconBorder:Hide()
   self.itemLevel:Hide()
   self.upgrade:Hide()
+  self:drawQuest(false)
   self:UpdateSearch(nil, true)
+end
+
+-- drawQuest draws the quest outline the data phase marks (data.questOutline, quest-items.md §4) as a bag button
+-- draws a quest item's (frames/item.lua): Blizzard's UpdateQuestItem where the button has it, then the theme's quest
+-- art and border (SonataElements:DrawItemQuest), or takes both off. A guild bank slot has no quest data of the
+-- client's (items:AttachGuildBankItemInfo).
+---@private
+---@param outlined boolean
+function buttonProto:drawQuest(outlined)
+  if self.button.UpdateQuestItem then
+    self.button:UpdateQuestItem(outlined, nil, false)
+  end
+  elements:DrawItemQuest(self.button, outlined and { isQuestItem = true, isActive = false } or nil)
 end
 
 -- SetItemFromData draws a guild item: its icon, count (a virtual stack's total), quality (Blizzard's
@@ -223,6 +246,9 @@ function buttonProto:SetItemFromData(ctx, data)
   local qualityColor = quality ~= nil and quality >= const.ITEM_QUALITY.Uncommon and const.ITEM_QUALITY_COLOR[quality] or nil
   if not elements:DrawItemQuality(self.button, qualityColor, quality) then
     itemFrame:DrawQualityGlowFor(const.BAG_KIND.GUILD, self.button, quality)
+  end
+  if data.questOutline == true then
+    self:drawQuest(true)
   end
   self:drawItemLevel(info)
   self.upgrade:SetShown(data.isUpgrade == true)
@@ -276,6 +302,9 @@ function buttonProto:SetFreeSlots(ctx, data, count, nocount)
   self.tab = guildBank:TabOf(data.bagid)
   self:reset()
   SetItemButtonQuality(self.button, nil)
+  -- The theme's quality comes off as a bag button's reset takes it off (frames/item.lua): a theme drawing it on the
+  -- button's edge leaves the last item's color, the quest outline's included, otherwise.
+  elements:DrawItemQuality(self.button, nil, nil)
   if addon.isRetail then
     SetItemButtonTexture(self.button, nil)
     self.slotBackground:Show()

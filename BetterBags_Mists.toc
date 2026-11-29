@@ -113,6 +113,7 @@ data\search.lua
 data\searchcompletion.lua
 data\tooltip.lua
 data\equipmentsets.lua
+data\questitems.lua
 data\categories.lua
 data\groups.lua
 data\guildbank.lua

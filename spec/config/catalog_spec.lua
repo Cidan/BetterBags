@@ -689,6 +689,33 @@ describe("The settings catalog", function()
     assert.are.same({}, sent)
   end)
 
+  -- Asked: a setting for every bag, not one per bag, on by default (quest-items.md). Nothing reads the quest log while it
+  -- is off, so turning it on reads the log first; either way the bags are recalculated (refresh-scheduler.md §10).
+  it("moves the items quests ask for to the Quest section for every bag, reading the quest log when turned on", function()
+    local on = true
+    local reads = {}
+    local questItems = stubModule("QuestItems")
+    override(questItems, "Read", function() table.insert(reads, #sent) return true end)
+    override(db, "GetQuestItemsInQuestSection", function() return on end)
+    override(db, "SetQuestItemsInQuestSection", function(_, value) on = value end)
+    local setting = catalog:Get("questItemsInQuestSection")
+    assert.are.equal("toggle", setting.kind)
+    assert.truthy(#setting.keywords > 0)
+    assert.is_true(setting.get(ctx()))
+    setting.set(ctx(), false)
+    assert.is_false(on)
+    assert.is_false(setting.get(ctx()))
+    assert.are.same({}, reads)
+    assert.are.equal(1, #sent)
+    assert.are.equal("bags/Rederive", sent[1].message)
+    assert.are.same({ resetLayout = true, buttons = true }, sent[1].args[1])
+    setting.set(ctx(), true)
+    assert.is_true(on)
+    assert.are.same({ 1 }, reads, "read once, before the recalculation")
+    assert.are.equal(2, #sent)
+    assert.are.equal("bags/Rederive", sent[2].message)
+  end)
+
   it("keeps searching words beside a setting's own text", function()
     local glow = catalog:Get("glowIntensity", backpack)
     assert.is_true(#glow.keywords > 0)

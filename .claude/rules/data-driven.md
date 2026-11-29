@@ -131,3 +131,9 @@ reasoning about it can suggest a cause; it does not establish one.
   on each `MERCHANT_UPDATE` (`"sold"`, `"bought back"`, `"unchanged"`, `"hidden"`), so a capture of a vendor
   visit shows which updates flashed the Buyback tab. Added with that flash (issue #1277), which takes a sale to change
   buyback with that event, as Blizzard's merchant frame does (its source); not captured yet.
+- **What the quest log answered** (quest-items.md §6): the dump stores `debugDumpExtras.questItems`
+  (`QuestItems:Dump()`: the setting, the generation, the Quest class's name, the API that listed the log, its shown
+  entries, each quest's objectives as `C_QuestLog.GetQuestObjectives` returned them and the item names read from them),
+  and `QuestItems:Update` returns what each quest log update did (`"off"`, `"unchanged"`, `"changed"`). Added with Quest
+  Items in Quest Section, built with no game client here, whose item names are read from objective text in formats
+  seen in other addons and the wiki. Not captured yet.

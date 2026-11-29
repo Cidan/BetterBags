@@ -3,6 +3,7 @@ paths:
   - "data/loader.lua"
   - "data/items.lua"
   - "data/equipmentsets.lua"
+  - "data/questitems.lua"
   - "spec/items_spec.lua"
   - "spec/loader_spec.lua"
   - "spec/refresh_pipeline_spec.lua"
@@ -187,6 +188,8 @@ Every item carries `drawGeneration`, stamped in `Phase6_EnrichData` from `items.
 
 `Phase6_EnrichData` also marks every item, every sweep, with whether Blizzard's junk coin shows on it (`junkMarked`: poor, sells for something, `MerchantFrame:IsShown()` read once per sweep), a draw input that redraws only the junk when a vendor opens or closes, rather than a new generation redrawing every button (item-drawing.md §7b). Coverage: `spec/refresh_pipeline_spec.lua` ("the junk mark").
 
+It marks every item, every sweep, with whether the quest outline is drawn on it too (`questOutline`, `Items:QuestOutlineOf`: Quest Items in Quest Section on, and the item of Blizzard's Quest class or one a quest in the log names; quest-items.md §4), a draw input as the junk mark is. Coverage: `spec/refresh_pipeline_spec.lua` ("an item a quest asks for, and the Quest section's outline").
+
 ### 18. Deriving Only What Changed (Kept Per-Item Work)
 A refresh used to work out every item's category, grey-out and upgrade arrow again, and compare
 every item with its search entry, whatever it read: the per-slot harvest cache (§16) and the
@@ -205,8 +208,8 @@ whatever an input every item shares (a setting, the gear, the open window) chang
 - **What is kept** (`item.derived`, a table on the ItemData; a re-read slot is a new ItemData, so
   nothing is kept for it):
   - `ownCategory` (Phase 6: `GetCategory` with `own`, no search categories), with `category` (the
-    stamp it was worked out under: `items:categoryStamp(kind)`, the kind's category generation and
-    the Categories module's) and `recent` (`IsNewItem`). With it, `blizzard` (`BlizzardCategory`,
+    stamp it was worked out under: `items:categoryStamp(kind)`, the kind's category generation, the
+    Categories module's, and the quest log's, `QuestItems:Stamp()`, quest-items.md §3) and `recent` (`IsNewItem`). With it, `blizzard` (`BlizzardCategory`,
     nil for an item read cold), which a committed read hands to `Categories:ConvertNamed`
     (category-lifecycle.md §11).
   - `base` (Phase 8: its category without Recent Items, `GetCategory` with `ignoreRecent`), with
@@ -242,6 +245,9 @@ whatever an input every item shares (a setting, the gear, the open window) chang
     through it (create, delete, rename, file or remove an item, toggle, hide, register a category
     function, reprocess), including another addon filing items without asking for a refresh. Not
     when `GetCustomCategory` files an item a category function named while working a category out.
+  - The quest log's stamp (`QuestItems:Stamp()`: "off", or the generation of the item names the quest log's
+    objectives name) changes when Quest Items in Quest Section is switched or those names change, which no bag read
+    shows (quest-items.md §3): a bag closed meanwhile works its categories out again on its next read.
   - Every config category setting and the category pane send a recalculation without
     `categoriesUnchanged`; the pane's only direct database write (Remove) does too.
 - **What is still worked out for every item every sweep**, as before: virtual stacks (Phase 7, with
