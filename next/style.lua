@@ -119,7 +119,6 @@ function style:Use(theme, keepFonts)
   self.TAB_HEIGHT = L.TabHeight
   self.TAB_SPACING = L.TabSpacing
   self.TAB_MIN_WIDTH = L.TabMinWidth
-  self.TAB_MAX_WIDTH = L.TabMaxWidth
   self.TAB_PADDING = L.TabPadding
   self.TAB_HOVER = L.TabHover
   self.TAB_ICON = L.TabIcon

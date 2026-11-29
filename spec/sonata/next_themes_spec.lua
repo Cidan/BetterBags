@@ -959,7 +959,7 @@ describe("BetterBags Next's shipped themes", function()
       { "Settings.Currency.HeaderHeight", 1 }, { "Settings.Currency.RowHeight", 1 }, { "Settings.Cards.Height", 3 },
     }
     local WIDTHS = { "Settings.Categories.LabelWidth", "Settings.Categories.FilterWidth", "Controls.Slider.ValueWidth",
-      "Controls.Dropdown.Width", "Layout.TabMaxWidth", "Settings.Sidebar.Width", "Currency.Tracker.ListWidth",
+      "Controls.Dropdown.Width", "Settings.Sidebar.Width", "Currency.Tracker.ListWidth",
       "Settings.Width", "Settings.Height" }
     local VENDOR = { Price = true, PriceUnaffordable = true, VendorName = true }
 

@@ -78,7 +78,7 @@ every TOC, so it loads first). Nothing of ElvUI's is called:
   width that holds text in proportion (`widen(base)`), the settings window's own `Width` and `Height` too (it shrinks
   itself to fit the screen, `settings:fitScale`, so beyond what the screen holds it is drawn smaller): `Layout.SearchTop`,
   `SearchHeight`, `ContentTop` (2: the title and search above it; nothing derives it), `Footer`, `SectionHeader`,
-  `TabHeight`, `TabMaxWidth`; `Dock.TitleHeight`, `LineHeight`; `Currency.Icon` (an entry's row is its icon's, so the
+  `TabHeight` (a tab's width follows its names in ElvUI's font, next.md §3); `Dock.TitleHeight`, `LineHeight`; `Currency.Icon` (an entry's row is its icon's, so the
   icons grow too), `Currency.Tracker.ListWidth`; `Controls.Button.Height`, `Input.Height`, `Dropdown.Height`, `Width`,
   `Menu.ItemHeight`, `Menu.Picker.IconSize` (2: a title and a note beside the icon, which grows), `TopTabs.Height`,
   `Slider.ValueWidth`; `Settings.Sidebar.Width`, `Brand.Height`, `Nav.ItemHeight`, `GroupHeight`, `Version.Bottom`,

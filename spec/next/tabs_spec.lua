@@ -52,36 +52,69 @@ describe("NextTabs", function()
     assert.are.same({ "TOPRIGHT", body, "TOPLEFT", 0, -style.CONTENT_TOP }, { rail.frame:GetPoint(1) })
   end)
 
-  it("stacks a tab per group down the rail, each sticking out by its name's width", function()
+  -- Asked (#1389, a bag's name past its tab's end): "extend tabs uniformly: all tabs are as long as the longest name,
+  -- with padding".
+  it("stacks a tab per group down the rail, every tab as wide as the widest name and its padding", function()
     rail:SetTabs(groups)
     assert.are.equal(3, #rail.tabs)
     local step = style.TAB_HEIGHT + style.TAB_SPACING
+    local widest = #"Consumables" * 6 + style.TAB_PADDING * 2
     for i, tab in ipairs(rail.tabs) do
       assert.are.same({ "TOPRIGHT", rail.frame, "TOPRIGHT", 0, -(i - 1) * step }, { tab.button:GetPoint(1) })
       assert.is_true(tab.button:IsShown())
       assert.are.equal(style.TAB_HEIGHT, tab.button:GetHeight())
+      assert.are.equal(widest, tab.button:GetWidth(), tab.text:GetText())
     end
     assert.are.equal("Consumables", rail.tabs[2].text:GetText())
-    assert.are.equal(#"Consumables" * 6 + style.TAB_PADDING * 2, rail.tabs[2].button:GetWidth())
-    assert.are.equal(style.TAB_MIN_WIDTH, rail.tabs[3].button:GetWidth(), "never narrower than the minimum")
+    assert.are.equal(widest, rail:Width())
+  end)
+
+  it("never makes its tabs narrower than the minimum", function()
+    rail:SetTabs({ { id = 1, name = "Ore" }, { id = 0, name = "+" } })
+    for _, tab in ipairs(rail.tabs) do
+      assert.are.equal(style.TAB_MIN_WIDTH, tab.button:GetWidth(), tab.text:GetText())
+    end
   end)
 
   -- A chained bag's place is computed from the rails' widths (next.md §12): they must come out the
   -- same every time, and the client reads a frame's size back with float error at a UI scale.
   it("says how wide it is from the widths it gave its tabs, not from what the client reads back", function()
     rail:SetTabs({ { id = 1, name = "Backpack" }, { id = 2, name = string.rep("W", 40) } })
-    assert.are.equal(style.TAB_MAX_WIDTH, rail:Width())
+    local widest = 40 * 6 + style.TAB_PADDING * 2
+    assert.are.equal(widest, rail:Width())
     for _, t in ipairs(rail.tabs) do
-      t.button.GetWidth = function() return style.TAB_MAX_WIDTH + 1e-4 end
+      t.button.GetWidth = function() return widest + 1e-4 end
     end
-    assert.are.equal(style.TAB_MAX_WIDTH, rail:Width())
+    assert.are.equal(widest, rail:Width())
     rail:SetTabs({})
     assert.are.equal(0, rail:Width())
   end)
 
-  it("caps a long name's tab at the widest a tab may be", function()
-    rail:SetTabs({ { id = 1, name = string.rep("x", 60) } })
-    assert.are.equal(style.TAB_MAX_WIDTH, rail.tabs[1].button:GetWidth())
+  -- Reported (#1389): "Journeyman's Backpack" ran past the end of its tab, which stopped at TabMaxWidth.
+  it("widens every tab to a long name, whole, with no widest a tab may be", function()
+    rail:SetTabs({ { id = 1, name = "Bag" }, { id = 2, name = string.rep("x", 60), icon = 1 } })
+    local widest = 60 * 6 + style.TAB_PADDING * 2 + style.TAB_ICON + style.TAB_ICON_GAP
+    for _, tab in ipairs(rail.tabs) do
+      assert.are.equal(widest, tab.button:GetWidth(), tab.text:GetText())
+    end
+    local long = rail.tabs[2]
+    assert.are.equal(long.text:GetStringWidth() + 1, long.text:GetWidth(), "the name is never cut")
+    assert.are.equal(widest, rail.frame:GetWidth(), "the rail is as wide as its tabs")
+  end)
+
+  -- The client measures a font string given a width at that width, through a new text (next-small-names.md §14g): a
+  -- tab reused for a longer name, measured before its width is set back, would size every tab for the old name's.
+  it("measures a reused tab's new name whole, not at the width its old name gave it", function()
+    rail:SetTabs({ { id = 1, name = "Bag", icon = 1 } })
+    local text = rail.tabs[1].text
+    local base = text.GetStringWidth
+    text.GetStringWidth = function(self)
+      local full = base(self)
+      return (self._width or 0) > 0 and math.min(full, self._width) or full
+    end
+    rail:SetTabs({ { id = 1, name = "Journeyman's Backpack", icon = 1 } })
+    assert.are.equal(#"Journeyman's Backpack" * 6 + style.TAB_PADDING * 2 + style.TAB_ICON + style.TAB_ICON_GAP,
+      rail.tabs[1].button:GetWidth())
   end)
 
   it("draws the selected tab bright and moves the gold bar to it, gliding when asked", function()
@@ -172,7 +205,10 @@ describe("NextTabs", function()
     assert.is_true(ore.icon:IsShown())
     assert.are.equal("warbands-icon", warbank.icon:GetAtlas())
     assert.is_false(plain.icon:IsShown())
-    assert.are.equal(#"Ore Deposits" * 6 + style.TAB_PADDING * 2 + style.TAB_ICON + style.TAB_ICON_GAP, ore.button:GetWidth())
+    local widest = #"Ore Deposits" * 6 + style.TAB_PADDING * 2 + style.TAB_ICON + style.TAB_ICON_GAP
+    for _, tab in ipairs(rail.tabs) do
+      assert.are.equal(widest, tab.button:GetWidth(), tab.text:GetText())
+    end
     rail:SetTabs({ { id = 1, name = "Ore" } })
     assert.is_false(rail.tabs[1].icon:IsShown(), "a reused tab drops the icon it had")
   end)
@@ -389,10 +425,14 @@ describe("NextTabs", function()
       assert.are.equal(style:Font("Tab"), rail.tabs[5].text:GetFontObject())
     end)
 
-    it("counts them in its width", function()
+    it("counts them in its width, the tabs above as wide as theirs", function()
       views[2].name = string.rep("W", 40)
       rail:SetTabs(list({ { id = 1, name = "All" } }))
-      assert.are.equal(style.TAB_MAX_WIDTH, rail:Width())
+      local widest = 40 * 6 + style.TAB_PADDING * 2
+      assert.are.equal(widest, rail:Width())
+      for _, tab in ipairs(rail.tabs) do
+        assert.are.equal(widest, tab.button:GetWidth(), tab.text:GetText())
+      end
     end)
 
     it("tells its click handler when one is clicked", function()
@@ -835,6 +875,105 @@ describe("NextTabs", function()
       assert.are.equal(-step, rail.indicatorY)
     end)
 
+    -- Hide Empty Groups leaves a group out, or lists it as a section is dragged (groups.md §3): its name can be the
+    -- widest, which every tab is as wide as.
+    describe("a widest name coming in or going", function()
+      local long = { id = 5, name = "Enchanting Materials" }
+      local narrow, wide
+      local function withLong()
+        local out = list({ 1, 3, 0 })
+        table.insert(out, 3, long)
+        return out
+      end
+      local function widths()
+        local out = {}
+        for _, tab in ipairs(rail.tabs) do table.insert(out, tab.button:GetWidth()) end
+        return out
+      end
+
+      before_each(function()
+        narrow = style.TAB_MIN_WIDTH
+        wide = #long.name * 6 + style.TAB_PADDING * 2
+      end)
+
+      it("glides every tab that stays to the new width, a tab coming in at it at once", function()
+        rail:SetTabs(list({ 1, 3, 0 }))
+        local backpack = rail:Tab(1)
+        assert.are.equal(narrow, backpack.button:GetWidth())
+        rail:SetTabs(withLong(), true)
+        assert.are.equal(wide, rail:Width(), "measured at the width the tabs glide to")
+        assert.are.equal(narrow, backpack.button:GetWidth(), "from the width it had")
+        assert.are.equal(wide, rail:Tab(5).button:GetWidth())
+        tween:Step(style.Time.Interaction / 2)
+        local half = backpack.button:GetWidth()
+        assert.is_true(half > narrow and half < wide, "part way: " .. half)
+        finishTweens()
+        assert.are.same({ wide, wide, wide, wide }, widths())
+      end)
+
+      it("glides them back once it goes, the tab going out as wide as it was while it fades", function()
+        rail:SetTabs(withLong())
+        local enchanting = rail:Tab(5)
+        rail:SetTabs(list({ 1, 3, 0 }), true)
+        assert.are.equal(narrow, rail:Width())
+        assert.are.equal(wide, rail:Tab(1).button:GetWidth(), "from the width it had")
+        assert.are.equal(wide, enchanting.button:GetWidth(), "the tab going out")
+        tween:Step(style.Time.Interaction / 2)
+        assert.is_true(enchanting.button:IsShown(), "still fading")
+        assert.are.equal(wide, enchanting.button:GetWidth(), "the tab going out, part way through its fade")
+        finishTweens()
+        assert.are.same({ narrow, narrow, narrow }, widths())
+        assert.is_false(enchanting.button:IsShown())
+      end)
+
+      it("lets a glide under way run on when listed again gliding to the same width", function()
+        rail:SetTabs(list({ 1, 3, 0 }))
+        local backpack = rail:Tab(1)
+        rail:SetTabs(withLong(), true)
+        tween:Step(style.Time.Interaction / 2)
+        local half = backpack.button:GetWidth()
+        rail:SetTabs(withLong(), true)
+        assert.are.equal(half, backpack.button:GetWidth(), "where it was")
+        tween:Step(style.Time.Interaction / 4)
+        local later = backpack.button:GetWidth()
+        assert.is_true(later > half and later < wide, "still gliding: " .. later)
+        finishTweens()
+        assert.are.equal(wide, backpack.button:GetWidth())
+      end)
+
+      it("turns a glide under way back from where it is when the widest name goes again", function()
+        rail:SetTabs(list({ 1, 3, 0 }))
+        local backpack = rail:Tab(1)
+        rail:SetTabs(withLong(), true)
+        tween:Step(style.Time.Interaction / 2)
+        local half = backpack.button:GetWidth()
+        rail:SetTabs(list({ 1, 3, 0 }), true)
+        assert.are.equal(half, backpack.button:GetWidth(), "from where it is")
+        tween:Step(style.Time.Interaction / 4)
+        local later = backpack.button:GetWidth()
+        assert.is_true(later < half and later > narrow, "gliding back: " .. later)
+        finishTweens()
+        assert.are.equal(narrow, backpack.button:GetWidth())
+      end)
+
+      it("sets the width at once when listed again without gliding, a glide under way going no further", function()
+        rail:SetTabs(list({ 1, 3, 0 }))
+        rail:SetTabs(withLong(), true)
+        tween:Step(style.Time.Interaction / 2)
+        rail:SetTabs(list({ 1, 3, 0 }))
+        assert.are.same({ narrow, narrow, narrow }, widths())
+        finishTweens()
+        assert.are.same({ narrow, narrow, narrow }, widths())
+      end)
+
+      it("sets the width at once while the rail is not shown", function()
+        rail:SetTabs(list({ 1, 3, 0 }))
+        body:Hide()
+        rail:SetTabs(withLong(), true)
+        assert.are.same({ wide, wide, wide, wide }, widths())
+      end)
+    end)
+
     it("lists them at once while the rail is not shown", function()
       rail:SetTabs(list({ 1, 3, 0 }))
       body:Hide()
@@ -912,6 +1051,32 @@ describe("NextTabs", function()
 
     local groupsAndPlus = { { id = 1, name = "Backpack" }, { id = 2, name = "Herbs" }, { id = 3, name = "Ore" },
       { id = 0, name = "+", fixed = true } }
+
+    -- Found by the bug review (#1389): the lift puts the tab on its layer at the lift's scale, and the glide's steps,
+    -- rounded on the tab's grid, left it up to a pixel wider than the rail, between pixels.
+    it("ends a width glide under way before it lifts the tab, which stays as wide as the rail's tabs", function()
+      rail:SetTabs(groupsAndPlus)
+      local entries = { groupsAndPlus[1], groupsAndPlus[2], groupsAndPlus[3], { id = 4, name = "Enchanting Materials" },
+        groupsAndPlus[4] }
+      rail:SetTabs(entries, true)
+      tween:Step(style.Time.Interaction / 2)
+      local tab = rail:Tab(1)
+      local partWay = tab.button:GetWidth()
+      assert.is_true(partWay > style.TAB_MIN_WIDTH and partWay < tab.width, "part way: " .. partWay)
+      -- layOut, at the widths the tabs are drawn at part way (layOut's rects would set them to the rail's).
+      rail.frame:_SetRect(RAIL_RIGHT - 120, RAIL_TOP - 600, 120, 600)
+      for _, t in ipairs(rail.tabs) do
+        local w = t.button:GetWidth()
+        t.button:_SetRect(RAIL_RIGHT - w, RAIL_TOP - t.y - style.TAB_HEIGHT, w, style.TAB_HEIGHT)
+      end
+      assert.are.equal(partWay, tab.button:GetWidth())
+      press(tab)
+      assert.is_true(lift:IsHolding())
+      assert.are.equal(tab.width, tab.button:GetWidth(), "as wide as the rail's tabs as it is lifted")
+      finishTweens()
+      rail:CancelMove()
+      assert.are.equal(tab.width, tab.button:GetWidth())
+    end)
 
     it("lifts a tab pressed and moved, which follows the cursor up and down but never sideways", function()
       rail:SetTabs(groupsAndPlus)
