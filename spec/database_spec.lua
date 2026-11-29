@@ -490,24 +490,32 @@ describe("Database", function()
     end)
 
     -- Each kind of bag keeps the corner its small panel holds (docs/next-bag-anchor.md): one of its four corners, in UIParent's
-    -- units, and which (its side, left or right, and its edge, top or bottom).
-    it("GetNextSmallCorner / SetNextSmallCorner, per kind, nothing until placed, and nothing but a side and an edge", function()
+    -- units, which (its side, left or right, and its edge, top or bottom), and the screen's size it was saved on (UIParent's).
+    it("GetNextSmallCorner / SetNextSmallCorner, per kind, nothing until placed, and nothing but a side, an edge and a screen",
+      function()
       assert.is_nil(DB:GetNextSmallCorner(0))
-      DB:SetNextSmallCorner(0, 1880.5, 120, "RIGHT", "BOTTOM")
-      DB:SetNextSmallCorner(1, 40, 1100, "LEFT", "TOP")
-      assert.are.same({ 1880.5, 120, "RIGHT", "BOTTOM" }, { DB:GetNextSmallCorner(0) })
-      assert.are.same({ 40, 1100, "LEFT", "TOP" }, { DB:GetNextSmallCorner(1) })
+      DB:SetNextSmallCorner(0, 1880.5, 120, "RIGHT", "BOTTOM", 1920, 1200)
+      DB:SetNextSmallCorner(1, 40, 1100, "LEFT", "TOP", 1834.5, 768)
+      assert.are.same({ 1880.5, 120, "RIGHT", "BOTTOM", 1920, 1200 }, { DB:GetNextSmallCorner(0) })
+      assert.are.same({ 40, 1100, "LEFT", "TOP", 1834.5, 768 }, { DB:GetNextSmallCorner(1) })
       assert.is_nil(DB:GetNextSmallCorner(2))
-      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "TOP", "BOTTOM") end)
-      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT", "LEFT") end)
-      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT") end)
-      assert.are.same({ 1880.5, 120, "RIGHT", "BOTTOM" }, { DB:GetNextSmallCorner(0) })
+      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "TOP", "BOTTOM", 1920, 1200) end)
+      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT", "LEFT", 1920, 1200) end)
+      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT", nil, 1920, 1200) end)
+      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT", "BOTTOM") end, nil, "without its screen")
+      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT", "BOTTOM", 1920) end, nil, "without its height")
+      assert.has_error(function() DB:SetNextSmallCorner(0, 1, 2, "LEFT", "BOTTOM", "1920", 1200) end, nil, "not a number")
+      assert.are.same({ 1880.5, 120, "RIGHT", "BOTTOM", 1920, 1200 }, { DB:GetNextSmallCorner(0) })
     end)
 
-    -- Corners saved before they had an edge (the first build of the anchor, run in game) held their bottom.
-    it("reads a corner saved without an edge as its bottom", function()
+    -- Corners saved before they had an edge (the first build of the anchor, run in game) held their bottom; corners saved
+    -- before their screen was saved with them have none.
+    it("reads a corner saved without an edge as its bottom, and one saved without its screen with none", function()
       DB.data.profile.nextSmallCorners[0] = { x = 300, y = 200, side = "LEFT" }
       assert.are.same({ 300, 200, "LEFT", "BOTTOM" }, { DB:GetNextSmallCorner(0) })
+      local _, _, _, _, width, height = DB:GetNextSmallCorner(0)
+      assert.is_nil(width)
+      assert.is_nil(height)
     end)
 
     -- Each kind of bag's anchor (docs/next-bag-anchor.md): free until shown, then shown or locked.

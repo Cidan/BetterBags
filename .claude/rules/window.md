@@ -108,6 +108,39 @@ touch the clamp.
   clamp had hidden the bug of §3c.) One profile setting, `clampBagsToScreen` (`DB:Get/SetClampBagsToScreen`, off in
   `const.DATABASE_DEFAULTS`), on the settings window's General page in both designs
   (next-settings.md §4).
+  - **Never out of reach** (2026-11-29, superseding "fully off the screen" above): the user dragged a BetterBags Next
+    backpack wholly off the left of the screen in WoW: Forever (its saved corner's right edge about 300 units past the
+    screen's left: the cursor left the game window while the button was held) and could not reach it; asked to keep "a strip
+    of the title" on the screen after a drop, "and make sure any screen resolution changes also do the same". With the
+    clamp off, `const.BAG_REACH` (32 UIParent units) of a bag remains on the screen on each axis, all of it on an axis it is
+    smaller on, the place moved as little as that takes; it may still hang past any edge. A classic bag's whole window drags
+    it, so the strip is of the window (`windowProto:Reach`, the window option `Reach`, which the bags pass; in the window's
+    own units at its scale, so 32 of the screen's at any Bag Scale). A drop (`reachDrop`, in `OnDragStop` before
+    `KeepOnScreen` and `SavePosition`) is moved and saved there. A bag sized to its content is placed through `Fit` after
+    each render, which for a place the player left partly off the screen (`offScreen`) now returns `Reach` of it instead of
+    the place unchanged: an open, a screen change, its growth. A bag the player sized is placed by LibWindow-1.1's anchor,
+    never through `Fit`: `OnResize` calls `KeepReachable` after each render, which, on a screen of another size than at its
+    last call, puts it back at its saved position on this screen first (as a reload does), then moves it as little as `Reach`
+    takes, without saving, so on the screen it was saved on it is where it was. It leaves a clamped window, one on another
+    frame (a bag on its anchor) or without a saved position, and one being moved, sized or snapped, and returns what it did
+    ("clamped", "anchored", "busy", "reached", "restored", "kept"). Its first call only notes the screen: the window was put
+    at its saved position as it was made, and a bag that grew since stays where it is when Drag to Resize goes on. A grip let
+    go is moved as a drop is before it saves (`finishResize` calls `reachDrop`). A snap to the content whose top left pinned
+    would leave less than a strip of its snapped size on the screen (hanging past the left edge, or the top) pins the edge on the
+    screen instead (its right edge, its bottom; `startSnap`), so the edge past the screen's moves in the bounce and the part on
+    the screen stays still, where its snapped size keeps a strip on the screen (`Reach` at the snapped size); else its top left,
+    as before (so float error on a window flush with an edge changes nothing). Next's small panels keep a strip of
+    their title row the same way (next-bag-anchor.md §30a). A place saved before this, wholly off the screen, opens with a
+    strip on the screen.
+    - **Bug review (2026-11-29):** it found a grip let go and a snap saving a place out of reach (the snap shrank the window off
+      the screen in its bounce, from a top left pinned where the window was), and the first switch to Drag to Resize of a
+      session putting a bag that had grown back at its saved point (the first call restored); each fixed test-first. The
+      second, aimed at those fixes, found the snap pinned where its snapped size kept a strip moved the strip out at the let-go
+      (its right edge from 100 to 320) and shrank it back; fixed test-first by pinning the edge on the screen. The third found
+      that pin flipped for any part past an edge, so a window flush with the top read back 0.3 past it by float error shrank
+      from its top; fixed test-first by pinning the far edge only where the top left would leave less than a strip. Left as it is: a
+      bag sized to its content shows at its saved position while it says Loading... or its bank tabs read in (`OnResize`
+      returns before `Fit`, as before), so a save wholly off the screen is off it until the read ends.
   - A window whose `Clamp()` returns false (`windowProto:Clamped()`) is created unclamped, and
     `KeepOnScreen` leaves it where it is, its clamp off. The classic backpack and bank windows
     (§7) and both slots panels (§8: they hang below their bag, so they clamp as it does) read
@@ -296,10 +329,29 @@ could hide). Going off the screen is new with v0.8.10, when the clamp came off b
 - **Its own growth never takes it off the screen; only a player's drag can.** `Fit` moves the place it wants as
   little as it takes to be on the screen, and it goes back as the bag shrinks, since what is kept is the place it
   wants, not where it was fitted to. `SavePosition` saves whether the window is wholly on the screen, within half a
-  unit (`Position.offScreen`, nil when it is), and `Fit` leaves a window the player left off it alone, across a
-  reload. A drop back on the screen ends that. Saves from before this have no mark, and fit: until v0.8.10 no bag
+  unit (`Position.offScreen`, nil when it is), and `Fit` leaves a window the player left off it where it is, across a
+  reload, a strip of it on the screen (`Reach`, §3a). A drop back on the screen ends that. Saves from before this have no mark, and fit: until v0.8.10 no bag
   could be off the top or the left.
 - **After a reload it goes back to where it was dropped**, not to where it had grown to since: the save is the drop.
+- **On a screen of another size it follows the screen's edges** (`windowProto:Follow`; issue #1383, 2026-11-29). `KeepPlace`
+  records UIParent's size with the place it keeps (`keptWidth`, `keptHeight`, UIParent's units). After a render on a screen of
+  another size (`UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED` invalidate every window; a closed bag renders as it opens),
+  `OnResize` moves what it keeps with the edges its saved position is measured from: LibWindow-1.1's point, a right point with
+  the screen's right edge, a top one with its top, one with neither left nor right (or neither top nor bottom) with the middle by
+  half the change; with nothing saved, the middle (LibWindow-1.1 puts the window there); saved without a point, the bottom left
+  (it places those by their top left from the bottom left). The change is UIParent's, turned into the window's own units at its
+  scale, so a Bag Scale change moves nothing. Then it is fitted as before. So a bag at the size it was dropped at is where a
+  reload on that screen puts it, and it comes back where it was on the first screen. One that grew or shrank since its drop is
+  off a reload's place by that change, as it is on one screen (a reload places LibWindow-1.1's saved point, what is kept is the
+  bottom left; found by the bug review: dropped 300 wide past the right edge, grown to 500, then at 1024 units its right edge is
+  1324 live and 1124 after a reload), and its left edge is kept, so part of it remains on the screen. Before, a bag dropped partly past the right edge of a wide screen went wholly
+  off a narrower one until a reload (its kept place, from the screen's left, and `Fit` leaving a place the player left off the
+  screen), and one 6 units from the right edge was put against it. Bags the player sizes and bags on their anchor are placed by
+  LibWindow-1.1's anchor and by the anchor, which follow the screen already. `OnResize` returns what it did ("sized",
+  "anchored", "loading", "followed", "kept"; data-driven.md).
+  - **Not done, as decided (2026-11-29):** a bag with little or nothing left on the screen is not put at the screen's middle on
+    a show or a screen change, as the fix offered with the issue did (next-bag-anchor.md §30a says why); a strip of it is kept
+    on the screen instead, where it is (§3a, "Never out of reach").
 
 Bags the player sizes, and bags with their anchor on, are placed as before. BetterBags Next keeps its own places
 (next-small-mode.md §14c): measured, its small panels come back where they were dropped at any Bag Scale.
@@ -308,10 +360,15 @@ Coverage: `spec/integration/bag_position_spec.lua` (on the whole addon, on a scr
 point LibWindow-1.1 saves, at a scale, a real player's save, nothing saved, opened before the first read, holding
 more than when dropped; while open: closed and opened again, growing upward, stopping at the top and coming back,
 stopping at the right, a smaller screen; dropped off the screen: staying there, across a reload, until dropped back;
+keeping a strip of it on the screen (§3a): a drop past each edge moved back and saved, sized to its content and sized by the
+player, across a reload, a save with nothing on the screen opened with a strip, a screen change and back, at Bag Scale 50%;
 the setting turned on and off again; the bank: its top as its tabs read in on every visit, the next visit holding
 something else, the backpack left alone, back where it was dropped, its bottom kept once loaded, fitted once loaded,
 dropped while loading, the real event; an anchor from the start of an open, a bag the player sized, Drag to Resize going
-off), `spec/window/window_spec.lua` ("its place on the screen"), `spec/refresh_spec.lua` ("telling the bags when an
+off; on a screen of another size: dropped partly past the right edge, open, closed as the screen changes and where a reload puts
+it, at the right edge and back on the wider screen, in the middle, near the top, at the left, what `OnResize` returns),
+`spec/window/window_spec.lua` ("its place on the screen": `Follow` by each point, with nothing saved, without a point, at a
+scale), `spec/refresh_spec.lua` ("telling the bags when an
 open starts and when its reads are done"). 29 mutations, each caught; three first survived and led to tests (what
 was kept forgotten on the next visit, an anchor while the bank opens, the backpack as the bank opens).
 

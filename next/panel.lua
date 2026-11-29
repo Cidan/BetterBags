@@ -448,6 +448,7 @@ function nextPanel:Create(proto, opts)
   p.namesKey = {}
   p.heightKey = {}
   p.tabsKey = {}
+  p.reachKey = {}
   p.size = database:GetNextSize()
   p:BuildPanel(opts.name)
   p:BuildMover()
@@ -2510,9 +2511,10 @@ end
 -- Autosize Bags on, all of its height stays on the screen either way: a bag holding its bottom (HeldCorner) grows up, so its
 -- top is pushed down no further than the screen's top (the mirror of "move the bag up just enough", asked when it held its
 -- top); one holding its top (from its anchor square) grows down, and is pushed up no further than keeps its bottom on the
--- screen; either goes back to where it was left as it shrinks. The bag beside an open anchor hangs from it, never kept on the
--- screen by itself: it stopped at the screen's edge while the client moved the anchor the player dragged past it, the pair
--- apart (#1267, reported: "dragging the windows around causes them to become misaligned with each other").
+-- screen; either goes back to where it was left as it shrinks. Off, a strip of the part of its title row that drags it stays
+-- on the screen (ReachPlace). The bag beside an open anchor hangs from it, never kept on the screen by itself: it stopped at
+-- the screen's edge while the client moved the anchor the player dragged past it, the pair apart (#1267, reported: "dragging
+-- the windows around causes them to become misaligned with each other").
 ---@private
 ---@param x number
 ---@param y number
@@ -2521,9 +2523,12 @@ function panelProto:clampPlace(x, y)
   local s = self:Scale()
   if not database:GetClampBagsToScreen() then
     local _, chained = chain:SmallPair()
-    if database:GetNextAutosize(self.kind) and chained ~= self then
-      local screen = UIParent:GetHeight()
-      y = math.max(math.min(y, screen), math.min(screen, self:SmallHeight() * s))
+    if chained ~= self then
+      if database:GetNextAutosize(self.kind) then
+        local screen = UIParent:GetHeight()
+        y = math.max(math.min(y, screen), math.min(screen, self:SmallHeight() * s))
+      end
+      x, y = self:ReachPlace(x, y)
     end
     return pixel:Snap(UIParent, x), pixel:Snap(UIParent, y)
   end
@@ -2540,16 +2545,50 @@ function panelProto:clampPlace(x, y)
   return x, y
 end
 
+-- ReachPlace is a small panel's place (its top left) with Clamp Bags to Screen off, moved as little as leaves a strip of the
+-- part of its title row that drags it on the screen (asked, 2026-11-29, after a backpack dragged off the left of the screen
+-- could not be reached; next-bag-anchor.md §30a): const.BAG_REACH units of it across (the row past the bag button and short of
+-- the header buttons, TitleStart and titleEnd, mirrored on a panel whose inner side is on its right) and as many down (all of
+-- the row, from the body's top down to the search box, BuildMover, when it is shorter). So it may hang past any edge, never out
+-- of reach: a drop, an open and a screen change all come through here (clampPlace), and a bag its anchor lets go out of reach
+-- glides back to it (chain:Released). Last, "reached" when it moved the place, else "kept", for the call trace (data-driven.md).
+---@param x number
+---@param y number
+---@return number x, number y, string how
+function panelProto:ReachPlace(x, y)
+  local s = self:Scale()
+  local width, start, room = self:SmallWidth(), self:TitleStart(), (self:titleEnd())
+  local from, to = start, width - room
+  if self.side == "LEFT" then
+    from, to = room, width - start
+  end
+  if to <= from then
+    from, to = 0, width
+  end
+  from, to = from * s, to * s
+  local row = math.max(1, style.SEARCH_TOP - 4) * s
+  local across = math.min(const.BAG_REACH, to - from)
+  local down = math.min(const.BAG_REACH, row)
+  local screenW, screenH = UIParent:GetWidth(), UIParent:GetHeight()
+  local rx = math.max(across - to, math.min(x, screenW - across - from))
+  local ry = math.max(down, math.min(y, screenH - down + row))
+  if rx == x and ry == y then
+    return x, y, "kept"
+  end
+  return rx, ry, "reached"
+end
+
 -- HeldCorner is the corner a small panel holds (docs/next-bag-anchor.md; asked: "always auto-grow the bag based on it's bottom
 -- half quadrant", then "let's do the 4 quadrant anchoring"): one of its four corners on the screen, where it was placed, and
--- which, its side ("LEFT" or "RIGHT") and its edge ("TOP" only from its anchor square, AnchorDragged; else "BOTTOM"); never
--- placed, its own side's bottom corner (the backpack's right, a companion's left) the margin in from its edge, its bottom where
--- a bag of the default height centered on the screen has it.
----@return number x, number y, NextSmallSide side, NextSmallEdge edge
+-- which, its side ("LEFT" or "RIGHT") and its edge ("TOP" only from its anchor square, AnchorDragged; else "BOTTOM"); on a
+-- screen of another size, where that place is on it (followScreen); never placed, its own side's bottom corner (the
+-- backpack's right, a companion's left) the margin in from its edge, its bottom where a bag of the default height centered on
+-- the screen has it. Last, how it was read (followScreen's, or "default"), for the call trace (data-driven.md).
+---@return number x, number y, NextSmallSide side, NextSmallEdge edge, string how
 function panelProto:HeldCorner()
-  local x, y, side, edge = database:GetNextSmallCorner(self.kind)
+  local x, y, side, edge, width, height = database:GetNextSmallCorner(self.kind)
   if x ~= nil then
-    return x, y, side, edge
+    return self:followScreen(x, y, side, edge, width, height)
   end
   local s, unit = self:Scale(), self:PixelUnit()
   local screen = UIParent:GetHeight()
@@ -2557,9 +2596,76 @@ function panelProto:HeldCorner()
     pixel:LengthIn(unit, math.max(self:MinHeight(), math.floor(screen * style.Small.Height)))) * s
   y = (screen - default) / 2
   if self.side == "RIGHT" then
-    return UIParent:GetWidth() - style.Small.Margin, y, "RIGHT", "BOTTOM"
+    return UIParent:GetWidth() - style.Small.Margin, y, "RIGHT", "BOTTOM", "default"
   end
-  return style.Small.Margin, y, "LEFT", "BOTTOM"
+  return style.Small.Margin, y, "LEFT", "BOTTOM", "default"
+end
+
+-- SCREEN_SLACK is how far the screen's size may read from the size a corner was saved on and still be that screen: a frame's
+-- size reads back with float error (window.md §3c's IsOnScreen allows the same half unit).
+local SCREEN_SLACK = 0.5
+
+-- followScreen is where a corner saved on a screen of width x height lies on the screen now (issue #1383: a bag placed at the
+-- right of an ultrawide screen opened past the right edge of a smaller one, where it could not be dragged back). On the same
+-- screen, within SCREEN_SLACK, where it was saved. On one of another size on an axis, as far from the screen's edge on its
+-- side or its edge as it was (a right corner from the right edge, a top one from the top, a left or bottom one from the left
+-- or the bottom, as before); on one smaller on that axis, also moved back toward that edge as far as keeps the panel's far
+-- edge on the screen (its size at rest, and across, its tab rail when the rail hangs on that side, as clampPlace counts it),
+-- never past that edge. A corner saved without its screen is where it was saved. Nothing is saved: on the screen it was saved
+-- on again, it is where it was. Last, how: "saved", "followed" (on a screen of another size), "fitted" (moved back from a far
+-- edge too) or "no screen".
+---@private
+---@param x number
+---@param y number
+---@param side NextSmallSide
+---@param edge NextSmallEdge
+---@param width? number
+---@param height? number
+---@return number x, number y, NextSmallSide side, NextSmallEdge edge, string how
+function panelProto:followScreen(x, y, side, edge, width, height)
+  if width == nil or height == nil then
+    return x, y, side, edge, "no screen"
+  end
+  local screenW, screenH = UIParent:GetWidth(), UIParent:GetHeight()
+  local w, h = self:restingSize()
+  local how = "saved"
+  if math.abs(screenW - width) > SCREEN_SLACK then
+    how = "followed"
+    -- The rail hangs on the panel's inner side: a companion's right, the backpack's left (clampPlace).
+    local reach = pixel:Ceil(UIParent, self:TabReach() * self:Scale())
+    if side == "RIGHT" then
+      local far = w + (self.side == "LEFT" and 0 or reach)
+      x = x + screenW - width
+      if screenW < width and x - far < 0 then
+        x, how = math.min(far, screenW), "fitted"
+      end
+    else
+      local far = w + (self.side == "LEFT" and reach or 0)
+      if screenW < width and x + far > screenW then
+        x, how = math.max(0, screenW - far), "fitted"
+      end
+    end
+  end
+  if math.abs(screenH - height) > SCREEN_SLACK then
+    how = how == "saved" and "followed" or how
+    if edge == "TOP" then
+      y = y + screenH - height
+      if screenH < height and y - h < 0 then
+        y, how = math.min(h, screenH), "fitted"
+      end
+    elseif screenH < height and y + h > screenH then
+      y, how = math.max(0, screenH - h), "fitted"
+    end
+  end
+  return x, y, side, edge, how
+end
+
+-- restingSize is a small panel's size on the screen at rest: the size it takes, not one part way through a glide.
+---@private
+---@return number width, number height
+function panelProto:restingSize()
+  local s = self:Scale()
+  return (self.smallWidth or style.BODY_WIDTH) * s, (self.smallHeight or math.floor(UIParent:GetHeight() * style.Small.Height)) * s
 end
 
 -- HeldEdge is the edge a small panel keeps still as it grows: chained, its anchor's (they line up by it, chain:ChainedPlace);
@@ -2583,9 +2689,7 @@ end
 ---@param edge? NextSmallEdge
 ---@return number x, number y, NextSmallSide side, NextSmallEdge edge
 function panelProto:CornerOf(x, y, side, edge)
-  local s = self:Scale()
-  local w = (self.smallWidth or style.BODY_WIDTH) * s
-  local h = (self.smallHeight or math.floor(UIParent:GetHeight() * style.Small.Height)) * s
+  local w, h = self:restingSize()
   if side == nil then
     side = x + w / 2 < UIParent:GetWidth() / 2 and "LEFT" or "RIGHT"
   end
@@ -2593,13 +2697,14 @@ function panelProto:CornerOf(x, y, side, edge)
   return side == "RIGHT" and x + w or x, edge == "TOP" and y or y - h, side, edge
 end
 
--- SetCorner saves the corner a small panel holds, and puts its anchor square there (PlaceSquare).
+-- SetCorner saves the corner a small panel holds, with the screen it is on (followScreen), and puts its anchor square there
+-- (PlaceSquare).
 ---@param x number
 ---@param y number
 ---@param side NextSmallSide
 ---@param edge NextSmallEdge
 function panelProto:SetCorner(x, y, side, edge)
-  database:SetNextSmallCorner(self.kind, x, y, side, edge)
+  database:SetNextSmallCorner(self.kind, x, y, side, edge, UIParent:GetWidth(), UIParent:GetHeight())
   self:PlaceSquare()
 end
 
@@ -2877,6 +2982,51 @@ function panelProto:FollowTabs(later)
   return "gliding"
 end
 
+-- FollowReach glides a small panel its anchor let go (chain:Released) that stands out of reach (ReachPlace) back to its place,
+-- where a strip of its title row is on the screen (clampPlace), with Clamp Bags to Screen off. While something moves, sizes or
+-- places it (Settled: its open slide, its height glide, its glide into its spot), it tries again a frame on, each frame, until
+-- it can (reachLater), as FollowTabs does (found by the second bug review: a glide started on top cut its open slide short,
+-- whose end says it has shown, placed its frame each frame with its height glide, and jumped it to where its glide into its spot
+-- was going). One within reach keeps where it stood. It returns what it did, for profiler traces: "closed" (not an open small
+-- panel), "on" (Clamp Bags to Screen on), "chained" (beside an open anchor again), "owed" (it waits), "kept" or "gliding".
+---@param later? boolean
+---@return string
+function panelProto:FollowReach(later)
+  if not self:IsSmall() or not self.frame:IsShown() or self.closing then
+    return "closed"
+  end
+  if database:GetClampBagsToScreen() then
+    return "on"
+  end
+  local _, chained = chain:SmallPair()
+  if chained == self then
+    return "chained"
+  end
+  if later or not self:Settled() then
+    self:reachLater()
+    return "owed"
+  end
+  if select(3, self:ReachPlace(self.placeX, self.placeY)) ~= "reached" then
+    return "kept"
+  end
+  self:GlideTo()
+  return "gliding"
+end
+
+-- reachLater tries FollowReach again a frame on (a zero-length tween, reachKey), never at once.
+---@private
+function panelProto:reachLater()
+  tween:Play(self.reachKey, {
+    duration = 0,
+    from = 0,
+    to = 1,
+    onUpdate = function() end,
+    onDone = function()
+      self:FollowReach()
+    end,
+  })
+end
+
 -- tabsLater tries FollowTabs again a frame on (a zero-length tween, tabsKey), never at once, as heightLater does for
 -- FollowHeight: it stops once the bag is where its place puts it, closes, is chained, or the setting is turned off.
 ---@private
@@ -2896,7 +3046,7 @@ end
 -- screen: on opening (the screen may have changed while it was closed, and what it shows), when the screen
 -- changes, and as Fit Names While Open or Autosize Bags is turned on or off. Its content is laid out again when its size,
 -- or the width it lays out for, changed; autosized, at once for a new width first, so it takes the height of what it shows
--- there. A size glide running ends first (ApplyGeometry).
+-- there. A size glide running ends first (ApplyGeometry). Its anchor square goes on the corner it holds on this screen.
 function panelProto:FitSmall()
   self:endSizeGlide()
   self:takeScale()
@@ -2915,6 +3065,7 @@ function panelProto:FitSmall()
   self.placeX, self.placeY = self:SmallPlace()
   self.spotMoved = nil
   self:setOffset(self.offset)
+  self:PlaceSquare()
   self:FitTitle()
   if changed then
     render:Invalidate(self.root)
@@ -3479,7 +3630,7 @@ function panelProto:AnchorDragged()
   local edge = (bottom + top) / 2 < UIParent:GetHeight() / 2 and "BOTTOM" or "TOP"
   local x = pixel:Snap(UIParent, side == "RIGHT" and left + width or left)
   local y = pixel:Snap(UIParent, edge == "TOP" and top or bottom)
-  database:SetNextSmallCorner(self.kind, x, y, side, edge)
+  database:SetNextSmallCorner(self.kind, x, y, side, edge, UIParent:GetWidth(), UIParent:GetHeight())
   square.positionLabel:SetText(string.format("%dx %dy", x, y))
   self.placeX, self.placeY = self:SmallPlace()
   self:setOffset(0)

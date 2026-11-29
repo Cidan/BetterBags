@@ -96,6 +96,7 @@ local DEFAULT_GRIP = {
 ---@field MinContentHeight? number|fun(): number The content box's minimum height.
 ---@field Fade? fun(): boolean false: show and hide at once. Fades when unset.
 ---@field Clamp? fun(): boolean false: the window may be moved, or grow, off the screen (the bags' Clamp Bags to Screen). Kept on the screen when unset.
+---@field Reach? number While Clamp says no: how much of the window, in UIParent's units, remains on the screen on each axis after a drop, an open or a screen change (Reach, KeepReachable; the bags' const.BAG_REACH). None when unset.
 ---@field OnClose? fun(ctx: Context, button: string?) Called when its close button is clicked, instead of hiding.
 ---@field CloseClicks? string[] The clicks its close button takes (RegisterForClicks); LeftButtonUp when unset.
 ---@field OnRendered? fun(ctx: Context?, width: number, height: number) Called after every render, with the size the window took.
@@ -326,6 +327,7 @@ function windowProto:WatchDrag()
     self.moving = false
     f:StopMovingOrSizing()
     trace(self, "move stopped")
+    self:reachDrop()
     self:KeepOnScreen()
     trace(self, "on screen")
     self:SavePosition()
@@ -367,18 +369,123 @@ function windowProto:IsOnScreen()
 end
 
 -- Fit returns where the window's bottom left goes, in its own units, for a place it wants at its size now: moved as
--- little as it takes to be wholly on the screen, so a window that changes size never leaves the screen by itself. The
--- same place when the player left it off the screen (SavePosition): Clamp Bags to Screen off lets them (window.md §3a).
+-- little as it takes to be wholly on the screen, so a window that changes size never leaves the screen by itself. Where
+-- the player left it partly off the screen (SavePosition): Clamp Bags to Screen off lets them (window.md §3a), so the same
+-- place, a strip of it on the screen (Reach).
 ---@param left number
 ---@param bottom number
 ---@return number left, number bottom
 function windowProto:Fit(left, bottom)
   if self.opts.Position ~= nil and self.opts.Position.offScreen then
-    return left, bottom
+    return self:Reach(left, bottom)
   end
   local frame = self.frame
   local width, height = self:screenSize()
   return math.max(0, math.min(left, width - frame:GetWidth())), math.max(0, math.min(bottom, height - frame:GetHeight()))
+end
+
+-- Follow returns where a place kept on a screen of width x height in UIParent's units is on the screen now, in the window's
+-- own units: moved with the edges its saved position is measured from (window.md §3c), so a bag at the size it was dropped at
+-- is where a reload on this screen puts it. LibWindow-1.1's point says which: a right point moves with the screen's right edge, a top one with its top,
+-- one in the middle with its middle. With nothing saved, the middle (LibWindow-1.1 puts the window there); saved without a
+-- point, the bottom left (it places those by their top left from the screen's bottom left).
+---@param left number
+---@param bottom number
+---@param width number
+---@param height number
+---@return number left, number bottom
+function windowProto:Follow(left, bottom, width, height)
+  local position = self.opts.Position or {}
+  local point = position.point or "BOTTOMLEFT"
+  if position.x == nil or position.y == nil then
+    point = "CENTER"
+  end
+  local ratio = UIParent:GetEffectiveScale() / self.frame:GetEffectiveScale()
+  local dx, dy = (UIParent:GetWidth() - width) * ratio, (UIParent:GetHeight() - height) * ratio
+  local across = point:find("RIGHT", 1, true) and dx or (point:find("LEFT", 1, true) and 0 or dx / 2)
+  local down = point:find("TOP", 1, true) and dy or (point:find("BOTTOM", 1, true) and 0 or dy / 2)
+  return left + across, bottom + down
+end
+
+-- Reach returns where the window's bottom left goes, in its own units, for a place that may leave it partly off the screen:
+-- moved as little as it takes for its Reach (UIParent's units) of it to remain on the screen on each axis, all of it on an
+-- axis it is smaller on, so a player can drag it back (window.md §3a; asked, 2026-11-29, after a bag dragged off the screen
+-- could not be reached). At its size now, or at a size w x h it is going to take (a snap's). The same place without a Reach.
+---@param left number
+---@param bottom number
+---@param w? number
+---@param h? number
+---@return number left, number bottom
+function windowProto:Reach(left, bottom, w, h)
+  local reach = self.opts.Reach
+  if reach == nil then
+    return left, bottom
+  end
+  local frame = self.frame
+  local width, height = self:screenSize()
+  local strip = reach * UIParent:GetEffectiveScale() / frame:GetEffectiveScale()
+  w, h = w or frame:GetWidth(), h or frame:GetHeight()
+  local across, down = math.min(strip, w), math.min(strip, h)
+  return math.max(across - w, math.min(left, width - across)), math.max(down - h, math.min(bottom, height - down))
+end
+
+-- reachDrop moves a drop, or a grip let go, of a window that is not clamped back as far as leaves its Reach of it on the
+-- screen (Reach), before its position is saved.
+---@private
+function windowProto:reachDrop()
+  if self:Clamped() then
+    return
+  end
+  local frame = self.frame
+  local left, bottom = frame:GetLeft(), frame:GetBottom()
+  if left == nil or bottom == nil then
+    return
+  end
+  local l, b = self:Reach(left, bottom)
+  if l ~= left or b ~= bottom then
+    frame:ClearAllPoints()
+    frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)
+  end
+end
+
+-- KeepReachable keeps a window placed by its saved position alone (a bag the player sized) within reach while it is not
+-- clamped, after each render: on a screen of another size than at its last call, back at its saved position on this screen
+-- first (as a reload places it), then moved as little as leaves its Reach of it on the screen (Reach), its saved position
+-- kept, so on the screen it was saved on it is where it was. Its first call only notes the screen: it was put at its saved
+-- position as it was made, on this screen, and a bag that grew since (Drag to Resize turned on) stays where it is. A window on another frame (a bag on its anchor) or without a
+-- saved position is not its to place; one being moved, sized or snapped is left to that. It returns what it did, for the
+-- call trace (data-driven.md): "clamped", "anchored", "busy", "reached", "restored" or "kept".
+---@return string
+function windowProto:KeepReachable()
+  if self:Clamped() then
+    return "clamped"
+  end
+  local frame = self.frame
+  local _, relativeTo = frame:GetPoint(1)
+  if self.opts.Position == nil or (relativeTo ~= nil and relativeTo ~= UIParent and relativeTo ~= frame:GetParent()) then
+    return "anchored"
+  end
+  if self.moving or self.sizing or self.snap ~= nil then
+    return "busy"
+  end
+  local did = "kept"
+  local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+  if self.reachWidth ~= nil and (width ~= self.reachWidth or height ~= self.reachHeight) then
+    self:RestorePosition()
+    did = "restored"
+  end
+  self.reachWidth, self.reachHeight = width, height
+  local left, bottom = frame:GetLeft(), frame:GetBottom()
+  if left == nil or bottom == nil then
+    return did
+  end
+  local l, b = self:Reach(left, bottom)
+  if l == left and b == bottom then
+    return did
+  end
+  frame:ClearAllPoints()
+  frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)
+  return "reached"
 end
 
 -- SetContent makes content the drawable the window lays out. The content it replaces is
@@ -931,6 +1038,7 @@ end
 ---@private
 ---@param ctx Context
 function windowProto:finishResize(ctx)
+  self:reachDrop()
   self:KeepOnScreen()
   trace(self, "on screen")
   self:SavePosition()
@@ -971,8 +1079,27 @@ function windowProto:startSnap(ctx)
   end
   local left, top = frame:GetLeft(), frame:GetTop()
   if left ~= nil and top ~= nil then
+    local point, x, y = "TOPLEFT", left, top
+    -- Not clamped, where its top left pinned would leave less than its Reach of its snapped size on the screen (hanging past
+    -- the left edge or the top), the edge on the screen is pinned and the one past the screen's moves, where its snapped size
+    -- keeps that strip (found by the bug reviews: pinned by its top left, it shrank off the screen in the bounce; pinned where
+    -- its snapped size kept a strip, its strip moved out at the let-go; pinned by its far edge for any part past the screen's, a
+    -- window flush with the top read back past it by float error shrank from its top).
+    if not self:Clamped() and self.opts.Reach ~= nil then
+      local _, screenHeight = self:screenSize()
+      local strip = self.opts.Reach * UIParent:GetEffectiveScale() / frame:GetEffectiveScale()
+      local pinRight = left + to < math.min(strip, to)
+      local pinBottom = top - toHeight > screenHeight - math.min(strip, toHeight)
+      local l = pinRight and left + from - to or left
+      local t = pinBottom and top - fromHeight + toHeight or top
+      local b
+      l, b = self:Reach(l, t - toHeight, to, toHeight)
+      point = (pinBottom and "BOTTOM" or "TOP") .. (pinRight and "RIGHT" or "LEFT")
+      x = pinRight and l + to or l
+      y = pinBottom and b or b + toHeight
+    end
     frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    frame:SetPoint(point, UIParent, "BOTTOMLEFT", x, y)
   end
   local insets = self:GetContentInsets()
   self.snap = {

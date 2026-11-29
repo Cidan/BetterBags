@@ -368,6 +368,11 @@ const.GRID_COMPACT_STYLE = {
   COMPACT = 2,
 }
 
+-- How much of a bag, in UIParent's units, remains on the screen on each axis while Clamp Bags to Screen is off, after a drop,
+-- an open or a screen change (window.md §3a): of a classic bag's window, of the part of a small BetterBags Next panel's title
+-- row that drags it (next-bag-anchor.md §30a); all of it on an axis it is smaller on.
+const.BAG_REACH = 32
+
 ---@enum SectionSortType
 -- The most columns of sections a bag of BetterBags Next can be set to (next.md §7a).
 const.NEXT_SECTION_COLUMNS_MAX = 4
