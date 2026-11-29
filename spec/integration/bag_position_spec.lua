@@ -151,6 +151,13 @@ describe("where a classic bag opens", function()
       addon:GetModule("Items"):GetAllSlotInfo()[BACKPACK])
   end
 
+  -- screen makes the screen width x height, as the client does, and the backpack draws on it.
+  local function screen(addon, width, height)
+    UIParent:_SetRect(0, 0, width, height)
+    addon:GetModule("Events")._eventMap["DISPLAY_SIZE_CHANGED"].fn("DISPLAY_SIZE_CHANGED")
+    redraw(addon)
+  end
+
   -- readBank reads the bank, for real: a read draws what it read (a bank never read has nothing to draw).
   local function readBank(addon)
     addon.atBank = true
@@ -337,12 +344,6 @@ describe("where a classic bag opens", function()
   -- where a bag is kept moves with the edges its saved position is measured from, so at the size it was dropped at it is where
   -- a reload on that screen puts it, as far past an edge as it was dropped too.
   describe("on a screen of another size", function()
-    local function screen(addon, width, height)
-      UIParent:_SetRect(0, 0, width, height)
-      addon:GetModule("Events")._eventMap["DISPLAY_SIZE_CHANGED"].fn("DISPLAY_SIZE_CHANGED")
-      redraw(addon)
-    end
-
     -- reloaded starts the addon again with what it saved, on a screen of width x height.
     local function reloaded(addon, width, height)
       local saved = copy(addon:GetModule("Database"):GetBagPosition(BACKPACK))
@@ -464,6 +465,102 @@ describe("where a classic bag opens", function()
         defaults.anchorPositions[const.BAG_KIND.BACKPACK] = { point = "TOPRIGHT", x = -16, y = -18, scale = 1 }
       end })
       assert.are.equal("anchored", anchored.Bags.Backpack:OnResize(), "on its anchor")
+    end)
+  end)
+
+  -- Clamp Bags to Screen off still leaves enough of a bag on the screen to drag it back (window.md §3a; asked 2026-11-29, after a
+  -- bag dragged off the screen could not be reached): BAG_REACH units of it across and down after a drop, an open and a screen
+  -- change, moved as little as that takes. It may hang past any edge.
+  describe("keeping a strip of it on the screen", function()
+    local function reach(addon)
+      return addon:GetModule("Constants").BAG_REACH
+    end
+
+    local function sized(defaults, const)
+      for _, view in pairs(defaults.size) do
+        local v = view[const.BAG_KIND.BACKPACK]
+        v.sizeMode, v.width, v.height = "window", 400, 491
+      end
+    end
+
+    local function shown(addon)
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      return bag
+    end
+
+    for _, case in ipairs({ { name = "sized to its content" }, { name = "the player sized", profile = sized } }) do
+      it("moves a bag " .. case.name .. " dropped past an edge back as far as leaves a strip of it, and saves that", function()
+        local addon = start(nil, { profile = case.profile })
+        local bag = shown(addon)
+        local r = reach(addon)
+        drag(bag, -3000, 500)
+        assert.is_true(near(rect(bag).right, r), string.format("past the left: right %.2f", rect(bag).right))
+        local dropped = rect(bag)
+        local saved = copy(addon:GetModule("Database"):GetBagPosition(BACKPACK))
+        assert.is_true(saved.offScreen, "partly off the screen")
+        -- Saved where it was moved to, not where it was let go (the render and a reload would hide that).
+        assert.are.equal("BOTTOMLEFT", saved.point)
+        assert.is_true(near(saved.x, dropped.left), string.format("saved at %.2f, wanted %.2f", saved.x, dropped.left))
+        addon = start({ [BACKPACK] = saved }, { profile = case.profile })
+        sameRect(dropped, rect(shown(addon)), "after a reload")
+        bag = addon.Bags.Backpack
+        drag(bag, 9000, 500)
+        assert.is_true(near(rect(bag).left, SCREEN_WIDTH - r), string.format("past the right: left %.2f", rect(bag).left))
+        drag(bag, 600, 5000)
+        assert.is_true(near(rect(bag).bottom, SCREEN_HEIGHT - r), string.format("past the top: bottom %.2f", rect(bag).bottom))
+        drag(bag, 600, -3000)
+        assert.is_true(near(rect(bag).top, r), string.format("past the bottom: top %.2f", rect(bag).top))
+      end)
+
+      it("opens a bag " .. case.name .. " saved with nothing of it on the screen with a strip of it there", function()
+        local addon = start({ [BACKPACK] = { point = "LEFT", x = -5000, y = 0, scale = 1, offScreen = true } },
+          { profile = case.profile })
+        local r = reach(addon)
+        assert.is_true(near(rect(shown(addon)).right, r), string.format("right %.2f", rect(addon.Bags.Backpack).right))
+        assert.are.equal(-5000, addon:GetModule("Database"):GetBagPosition(BACKPACK).x, "nothing saved")
+      end)
+
+      it("keeps a strip of a bag " .. case.name .. " on the screen when the screen changes, and is back on its own", function()
+        -- Dropped 66 units in from the right edge, hanging past it.
+        local addon = start({ [BACKPACK] = { point = "LEFT", x = 1300, y = 0, scale = 1, offScreen = true } },
+          { profile = case.profile })
+        local bag = shown(addon)
+        local before = rect(bag)
+        assert.is_true(near(before.left, 1300), string.format("left %.2f", before.left))
+        screen(addon, 1024, SCREEN_HEIGHT)
+        assert.is_true(near(rect(bag).left, 1024 - reach(addon)), string.format("left %.2f", rect(bag).left))
+        screen(addon, SCREEN_WIDTH, SCREEN_HEIGHT)
+        sameRect(before, rect(bag), "back on the wider screen")
+      end)
+    end
+
+    -- Found by the bug review: the first switch of a session put a bag that had grown back at its saved point.
+    it("keeps a bag sized to its content where it is when Drag to Resize goes on", function()
+      local addon = start()
+      local bag = shown(addon)
+      drag(bag, 1000, 750)
+      holding(bag, 600)
+      redraw(addon)
+      local before = rect(bag)
+      addon:GetModule("Database"):SetBagSizeMode(BACKPACK, "window")
+      redraw(addon)
+      local after = rect(bag)
+      assert.is_true(near(after.left, before.left) and near(after.bottom, before.bottom),
+        string.format("left %.1f bottom %.1f, wanted %.1f %.1f", after.left, after.bottom, before.left, before.bottom))
+    end)
+
+    -- The strip is the screen's units: at half the size, a bag's own units are twice the screen's.
+    it("measures the strip on the screen at its Bag Scale", function()
+      local addon = start(nil, { profile = function(defaults, const)
+        for _, view in pairs(defaults.size) do
+          view[const.BAG_KIND.BACKPACK].scale = 50
+        end
+      end })
+      local bag = shown(addon)
+      drag(bag, -3000, 500)
+      assert.is_true(near(rect(bag).right, reach(addon)), string.format("right %.2f", rect(bag).right))
     end)
   end)
 

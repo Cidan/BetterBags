@@ -135,7 +135,12 @@ reasoning about it can suggest a cause; it does not establish one.
   it did after each render of a classic bag (`"sized"`, `"anchored"`, `"loading"`, `"followed"` when UIParent's size changed and
   its kept place moved with the screen's edges, `"kept"`), and `panelProto:HeldCorner` returns, last, how it read a small panel's
   corner (`"default"`, `"saved"`, `"followed"`, `"fitted"`, `"no screen"`); both are prototype methods, so the call trace records
-  them. The saved variables record each Next corner's screen (`nextSmallCorners[kind].width`, `.height`). Added with the fix for
+  them. With them, `panelProto:ReachPlace` returns, last, `"reached"` or `"kept"`, `panelProto:FollowReach` returns `"closed"`,
+  `"on"`, `"chained"`, `"owed"`, `"kept"` or `"gliding"` (a bag its anchor let go), and `windowProto:KeepReachable` returns
+  `"clamped"`, `"anchored"`, `"busy"`, `"reached"`, `"restored"` or `"kept"` (window.md §3a "Never out of reach"), so a capture
+  shows when a strip of a bag was kept on the screen. The case that asked for it was read from the player's saved variables
+  (WoW: Forever, `nextSmallCorners[0] = { x = -809.7, side = "LEFT" }` in the Hunter profile, the backpack's right edge about
+  300 units past the screen's left), not from a capture. The saved variables record each Next corner's screen (`nextSmallCorners[kind].width`, `.height`). Added with the fix for
   issue #1383, which was reproduced in specs from the report (a bag placed at the right of an ultrawide screen, then a smaller
   window); not captured yet: no game client here.
 - **What the quest log answered** (quest-items.md §6): the dump stores `debugDumpExtras.questItems`

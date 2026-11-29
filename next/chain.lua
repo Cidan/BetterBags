@@ -421,16 +421,29 @@ end
 -- Where it stands is its place at rest and its size at rest (CornerOf), never a size part way through a glide (found by the
 -- bug review: a close mid-glide saved the glide's height, and the backpack jumped at its next height change); its spot's
 -- bottom is the companion's bottom where it is now (the spot's top less the backpack's height as ChainedPlace read it).
+-- Either layout, the open bag it let go no longer hangs from an open anchor, so a strip of its title row is kept on the screen
+-- (clampPlace): carried past the edge beside it, it glides back, once nothing else moves it (FollowReach; found by the bug
+-- review: the backpack beside the bank, wholly past the right edge, stayed there once the bank closed, until it opened again).
 ---@param panel NextPanelFrame
 function chain:Released(panel)
-  local backpack = self.backpack
-  if not isSmall(panel) or self:SmallLayout() ~= "companion" or not isOpen(backpack) or not free(backpack) then
+  if not isSmall(panel) then
     return
   end
-  local _, spot = self:ChainedPlace(backpack, panel, panel:LivePlace())
-  local spotBottom = spot - backpack:SmallHeight() * backpack:Scale()
-  local x, y, side, edge = backpack:CornerOf(backpack.placeX, backpack.placeY)
-  backpack:SetCorner(x, math.max(y, spotBottom), side, edge)
+  local backpack = self.backpack
+  local layout = self:SmallLayout()
+  if layout == "companion" and isOpen(backpack) and free(backpack) then
+    local _, spot = self:ChainedPlace(backpack, panel, panel:LivePlace())
+    local spotBottom = spot - backpack:SmallHeight() * backpack:Scale()
+    local x, y, side, edge = backpack:CornerOf(backpack.placeX, backpack.placeY)
+    backpack:SetCorner(x, math.max(y, spotBottom), side, edge)
+    backpack:FollowReach()
+  elseif layout == "backpack" and panel == backpack then
+    for _, companion in ipairs(self.companions) do
+      if free(companion) then
+        companion:FollowReach()
+      end
+    end
+  end
 end
 
 -- Detach lets a small bag go of its anchor as the player starts to drag it away; its partner braids

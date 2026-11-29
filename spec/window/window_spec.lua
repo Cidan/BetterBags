@@ -369,9 +369,10 @@ describe("Window", function()
         UIParent._width, UIParent._height, UIParent._rect = savedSize[1], savedSize[2], savedSize[3]
       end)
 
+      -- A bag's window keeps 32 units of it on the screen while it is not clamped (Reach: const.BAG_REACH, window.md §3a).
       local function placed(left, bottom, width, height, opts)
         opts = opts or {}
-        local w = window:Create({ Name = name(), Kind = "Bag", Position = opts.position or {}, Scale = opts.scale })
+        local w = window:Create({ Name = name(), Kind = "Bag", Position = opts.position or {}, Scale = opts.scale, Reach = 32 })
         w.frame:_SetRect(left, bottom, width, height)
         return w
       end
@@ -421,9 +422,98 @@ describe("Window", function()
         assert.are.same({ 1800, 1300 }, { w:Fit(1900, 1500) })
       end)
 
-      it("leaves a place alone when the player left it off the screen", function()
+      it("leaves a place alone when the player left it off the screen, a strip of it on the screen", function()
         local w = placed(0, 0, 200, 300, { position = { offScreen = true } })
         assert.are.same({ 900, 700 }, { w:Fit(900, 700) })
+        assert.are.same({ 968, 768 }, { w:Fit(5000, 5000) }, "as far past the edges as leaves a strip of it")
+      end)
+
+      -- window.md §3a: Reach units of a window that is not clamped remain on the screen across and down.
+      it("moves a place as little as leaves a strip of the window on the screen across and down", function()
+        local w = placed(0, 0, 200, 300)
+        assert.are.same({ 100, 100 }, { w:Reach(100, 100) }, "on the screen")
+        assert.are.same({ -150, -250 }, { w:Reach(-150, -250) }, "50 of it on the screen each way: left alone")
+        assert.are.same({ -168, 100 }, { w:Reach(-500, 100) }, "past the left")
+        assert.are.same({ 968, 100 }, { w:Reach(2000, 100) }, "past the right")
+        assert.are.same({ 100, -268 }, { w:Reach(100, -900) }, "past the bottom")
+        assert.are.same({ 100, 768 }, { w:Reach(100, 2000) }, "past the top")
+      end)
+
+      it("keeps all of a window smaller than the strip on the screen", function()
+        local w = placed(0, 0, 20, 10)
+        assert.are.same({ 0, 0 }, { w:Reach(-500, -500) })
+        assert.are.same({ 980, 790 }, { w:Reach(5000, 5000) })
+      end)
+
+      it("measures the strip on the screen, at its own scale", function()
+        local w = placed(0, 0, 200, 300)
+        w.frame:SetScale(0.5)
+        -- 32 units of the screen are 64 of a window drawn at half the size, on a screen 2000 x 1600 of its own.
+        assert.are.same({ -136, 1536 }, { w:Reach(-500, 5000) })
+      end)
+
+      it("has no strip to keep without a Reach", function()
+        local w = window:Create({ Name = name(), Kind = "Bag", Position = {} })
+        assert.are.same({ -500, 5000 }, { w:Reach(-500, 5000) })
+      end)
+
+      it("moves a drop of a window that is not clamped back as far as leaves a strip of it, before it saves", function()
+        local at
+        libWindow.SavePosition = function(frame) at = { select(4, frame:GetPoint(1)) } end
+        local w = window:Create({ Name = name(), Kind = "Bag", Position = {}, Clamp = function() return false end, Reach = 32 })
+        w.frame:GetScript("OnDragStart")(w.frame, "LeftButton")
+        w.frame:_SetRect(-5000, 100, 200, 300)
+        w.frame:GetScript("OnDragStop")(w.frame)
+        assert.are.same({ -168, 100 }, at)
+        assert.are.same({ "BOTTOMLEFT", UIParent, "BOTTOMLEFT", -168, 100 }, { w.frame:GetPoint(1) })
+      end)
+
+      it("leaves a clamped window's drop to the client", function()
+        local w = window:Create({ Name = name(), Kind = "Bag", Position = {}, Reach = 32 })
+        w.frame:GetScript("OnDragStart")(w.frame, "LeftButton")
+        w.frame:_SetRect(-5000, 100, 200, 300)
+        w.frame:GetScript("OnDragStop")(w.frame)
+        assert.are_not.equal("BOTTOMLEFT", (w.frame:GetPoint(1)))
+      end)
+
+      -- A bag the player sized is placed by its saved position (LibWindow-1.1): after a render, where that puts it on the
+      -- screen now, moved as little as leaves a strip of it, its saved position kept.
+      -- Its first call is on the screen it opened on, where it was put at its saved position as it was made: it stays where
+      -- it is (found by the bug review: the first switch to Drag to Resize of a session put a bag that had grown back at its
+      -- saved point).
+      it("puts a window placed by its saved position back there on a screen of another size, a strip of it on the screen",
+        function()
+        local w = window:Create({ Name = name(), Kind = "Bag", Position = {}, Clamp = function() return false end, Reach = 32 })
+        local restores = 0
+        libWindow.RestorePosition = function(frame)
+          restores = restores + 1
+          frame:ClearAllPoints()
+          frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 100, 100)
+          frame:_SetRect(100, 100, 200, 300)
+        end
+        w.frame:_SetRect(-5000, 100, 200, 300)
+        assert.are.equal("reached", w:KeepReachable(), "where it is, a strip of it on the screen")
+        assert.are.equal(0, restores, "not put back at its saved position on the screen it opened on")
+        assert.are.same({ "BOTTOMLEFT", UIParent, "BOTTOMLEFT", -168, 100 }, { w.frame:GetPoint(1) })
+        assert.is_nil(saved[w.frame], "nothing saved")
+        UIParent:_SetRect(0, 0, 1200, 900)
+        assert.are.equal("restored", w:KeepReachable(), "a screen of another size: back at its saved position")
+        assert.are.equal(1, restores)
+        assert.are.same({ "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 100, 100 }, { w.frame:GetPoint(1) })
+        assert.are.equal("kept", w:KeepReachable())
+      end)
+
+      it("leaves a clamped window, one on another frame and one being moved where they are", function()
+        local clamped = window:Create({ Name = name(), Kind = "Bag", Position = {}, Reach = 32 })
+        assert.are.equal("clamped", clamped:KeepReachable())
+        local w = window:Create({ Name = name(), Kind = "Bag", Position = {}, Clamp = function() return false end, Reach = 32 })
+        w.frame:ClearAllPoints()
+        w.frame:SetPoint("TOPLEFT", CreateFrame("Frame"), "TOPLEFT", 0, 0)
+        assert.are.equal("anchored", w:KeepReachable())
+        w.frame:ClearAllPoints()
+        w.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        w.moving = true
+        assert.are.equal("busy", w:KeepReachable())
       end)
 
       -- A place kept on a screen of another size (window.md §3c) moves with the edges its saved position is measured from:
@@ -676,6 +766,20 @@ describe("Window", function()
       assert.is_false(w.frame._resizable)
     end)
 
+    it("moves a grip's let-go back as far as leaves a strip of it, while it is not clamped, before it saves", function()
+      local at
+      libWindow.SavePosition = function(frame) at = { (frame:GetPoint(1)), select(4, frame:GetPoint(1)) } end
+      local w = resizable(content(1, 1), { Clamp = function() return false end, Reach = 32 })
+      apply()
+      w:UpdateSizeMode()
+      w:Show(ctx())
+      advance()
+      w.frame._rect = { left = -1000, bottom = 200 }
+      w.resizeGrip:GetScript("OnMouseDown")(w.resizeGrip, "LeftButton")
+      w.resizeGrip:GetScript("OnMouseUp")(w.resizeGrip, "LeftButton")
+      assert.are.same({ "BOTTOMLEFT", 32 - 640, 200 }, at)
+    end)
+
     it("sizes from its corner with the left button, lays out as it changes size, and saves its size and position", function()
       local w = resizable(content(1, 1))
       apply()
@@ -749,6 +853,66 @@ describe("Window", function()
         end
         return widths
       end
+
+      -- Not clamped (window.md §3a), the edge the snap moves could take it out of reach: hanging past the left edge, its right
+      -- edge, the part on the screen, is pinned and its left edge moves, past the screen's (found by the bug reviews: pinned by
+      -- its top left, it shrank off the screen in the bounce and was saved there; pinned where its snapped size kept a strip, its
+      -- strip moved out at the let-go and shrank back).
+      it("pins a snap by its edge on the screen while it hangs past the left edge", function()
+        local w = snapping(fitting(400), { Clamp = function() return false end, Reach = 32 })
+        w.frame._rect = { left = -600, bottom = 200 }
+        resizeTo(w, 700, 500)
+        local point, _, _, x, y = w.frame:GetPoint(1)
+        assert.are.same({ "TOPRIGHT", 100, 700 }, { point, x, y })
+        run(w)
+        assert.are.same({ 412, 500 }, saveSize)
+      end)
+
+      it("pins a snap let go with less than a strip on the screen where its snapped width keeps one", function()
+        local w = snapping(fitting(400), { Clamp = function() return false end, Reach = 32 })
+        w.frame._rect = { left = -680, bottom = 200 }
+        resizeTo(w, 700, 500)
+        local point, _, _, x = w.frame:GetPoint(1)
+        assert.are.same({ "TOPRIGHT", 32 }, { point, x })
+      end)
+
+      it("pins a snap by its top left on the screen, clamped or not", function()
+        local w = snapping(fitting(400), { Clamp = function() return false end, Reach = 32 })
+        resizeTo(w, 700, 500)
+        local point, _, _, x, y = w.frame:GetPoint(1)
+        assert.are.same({ "TOPLEFT", 100, 700 }, { point, x, y })
+        local clamped = snapping(fitting(400), { Reach = 32 })
+        clamped.frame._rect = { left = -600, bottom = 200 }
+        resizeTo(clamped, 700, 500)
+        point, _, _, x, y = clamped.frame:GetPoint(1)
+        assert.are.same({ "TOPLEFT", -600, 700 }, { point, x, y }, "clamped: the client keeps it on the screen")
+      end)
+
+      -- Found by the third bug review: pinned by its right edge or its bottom for any part past the screen's, a window flush
+      -- with the top read back a fraction past it (a size's float error at a UI scale) shrank from its top. Only where its top
+      -- left pinned would leave less than a strip on the screen at its snapped size is the other edge pinned.
+      it("pins a snap by its top left while that leaves a strip of its snapped size on the screen", function()
+        local screen = UIParent:GetHeight()
+        local w = snapping(fitting(400), { Clamp = function() return false end, Reach = 32 })
+        w.frame._rect = { left = -1, bottom = screen + 0.3 - 500 }
+        resizeTo(w, 700, 500)
+        local point, _, _, x, y = w.frame:GetPoint(1)
+        assert.are.same({ "TOPLEFT", -1, screen + 0.3 }, { point, x, y })
+      end)
+
+      it("pins a snap by its bottom while it hangs past the top, by its bottom right past both", function()
+        local screen = UIParent:GetHeight()
+        local w = snapping(fitting(400), { Clamp = function() return false end, Reach = 32 })
+        w.frame._rect = { left = 100, bottom = screen - 10 }
+        resizeTo(w, 700, 500)
+        local point, _, _, x, y = w.frame:GetPoint(1)
+        assert.are.same({ "BOTTOMLEFT", 100, screen - 32 }, { point, x, y }, "past the top")
+        local both = snapping(fitting(400), { Clamp = function() return false end, Reach = 32 })
+        both.frame._rect = { left = -600, bottom = screen - 10 }
+        resizeTo(both, 700, 500)
+        point, _, _, x, y = both.frame:GetPoint(1)
+        assert.are.same({ "BOTTOMRIGHT", 100, screen - 32 }, { point, x, y }, "past the left and the top")
+      end)
 
       it("shrinks to its content's width when the player lets go, with a small bounce, then saves it", function()
         local c = fitting(400)

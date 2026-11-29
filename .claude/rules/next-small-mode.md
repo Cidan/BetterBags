@@ -87,8 +87,9 @@ end of a switch. `BuildPanel` only makes the parts.
   - **Clamp Bags to Screen** (window.md §3a, one setting for every bag, off by default): a small panel's
     frame is clamped (`ApplyClamp`, from `ApplyGeometry`) and its place kept on the screen (`clampPlace`:
     a move, a resize, a snap, a reset glide, a chained spot, the screen changing, opening) only while it is
-    on. Off, the place is only put on whole pixels, so a panel goes where the player puts it, off the
-    screen too. On a screen of another size, the place is read from the screen's edges on its corner's side and edge (a right
+    on. Off, the place is put on whole pixels and moved as little as leaves a strip of the part of its title row that drags it
+    on the screen (`ReachPlace`, next-bag-anchor.md §30a, window.md §3a "Never out of reach"), so a panel goes where the
+    player puts it, partly off the screen too, never out of reach. On a screen of another size, the place is read from the screen's edges on its corner's side and edge (a right
     corner from the right edge, next-bag-anchor.md §30a, issue #1383), so a panel placed on one screen is on another, and the
     clamp, while on, applies to that place. A full panel is never clamped. `bags/ClampChanged` (registered by the chain with its screen
     events, in BetterBags Next's scope): `chain:ClampChanged` applies every panel's clamp; turned on, each

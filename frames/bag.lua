@@ -758,7 +758,8 @@ function bagFrame.bagProto:Draw(ctx, slotInfo, callback)
 end
 
 -- OnResize runs after every render of the bag's window (window.md §3c). A bag the player sized
--- stays where the player put it, and a bag with its anchor on follows it. Any other bag is sized to
+-- stays where the player put it, a strip of it on the screen (Window:KeepReachable, window.md §3a),
+-- and a bag with its anchor on follows it. Any other bag is sized to
 -- its content: until it has drawn what it holds, its saved position decides where it is, so it
 -- opens where it was dropped; from then on it keeps that bottom left (it grows upward), and its own
 -- growth never takes it off the screen. Only a player's drag can (Window:Fit). On a screen of another
@@ -769,6 +770,7 @@ end
 ---@return string
 function bagFrame.bagProto:OnResize()
 	if self.window:GetSizeMode() == "window" then
+		self.window:KeepReachable()
 		return "sized"
 	end
 	if self.anchor and self.anchor:IsActive() then
@@ -904,10 +906,11 @@ function bagFrame.bagProto:BuildWindow(name)
 		Fade = function()
 			return database:GetEnableBagFading()
 		end,
-		-- One setting for every bag (Clamp Bags to Screen, window.md §3a).
+		-- One setting for every bag (Clamp Bags to Screen, window.md §3a); off, a strip of it stays on the screen.
 		Clamp = function()
 			return database:GetClampBagsToScreen()
 		end,
+		Reach = const.BAG_REACH,
 		OnClose = function(ctx)
 			self:Hide(ctx)
 		end,

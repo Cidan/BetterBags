@@ -448,6 +448,7 @@ function nextPanel:Create(proto, opts)
   p.namesKey = {}
   p.heightKey = {}
   p.tabsKey = {}
+  p.reachKey = {}
   p.size = database:GetNextSize()
   p:BuildPanel(opts.name)
   p:BuildMover()
@@ -2510,9 +2511,10 @@ end
 -- Autosize Bags on, all of its height stays on the screen either way: a bag holding its bottom (HeldCorner) grows up, so its
 -- top is pushed down no further than the screen's top (the mirror of "move the bag up just enough", asked when it held its
 -- top); one holding its top (from its anchor square) grows down, and is pushed up no further than keeps its bottom on the
--- screen; either goes back to where it was left as it shrinks. The bag beside an open anchor hangs from it, never kept on the
--- screen by itself: it stopped at the screen's edge while the client moved the anchor the player dragged past it, the pair
--- apart (#1267, reported: "dragging the windows around causes them to become misaligned with each other").
+-- screen; either goes back to where it was left as it shrinks. Off, a strip of the part of its title row that drags it stays
+-- on the screen (ReachPlace). The bag beside an open anchor hangs from it, never kept on the screen by itself: it stopped at
+-- the screen's edge while the client moved the anchor the player dragged past it, the pair apart (#1267, reported: "dragging
+-- the windows around causes them to become misaligned with each other").
 ---@private
 ---@param x number
 ---@param y number
@@ -2521,9 +2523,12 @@ function panelProto:clampPlace(x, y)
   local s = self:Scale()
   if not database:GetClampBagsToScreen() then
     local _, chained = chain:SmallPair()
-    if database:GetNextAutosize(self.kind) and chained ~= self then
-      local screen = UIParent:GetHeight()
-      y = math.max(math.min(y, screen), math.min(screen, self:SmallHeight() * s))
+    if chained ~= self then
+      if database:GetNextAutosize(self.kind) then
+        local screen = UIParent:GetHeight()
+        y = math.max(math.min(y, screen), math.min(screen, self:SmallHeight() * s))
+      end
+      x, y = self:ReachPlace(x, y)
     end
     return pixel:Snap(UIParent, x), pixel:Snap(UIParent, y)
   end
@@ -2538,6 +2543,39 @@ function panelProto:clampPlace(x, y)
   x = pixel:Snap(UIParent, math.max(0, math.min(far, math.max(left, math.min(far - right, x)))))
   y = pixel:Snap(UIParent, math.max(self:SmallHeight() * s, math.min(UIParent:GetHeight(), y)))
   return x, y
+end
+
+-- ReachPlace is a small panel's place (its top left) with Clamp Bags to Screen off, moved as little as leaves a strip of the
+-- part of its title row that drags it on the screen (asked, 2026-11-29, after a backpack dragged off the left of the screen
+-- could not be reached; next-bag-anchor.md §30a): const.BAG_REACH units of it across (the row past the bag button and short of
+-- the header buttons, TitleStart and titleEnd, mirrored on a panel whose inner side is on its right) and as many down (all of
+-- the row, from the body's top down to the search box, BuildMover, when it is shorter). So it may hang past any edge, never out
+-- of reach: a drop, an open and a screen change all come through here (clampPlace), and a bag its anchor lets go out of reach
+-- glides back to it (chain:Released). Last, "reached" when it moved the place, else "kept", for the call trace (data-driven.md).
+---@param x number
+---@param y number
+---@return number x, number y, string how
+function panelProto:ReachPlace(x, y)
+  local s = self:Scale()
+  local width, start, room = self:SmallWidth(), self:TitleStart(), (self:titleEnd())
+  local from, to = start, width - room
+  if self.side == "LEFT" then
+    from, to = room, width - start
+  end
+  if to <= from then
+    from, to = 0, width
+  end
+  from, to = from * s, to * s
+  local row = math.max(1, style.SEARCH_TOP - 4) * s
+  local across = math.min(const.BAG_REACH, to - from)
+  local down = math.min(const.BAG_REACH, row)
+  local screenW, screenH = UIParent:GetWidth(), UIParent:GetHeight()
+  local rx = math.max(across - to, math.min(x, screenW - across - from))
+  local ry = math.max(down, math.min(y, screenH - down + row))
+  if rx == x and ry == y then
+    return x, y, "kept"
+  end
+  return rx, ry, "reached"
 end
 
 -- HeldCorner is the corner a small panel holds (docs/next-bag-anchor.md; asked: "always auto-grow the bag based on it's bottom
@@ -2942,6 +2980,51 @@ function panelProto:FollowTabs(later)
   end
   self:GlideTo()
   return "gliding"
+end
+
+-- FollowReach glides a small panel its anchor let go (chain:Released) that stands out of reach (ReachPlace) back to its place,
+-- where a strip of its title row is on the screen (clampPlace), with Clamp Bags to Screen off. While something moves, sizes or
+-- places it (Settled: its open slide, its height glide, its glide into its spot), it tries again a frame on, each frame, until
+-- it can (reachLater), as FollowTabs does (found by the second bug review: a glide started on top cut its open slide short,
+-- whose end says it has shown, placed its frame each frame with its height glide, and jumped it to where its glide into its spot
+-- was going). One within reach keeps where it stood. It returns what it did, for profiler traces: "closed" (not an open small
+-- panel), "on" (Clamp Bags to Screen on), "chained" (beside an open anchor again), "owed" (it waits), "kept" or "gliding".
+---@param later? boolean
+---@return string
+function panelProto:FollowReach(later)
+  if not self:IsSmall() or not self.frame:IsShown() or self.closing then
+    return "closed"
+  end
+  if database:GetClampBagsToScreen() then
+    return "on"
+  end
+  local _, chained = chain:SmallPair()
+  if chained == self then
+    return "chained"
+  end
+  if later or not self:Settled() then
+    self:reachLater()
+    return "owed"
+  end
+  if select(3, self:ReachPlace(self.placeX, self.placeY)) ~= "reached" then
+    return "kept"
+  end
+  self:GlideTo()
+  return "gliding"
+end
+
+-- reachLater tries FollowReach again a frame on (a zero-length tween, reachKey), never at once.
+---@private
+function panelProto:reachLater()
+  tween:Play(self.reachKey, {
+    duration = 0,
+    from = 0,
+    to = 1,
+    onUpdate = function() end,
+    onDone = function()
+      self:FollowReach()
+    end,
+  })
 end
 
 -- tabsLater tries FollowTabs again a frame on (a zero-length tween, tabsKey), never at once, as heightLater does for

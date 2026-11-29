@@ -60,6 +60,39 @@ Then, having used it in game ("the interaction is perfect"):
   their top); one holding its top is pushed up no further than keeps its bottom on it; a drop that leaves its bottom under the
   screen is put back up and held there. The corner is not changed by a push: the bag goes back to it as it shrinks. Clamp
   Bags to Screen on keeps all of it on the screen, as before.
+- **Never out of reach** (`ReachPlace`, from `clampPlace` with Clamp Bags to Screen off; asked 2026-11-29, window.md §3a): a
+  strip of the part of its title row that drags it stays on the screen: `const.BAG_REACH` (32) of it across, the row past
+  the bag button and short of the header buttons (`TitleStart` to the body's width less `titleEnd`'s room, from the inner
+  side, mirrored on a panel whose inner side is on its right; all of the row where that is empty), and as much down, all of the
+  row (the mover, `SEARCH_TOP - 4` from the body's top, `BuildMover`) when it is shorter; in the screen's units at its Bag
+  Scale. The place is moved as little as that takes, after the Autosize push. Every place comes through it: a drop (saved
+  there), an open and a screen change (not saved: the corner is kept for its own screen), a grip, a reset, a glide, the anchor
+  square's drag. A bag may hang past any edge. The bag beside an open anchor is left to hang from it (#1267: kept on the
+  screen by itself, it stopped while the anchor moved on), however far past the edge; dragging the anchor brings it. A corner
+  saved wholly off the screen before this (the user's: a Forever backpack at x -809.7) opens with a strip on the screen.
+  `ReachPlace` returns, last, "reached" or "kept" for the call trace. A bag its anchor lets go as the anchor closes
+  (`chain:Released`, either layout: the backpack beside a closing companion, a companion beside the closing backpack) that
+  stands out of reach glides back to its place (`FollowReach`, `GlideTo`), once nothing else moves, sizes or places it
+  (`Settled`): until then it tries again a frame on, each frame (`reachLater`, a zero-length tween on `reachKey`), as
+  `FollowTabs` does. One within reach keeps where it stood until something places it again, as before. `FollowReach` returns
+  "closed", "on", "chained", "owed", "kept" or "gliding".
+  - **Bug reviews (2026-11-29, second change):** the first found that a bag carried wholly past the edge beside its anchor
+    stayed there once the anchor closed, until it opened again (nothing placed it: `chain:Settle` returns for a closed anchor),
+    fixed test-first (and the autosize spec "goes back up to its spot beside a companion once that closes" now glides the
+    backpack down at once: its top was 246 past the screen's, its title row with it). The second, aimed at that fix (a
+    `chain:letGo` that glided at once), found the glide started on top of what else moved the bag: it cut a companion's open
+    slide short, whose end says it has shown (its contents then load on the 1 s timeout), placed the frame each frame with its
+    height glide (its top 280 up, 214 down, 147 up), and jumped it to where its glide into its spot was going; fixed test-first by
+    waiting until it is settled (`FollowReach`). The third, aimed at `FollowReach`, found it sound (every busy state ends, one
+    retry at a time, a drop or a refit while it waits leaves it "kept"). Left as found: Alt+Z part way through a glide back
+    stops the glide where it is with its place already the glide's end (`OnHidden` stops the tween; the repair on show runs only
+    for an offset), so it can stay short of the strip until something places it again; that is `GlideTo`'s, older than this,
+    and a glide waited for (after an open slide or a height glide) is the only new moment for it. Not built for: the player
+    dragging the anchor by its title as it closes (walking away from the bank) moves the bag it carries while its glide back
+    runs; no capture shows which wins. Left as they are: dragging the anchor
+    square can leave the bag pushed off its square (Autosize Bags off, a bag taller than the room above the square), as the
+    clamp on already did ("A bag pushed back on the screen leaves the square where its corner is", §30c); `adoptPlace` saves the
+    moved place when it takes over a top-left place from before corners, once, an exception to "an open saves nothing".
 - **On a screen of another size** (`followScreen`, from `HeldCorner`; issue #1383, 2026-11-29: a backpack placed at the right
   of an ultrawide screen opened wholly past the right edge of a smaller window, Clamp Bags to Screen off, and could not be
   dragged back, as the corner was saved from the screen's left whatever its side). Read on a screen more than half a unit
@@ -78,11 +111,11 @@ Then, having used it in game ("the interaction is perfect"):
     The fix offered with the issue (the reporter's fork, albttx/BetterBags#1) did, on every show and screen change, for any place
     leaving under 32 units on the screen: it moved a bag the player dropped off the screen, which §3a of window.md lets them do,
     and saved the middle, so every switch between the two screens lost the place on the wider one (measured on a copy with it
-    applied: dropped at the right of 1834 units, at 1024 the bag was centered and saved, back at 1834 it stood at 283). Clamp
-    Bags to Screen remains the way back for a bag the player dropped off the screen, and for a corner saved before its screen:
-    turned on with the bag open, it saves the corner with the screen (`chain:ClampChanged`), as any drop does. A corner saved
-    before its screen is not given the first screen it is read on: read first on the smaller screen, a right corner saved on the
-    wider one would then be moved further right on the wider one.
+    applied: dropped at the right of 1834 units, at 1024 the bag was centered and saved, back at 1834 it stood at 283). A strip
+    of its title row is kept on the screen instead, where it is ("Never out of reach", above). A corner saved before its screen
+    is placed as saved, with that strip; a drop, or Clamp Bags to Screen turned on with the bag open (`chain:ClampChanged`),
+    saves it with the screen. It is not given the first screen it is read on: read first on the smaller screen, a right corner
+    saved on the wider one would then be moved further right on the wider one.
   - **Bug review (2026-11-29):** no bug in the change itself; 13 probes against the real modules (Bag Scale 50%, chained
     bags, a top corner from the square, the anchor square, the "how" value). It found the fit kept the body on the screen and not
     the tab rail (a backpack's place on a 32:9 screen read on a 4:3 one: its body at the screen's left, its tabs 82 units past
@@ -261,7 +294,9 @@ right corner as far from the right edge, open, opened again, after a reload and 
 alone; a drop past the right edge as far past it; a top corner from the top; a 32:9 place on a 4:3 screen, each side; a bottom
 corner high on a taller screen moved down on a shorter one, and a drop past the top left past it on a taller one; a corner without
 its screen; a screen within half a unit; a drop on the new screen saved with it; the anchor square; what `HeldCorner` returns;
-the clamp on). `spec/next/bank_spec.lua` (the title's sort and its hint, none where the
+the clamp on) and "keeping a strip of its title row on the screen" (a drop past each edge moved back and saved, a companion
+mirrored, the user's Forever corner opened with a strip and not saved, a screen change and back, the bag beside an open anchor
+left past the edge, what `ReachPlace` returns). `spec/next/bank_spec.lua` (the title's sort and its hint, none where the
 client cannot sort, the header's buttons), `spec/next/bag_spec.lua`, `spec/next/theme_panel_spec.lua` (the Plain menu's anchor
 entry), `spec/frames/anchor_spec.lua` (the shared square, the classic anchor made with it), `spec/database_spec.lua`,
 `spec/core/constants_spec.lua`, `spec/sonata/next_themes_spec.lua` (every theme's anchor art).
