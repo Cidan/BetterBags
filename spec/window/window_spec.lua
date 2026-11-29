@@ -426,6 +426,42 @@ describe("Window", function()
         assert.are.same({ 900, 700 }, { w:Fit(900, 700) })
       end)
 
+      -- A place kept on a screen of another size (window.md §3c) moves with the edges its saved position is measured from:
+      -- LibWindow-1.1's point (a right point with the screen's right edge, one in the middle with its middle), as a reload
+      -- places it.
+      it("moves a place kept on a screen of another size with the edges its saved position is measured from", function()
+        for _, case in ipairs({
+          { point = "BOTTOMLEFT", want = { 100, 100 } },
+          { point = "LEFT", want = { 100, 50 } },
+          { point = "TOPLEFT", want = { 100, 0 } },
+          { point = "BOTTOMRIGHT", want = { -100, 100 } },
+          { point = "RIGHT", want = { -100, 50 } },
+          { point = "TOPRIGHT", want = { -100, 0 } },
+          { point = "BOTTOM", want = { 0, 100 } },
+          { point = "TOP", want = { 0, 0 } },
+          { point = "CENTER", want = { 0, 50 } },
+        }) do
+          local w = placed(0, 0, 200, 300, { position = { x = 1, y = 1, point = case.point } })
+          -- Kept on a screen of 1200 x 900; this one is 1000 x 800.
+          assert.are.same(case.want, { w:Follow(100, 100, 1200, 900) }, case.point)
+          assert.are.same({ 100, 100 }, { w:Follow(100, 100, 1000, 800) }, case.point .. ": the same screen")
+        end
+      end)
+
+      -- LibWindow-1.1 puts a window with nothing saved at the middle of the screen, and one saved without a point (an
+      -- addon's own place from before it) by its top left from the screen's bottom left.
+      it("follows the middle with nothing saved, and the bottom left with a place saved without a point", function()
+        assert.are.same({ 0, 50 }, { placed(0, 0, 200, 300):Follow(100, 100, 1200, 900) })
+        assert.are.same({ 100, 100 }, { placed(0, 0, 200, 300, { position = { x = 1, y = 1 } }):Follow(100, 100, 1200, 900) })
+      end)
+
+      it("follows in its own units, at its own scale", function()
+        local w = placed(0, 0, 200, 300, { position = { x = 1, y = 1, point = "TOPRIGHT" } })
+        w.frame:SetScale(0.5)
+        -- 200 x 100 fewer units of the screen are 400 x 200 of a window drawn at half the size.
+        assert.are.same({ -300, -100 }, { w:Follow(100, 100, 1200, 900) })
+      end)
+
       it("goes back to its saved position at the scale its owner draws it at", function()
         local w = placed(0, 0, 200, 300, { scale = function() return 0.8 end })
         restored[w.frame] = nil

@@ -333,6 +333,140 @@ describe("where a classic bag opens", function()
     end)
   end)
 
+  -- A screen of another size (window.md §3c; issue #1383: a bag dropped near the right of a wide screen, then a narrower one):
+  -- where a bag is kept moves with the edges its saved position is measured from, so at the size it was dropped at it is where
+  -- a reload on that screen puts it, as far past an edge as it was dropped too.
+  describe("on a screen of another size", function()
+    local function screen(addon, width, height)
+      UIParent:_SetRect(0, 0, width, height)
+      addon:GetModule("Events")._eventMap["DISPLAY_SIZE_CHANGED"].fn("DISPLAY_SIZE_CHANGED")
+      redraw(addon)
+    end
+
+    -- reloaded starts the addon again with what it saved, on a screen of width x height.
+    local function reloaded(addon, width, height)
+      local saved = copy(addon:GetModule("Database"):GetBagPosition(BACKPACK))
+      local again = start({ [BACKPACK] = saved })
+      UIParent:_SetRect(0, 0, width, height)
+      local bag = again.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(again))
+      return rect(bag)
+    end
+
+    it("keeps a bag dropped partly past the right edge as far past the right edge of a narrower screen", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      drag(bag, SCREEN_WIDTH + 100, 500)
+      local dropped = rect(bag)
+      screen(addon, 1024, SCREEN_HEIGHT)
+      local r = rect(bag)
+      assert.is_true(near(r.right, 1124), string.format("right %.1f, wanted 1124", r.right))
+      assert.is_true(near(r.top, dropped.top), "its top where it was")
+      bag:Hide(ctxOf(addon))
+      bag:Show(ctxOf(addon))
+      sameRect(r, rect(bag), "closed and opened again")
+      sameRect(r, reloaded(addon, 1024, SCREEN_HEIGHT), "where a reload on that screen puts it")
+    end)
+
+    it("keeps a bag closed as the screen changes as far past the right edge as it was dropped", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      drag(bag, SCREEN_WIDTH + 100, 500)
+      bag:Hide(ctxOf(addon))
+      screen(addon, 1024, SCREEN_HEIGHT)
+      bag:Show(ctxOf(addon))
+      assert.is_true(near(rect(bag).right, 1124), string.format("right %.1f, wanted 1124", rect(bag).right))
+    end)
+
+    it("keeps a bag at the right edge as far from it on a narrower screen, and back on the wider one", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      drag(bag, SCREEN_WIDTH - 6, 500)
+      screen(addon, 1024, SCREEN_HEIGHT)
+      local r = rect(bag)
+      assert.is_true(near(r.right, 1018), string.format("right %.1f, wanted 1018", r.right))
+      sameRect(r, reloaded(addon, 1024, SCREEN_HEIGHT), "where a reload on that screen puts it")
+    end)
+
+    it("comes back where it was on the wider screen", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      drag(bag, SCREEN_WIDTH - 6, 500)
+      local dropped = rect(bag)
+      screen(addon, 1024, SCREEN_HEIGHT)
+      screen(addon, SCREEN_WIDTH, SCREEN_HEIGHT)
+      sameRect(dropped, rect(bag), "back on the wider screen")
+    end)
+
+    it("keeps a bag in the middle of the screen in the middle of a smaller one", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 200)
+      bag:Show(ctxOf(addon))
+      drag(bag, 833, 500)
+      assert.are.equal("CENTER", addon:GetModule("Database"):GetBagPosition(BACKPACK).point)
+      local dropped = rect(bag)
+      screen(addon, 1024, 600)
+      local r = rect(bag)
+      local function middle(a) return (a.left + a.right) / 2, (a.bottom + a.top) / 2 end
+      local dx, dy = middle(dropped)
+      local x, y = middle(r)
+      assert.is_true(near(x - 512, dx - SCREEN_WIDTH / 2), string.format("across: %.1f, wanted %.1f", x - 512, dx - 683))
+      assert.is_true(near(y - 300, dy - SCREEN_HEIGHT / 2), string.format("down: %.1f, wanted %.1f", y - 300, dy - 384))
+    end)
+
+    it("keeps a bag near the top as far from the top of a shorter screen", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      drag(bag, 1350, 750)
+      assert.are.equal("TOPRIGHT", addon:GetModule("Database"):GetBagPosition(BACKPACK).point)
+      screen(addon, SCREEN_WIDTH, 600)
+      assert.is_true(near(rect(bag).top, 582), string.format("top %.1f, wanted 582", rect(bag).top))
+    end)
+
+    it("leaves a bag at the left of the screen where it is", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      drag(bag, 400, 300)
+      local dropped = rect(bag)
+      screen(addon, 1024, SCREEN_HEIGHT)
+      sameRect(dropped, rect(bag), "on the narrower screen")
+    end)
+
+    it("says what it did after each render, for the call trace", function()
+      local addon = start()
+      local bag = addon.Bags.Backpack
+      holding(bag, 400)
+      bag:Show(ctxOf(addon))
+      assert.are.equal("kept", bag:OnResize())
+      UIParent:_SetRect(0, 0, 1024, SCREEN_HEIGHT)
+      assert.are.equal("followed", bag:OnResize())
+      assert.are.equal("kept", bag:OnResize())
+      addon:GetModule("Database"):SetBagSizeMode(BACKPACK, "window")
+      assert.are.equal("sized", bag:OnResize())
+
+      assert.are.equal("loading", start(nil, { unread = true }).Bags.Backpack:OnResize(), "before its first read")
+      local anchored = start(nil, { profile = function(defaults, const)
+        defaults.anchorState[const.BAG_KIND.BACKPACK].enabled = true
+        defaults.anchorPositions[const.BAG_KIND.BACKPACK] = { point = "TOPRIGHT", x = -16, y = -18, scale = 1 }
+      end })
+      assert.are.equal("anchored", anchored.Bags.Backpack:OnResize(), "on its anchor")
+    end)
+  end)
+
   -- Clamp Bags to Screen off (window.md §3a): a player may drag a bag off the screen, and it stays where they put it.
   describe("dropped partly off the screen", function()
     it("stays there as it grows, and after a reload", function()

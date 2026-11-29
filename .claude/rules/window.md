@@ -300,6 +300,25 @@ could hide). Going off the screen is new with v0.8.10, when the clamp came off b
   reload. A drop back on the screen ends that. Saves from before this have no mark, and fit: until v0.8.10 no bag
   could be off the top or the left.
 - **After a reload it goes back to where it was dropped**, not to where it had grown to since: the save is the drop.
+- **On a screen of another size it follows the screen's edges** (`windowProto:Follow`; issue #1383, 2026-11-29). `KeepPlace`
+  records UIParent's size with the place it keeps (`keptWidth`, `keptHeight`, UIParent's units). After a render on a screen of
+  another size (`UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED` invalidate every window; a closed bag renders as it opens),
+  `OnResize` moves what it keeps with the edges its saved position is measured from: LibWindow-1.1's point, a right point with
+  the screen's right edge, a top one with its top, one with neither left nor right (or neither top nor bottom) with the middle by
+  half the change; with nothing saved, the middle (LibWindow-1.1 puts the window there); saved without a point, the bottom left
+  (it places those by their top left from the bottom left). The change is UIParent's, turned into the window's own units at its
+  scale, so a Bag Scale change moves nothing. Then it is fitted as before. So a bag at the size it was dropped at is where a
+  reload on that screen puts it, and it comes back where it was on the first screen. One that grew or shrank since its drop is
+  off a reload's place by that change, as it is on one screen (a reload places LibWindow-1.1's saved point, what is kept is the
+  bottom left; found by the bug review: dropped 300 wide past the right edge, grown to 500, then at 1024 units its right edge is
+  1324 live and 1124 after a reload), and its left edge is kept, so part of it remains on the screen. Before, a bag dropped partly past the right edge of a wide screen went wholly
+  off a narrower one until a reload (its kept place, from the screen's left, and `Fit` leaving a place the player left off the
+  screen), and one 6 units from the right edge was put against it. Bags the player sizes and bags on their anchor are placed by
+  LibWindow-1.1's anchor and by the anchor, which follow the screen already. `OnResize` returns what it did ("sized",
+  "anchored", "loading", "followed", "kept"; data-driven.md).
+  - **Not done, as decided (2026-11-29):** a bag with little or nothing left on the screen is not put at the screen's middle on
+    a show or a screen change, as the fix offered with the issue did (next-bag-anchor.md §30a says why); turning Clamp Bags to
+    Screen on (§3a) brings back a bag the player dropped off the screen.
 
 Bags the player sizes, and bags with their anchor on, are placed as before. BetterBags Next keeps its own places
 (next-small-mode.md §14c): measured, its small panels come back where they were dropped at any Bag Scale.
@@ -311,7 +330,10 @@ stopping at the right, a smaller screen; dropped off the screen: staying there, 
 the setting turned on and off again; the bank: its top as its tabs read in on every visit, the next visit holding
 something else, the backpack left alone, back where it was dropped, its bottom kept once loaded, fitted once loaded,
 dropped while loading, the real event; an anchor from the start of an open, a bag the player sized, Drag to Resize going
-off), `spec/window/window_spec.lua` ("its place on the screen"), `spec/refresh_spec.lua` ("telling the bags when an
+off; on a screen of another size: dropped partly past the right edge, open, closed as the screen changes and where a reload puts
+it, at the right edge and back on the wider screen, in the middle, near the top, at the left, what `OnResize` returns),
+`spec/window/window_spec.lua` ("its place on the screen": `Follow` by each point, with nothing saved, without a point, at a
+scale), `spec/refresh_spec.lua` ("telling the bags when an
 open starts and when its reads are done"). 29 mutations, each caught; three first survived and led to tests (what
 was kept forgotten on the next visit, an anchor while the bank opens, the backpack as the bank opens).
 

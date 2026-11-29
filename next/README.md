@@ -64,6 +64,8 @@ button was; their titles sort on a right click) cycles free, shown (the classic 
 the corner: when dragged, the bag moves with the square) and locked (the bag neither moves nor resizes, nor does the bag chained beside it,
 `Held`). The rules are in `.claude/rules/next-bag-anchor.md` §30.
 
+On a screen of another size (`followScreen`, issue #1383), a saved corner is read from the screen edges matching its side and edge: a right corner preserves its distance from the screen's right edge, a top corner preserves its distance from the screen's top edge, and a left or bottom corner preserves its saved coordinate. Each corner is stored with the screen dimensions (`nextSmallCorners[kind].width`, `.height`). On a screen that is smaller along an axis, the small panel also shifts back toward that anchored edge as far as required for its far edge, and its tab rail on that side, to remain on the screen. No coordinates are saved during this adjustment, so the small panel returns to its original position on the original screen. A corner saved without screen dimensions is placed at its saved coordinates. The rules are documented in `.claude/rules/next-bag-anchor.md` §30a.
+
 ## Frame replacement
 
 `core/init.lua` makes `addon.Bags.Backpack` with `NextBag:Create(ctx)` instead of

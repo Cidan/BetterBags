@@ -381,6 +381,29 @@ function windowProto:Fit(left, bottom)
   return math.max(0, math.min(left, width - frame:GetWidth())), math.max(0, math.min(bottom, height - frame:GetHeight()))
 end
 
+-- Follow returns where a place kept on a screen of width x height in UIParent's units is on the screen now, in the window's
+-- own units: moved with the edges its saved position is measured from (window.md §3c), so a bag at the size it was dropped at
+-- is where a reload on this screen puts it. LibWindow-1.1's point says which: a right point moves with the screen's right edge, a top one with its top,
+-- one in the middle with its middle. With nothing saved, the middle (LibWindow-1.1 puts the window there); saved without a
+-- point, the bottom left (it places those by their top left from the screen's bottom left).
+---@param left number
+---@param bottom number
+---@param width number
+---@param height number
+---@return number left, number bottom
+function windowProto:Follow(left, bottom, width, height)
+  local position = self.opts.Position or {}
+  local point = position.point or "BOTTOMLEFT"
+  if position.x == nil or position.y == nil then
+    point = "CENTER"
+  end
+  local ratio = UIParent:GetEffectiveScale() / self.frame:GetEffectiveScale()
+  local dx, dy = (UIParent:GetWidth() - width) * ratio, (UIParent:GetHeight() - height) * ratio
+  local across = point:find("RIGHT", 1, true) and dx or (point:find("LEFT", 1, true) and 0 or dx / 2)
+  local down = point:find("TOP", 1, true) and dy or (point:find("BOTTOM", 1, true) and 0 or dy / 2)
+  return left + across, bottom + down
+end
+
 -- SetContent makes content the drawable the window lays out. The content it replaces is
 -- hidden and detached, and the window lays out again.
 ---@param content Drawable

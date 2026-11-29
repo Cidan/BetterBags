@@ -448,16 +448,17 @@ end
 ---@alias NextSmallEdge "TOP"|"BOTTOM"
 
 -- GetNextSmallCorner returns the corner a kind's small panel holds (docs/next-bag-anchor.md): one of its four corners in
--- UIParent's units, and which, its side ("LEFT" or "RIGHT") and its edge ("TOP" or "BOTTOM"); nothing before it was first
--- placed. A corner saved before corners had an edge (the anchor's first build, run in game) held its bottom.
+-- UIParent's units, which, its side ("LEFT" or "RIGHT") and its edge ("TOP" or "BOTTOM"), and the size of the screen it was
+-- saved on (UIParent's, next-small-mode.md §14c); nothing before it was first placed. A corner saved before corners had an
+-- edge (the anchor's first build, run in game) held its bottom; one saved before its screen was saved with it has none.
 ---@param kind BagKind
----@return number? x, number? y, NextSmallSide? side, NextSmallEdge? edge
+---@return number? x, number? y, NextSmallSide? side, NextSmallEdge? edge, number? width, number? height
 function DB:GetNextSmallCorner(kind)
   local corner = DB.data.profile.nextSmallCorners[kind]
   if corner == nil then
     return nil
   end
-  return corner.x, corner.y, corner.side, corner.edge or "BOTTOM"
+  return corner.x, corner.y, corner.side, corner.edge or "BOTTOM", corner.width, corner.height
 end
 
 ---@param kind BagKind
@@ -465,14 +466,19 @@ end
 ---@param y number
 ---@param side NextSmallSide
 ---@param edge NextSmallEdge
-function DB:SetNextSmallCorner(kind, x, y, side, edge)
+---@param width number The screen's width it is saved on, in UIParent's units.
+---@param height number
+function DB:SetNextSmallCorner(kind, x, y, side, edge, width, height)
   if side ~= "LEFT" and side ~= "RIGHT" then
     error("unknown BetterBags Next corner side: " .. tostring(side))
   end
   if edge ~= "TOP" and edge ~= "BOTTOM" then
     error("unknown BetterBags Next corner edge: " .. tostring(edge))
   end
-  DB.data.profile.nextSmallCorners[kind] = { x = x, y = y, side = side, edge = edge }
+  if type(width) ~= "number" or type(height) ~= "number" then
+    error("a BetterBags Next corner needs the screen it is saved on")
+  end
+  DB.data.profile.nextSmallCorners[kind] = { x = x, y = y, side = side, edge = edge, width = width, height = height }
 end
 
 ---@alias NextAnchorState "free"|"shown"|"locked"

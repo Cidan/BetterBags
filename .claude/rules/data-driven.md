@@ -131,6 +131,13 @@ reasoning about it can suggest a cause; it does not establish one.
   on each `MERCHANT_UPDATE` (`"sold"`, `"bought back"`, `"unchanged"`, `"hidden"`), so a capture of a vendor
   visit shows which updates flashed the Buyback tab. Added with that flash (issue #1277), which takes a sale to change
   buyback with that event, as Blizzard's merchant frame does (its source); not captured yet.
+- **Where a bag is on a screen of another size** (window.md §3c, next-bag-anchor.md §30a): `bagProto:OnResize` returns what
+  it did after each render of a classic bag (`"sized"`, `"anchored"`, `"loading"`, `"followed"` when UIParent's size changed and
+  its kept place moved with the screen's edges, `"kept"`), and `panelProto:HeldCorner` returns, last, how it read a small panel's
+  corner (`"default"`, `"saved"`, `"followed"`, `"fitted"`, `"no screen"`); both are prototype methods, so the call trace records
+  them. The saved variables record each Next corner's screen (`nextSmallCorners[kind].width`, `.height`). Added with the fix for
+  issue #1383, which was reproduced in specs from the report (a bag placed at the right of an ultrawide screen, then a smaller
+  window); not captured yet: no game client here.
 - **What the quest log answered** (quest-items.md §6): the dump stores `debugDumpExtras.questItems`
   (`QuestItems:Dump()`: the setting, the generation, the Quest class's name, the API that listed the log, its shown
   entries, each quest's objectives as `C_QuestLog.GetQuestObjectives` returned them and the item names read from them),

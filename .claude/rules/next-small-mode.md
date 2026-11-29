@@ -88,7 +88,9 @@ end of a switch. `BuildPanel` only makes the parts.
     frame is clamped (`ApplyClamp`, from `ApplyGeometry`) and its place kept on the screen (`clampPlace`:
     a move, a resize, a snap, a reset glide, a chained spot, the screen changing, opening) only while it is
     on. Off, the place is only put on whole pixels, so a panel goes where the player puts it, off the
-    screen too. A full panel is never clamped. `bags/ClampChanged` (registered by the chain with its screen
+    screen too. On a screen of another size, the place is read from the screen's edges on its corner's side and edge (a right
+    corner from the right edge, next-bag-anchor.md §30a, issue #1383), so a panel placed on one screen is on another, and the
+    clamp, while on, applies to that place. A full panel is never clamped. `bags/ClampChanged` (registered by the chain with its screen
     events, in BetterBags Next's scope): `chain:ClampChanged` applies every panel's clamp; turned on, each
     open small panel is fitted again (`FitSmall`: a chained one beside where its anchor is put back, which
     `LivePlace` reads already clamped) and its place saved, so turning it off again moves nothing. A closed
@@ -184,7 +186,9 @@ end of a switch. `BuildPanel` only makes the parts.
   - Nothing in the panels is protected (`BankPanelPurchaseButtonScriptTemplate` is not), so moving
     works in combat (`StartMoving` is blocked only on protected frames).
 - **The screen changing** (`UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED`, `chain:Update` with snap)
-  refits an open small panel and lays its content out again; a closed one refits when it opens.
+  refits an open small panel and lays its content out again; a closed one refits when it opens. Its corner is read from the
+  screen's edges on its side and edge and moved back from a far edge a smaller screen would put it past (`followScreen`,
+  next-bag-anchor.md §30a), nothing saved, and its anchor square is placed there (`FitSmall`).
 - **The full chain** (next-chain.md §12) leaves small panels alone: never paired (`Pair`), never placed by the full
   layouts (`Update`), never sent through a partner's edge (`ShownAnchorOf`); a small panel's title's
   click does nothing (`Click` returns `"small"`) and its tooltip says to drag it. Small panels chain

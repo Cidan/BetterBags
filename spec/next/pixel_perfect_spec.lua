@@ -168,13 +168,14 @@ describe("BetterBags Next, pixel perfect", function()
       if p then return p[1], p[2] end
     end)
     override(stubs.database, "ClearNextSmallPlace", function(_, kind) db.places[kind] = nil end)
-    db.corners = {}
+    db.corners, db.screens = {}, {}
     override(stubs.database, "GetNextSmallCorner", function(_, kind)
-      local c = db.corners[kind]
-      if c then return c[1], c[2], c[3], c[4] or "BOTTOM" end
+      local c, s = db.corners[kind], db.screens[kind] or {}
+      if c then return c[1], c[2], c[3], c[4] or "BOTTOM", s[1], s[2] end
     end)
-    override(stubs.database, "SetNextSmallCorner", function(_, kind, x, y, side, edge)
+    override(stubs.database, "SetNextSmallCorner", function(_, kind, x, y, side, edge, width, height)
       db.corners[kind] = { x, y, side, edge }
+      db.screens[kind] = { width, height }
     end)
     override(stubs.database, "GetNextAnchorState", function() return "free" end)
     -- Clamp Bags to Screen (window.md §3a): small panels kept on the screen.

@@ -73,6 +73,10 @@ The main container frame for displaying bags (backpack or bank).
 
 The window frame is the only mouse-enabled frame under the bag's backgrounds (section frames, grids and scroll boxes accept no mouse input), so a drop on a background, a gap or the empty part of a section is received by the window frame. Item buttons, section titles and the bag button are layered above it and receive their own drops first. While an item is on the cursor, pressing on the window is a drop and never moves the window; `OnDragStop` saves the position only after a move started (`movingWindow`). The placement rules and why a drop cannot taint are in `.claude/rules/bag-drop-zone.md`.
 
+**Window Position:**
+
+A bag sized to its content anchors its bottom-left corner (`keptLeft`, `keptBottom`, recorded by `KeepPlace`) and grows upward from that corner; `OnResize` positions the bag after every render, and `Window:Fit` confines that growth within the screen except when the player dropped the bag partly off the screen. `KeepPlace` also records the dimensions of `UIParent` (`keptWidth`, `keptHeight`). After a render on a screen of another size, `OnResize` shifts the recorded position along the screen edges from which the saved `LibWindow-1.1` position is measured (`Window:Follow`): for example, a bag saved with a right-side anchor point preserves its distance from the screen's right edge. At the size the bag had when dropped, the resulting position matches the position produced by a reload on that screen. A bag sized by the player and a bag attached to its anchor follow screen changes through their respective anchors. `OnResize` returns `"sized"`, `"anchored"`, `"loading"`, `"followed"`, or `"kept"` for the profiler's call trace. The rules are documented in `.claude/rules/window.md` §3c.
+
 ### Item Frame (`item.lua`)
 
 Individual item button implementation with full WoW item functionality.

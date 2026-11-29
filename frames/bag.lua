@@ -129,6 +129,8 @@ local MIN_CONTENT_HEIGHT = 100
 ---@field loaded boolean
 ---@field keptLeft? number Where a bag sized to its content is kept, its bottom left in its own units (OnResize): nil until it has drawn what it holds.
 ---@field keptBottom? number
+---@field keptWidth? number The screen's size where it was kept, in UIParent's units (KeepPlace): on another, it follows the screen's edges (OnResize).
+---@field keptHeight? number
 ---@field bankOpening? boolean The bank's tabs are still reading in on this visit: its saved position decides where it is (OnBankOpening).
 ---@field searchFrame SearchFrame
 ---@field tabs Tab
@@ -759,10 +761,15 @@ end
 -- stays where the player put it, and a bag with its anchor on follows it. Any other bag is sized to
 -- its content: until it has drawn what it holds, its saved position decides where it is, so it
 -- opens where it was dropped; from then on it keeps that bottom left (it grows upward), and its own
--- growth never takes it off the screen. Only a player's drag can (Window:Fit).
+-- growth never takes it off the screen. Only a player's drag can (Window:Fit). On a screen of another
+-- size, what it keeps moves with the edges its saved position is measured from (Window:Follow), so at
+-- the size it was dropped at it is where a reload there puts it (a reload places the saved point, and
+-- what it keeps is its bottom left). It returns what it did, for the call trace (data-driven.md):
+-- "sized", "anchored", "loading", "followed" or "kept".
+---@return string
 function bagFrame.bagProto:OnResize()
 	if self.window:GetSizeMode() == "window" then
-		return
+		return "sized"
 	end
 	if self.anchor and self.anchor:IsActive() then
 		self.frame:ClearAllPoints()
@@ -771,22 +778,31 @@ function bagFrame.bagProto:OnResize()
 		-- The frame needs to be polled in some way for it to render correctly in the pipeline,
 		-- otherwise relative frames will not always render correctly across the bottom edge.
 		self.frame:GetBottom()
-		return
+		return "anchored"
 	end
 	if self.loading or self.bankOpening then
-		return
+		return "loading"
 	end
 	if self.keptLeft == nil then
 		self:KeepPlace()
 	end
+	local did = "kept"
+	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+	if width ~= self.keptWidth or height ~= self.keptHeight then
+		self.keptLeft, self.keptBottom = self.window:Follow(self.keptLeft, self.keptBottom, self.keptWidth, self.keptHeight)
+		self.keptWidth, self.keptHeight = width, height
+		did = "followed"
+	end
 	local left, bottom = self.window:Fit(self.keptLeft, self.keptBottom)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
+	return did
 end
 
--- KeepPlace makes where the bag is now the place it keeps as it changes size.
+-- KeepPlace makes where the bag is now the place it keeps as it changes size, on the screen it is on.
 function bagFrame.bagProto:KeepPlace()
 	self.keptLeft, self.keptBottom = self.frame:GetLeft(), self.frame:GetBottom()
+	self.keptWidth, self.keptHeight = UIParent:GetWidth(), UIParent:GetHeight()
 end
 
 -- OnBankOpening starts a bank visit: back at its saved position, which decides where it is while its
@@ -794,7 +810,7 @@ end
 -- one's bottom edge would push its top up by all the others.
 function bagFrame.bagProto:OnBankOpening()
 	self.bankOpening = true
-	self.keptLeft, self.keptBottom = nil, nil
+	self.keptLeft, self.keptBottom, self.keptWidth, self.keptHeight = nil, nil, nil, nil
 	if not (self.anchor and self.anchor:IsActive()) then
 		self.window:RestorePosition()
 	end
@@ -826,7 +842,7 @@ function bagFrame.bagProto:ApplySizeSettings()
 	if view ~= self.appliedView or mode ~= self.appliedSizeMode then
 		if mode ~= self.appliedSizeMode then
 			-- The grip may have moved its edges meanwhile: what it kept is out of date.
-			self.keptLeft, self.keptBottom = nil, nil
+			self.keptLeft, self.keptBottom, self.keptWidth, self.keptHeight = nil, nil, nil, nil
 		end
 		self.appliedView = view
 		self.appliedSizeMode = mode

@@ -167,7 +167,7 @@ describe("BetterBags Next's small mode", function()
     nextDrag:Init()
     chain:Init()
     sent, buttons, placed = {}, {}, {}
-    db = { size = "small", places = {}, corners = {}, anchors = {}, sizes = {}, smallChain = "apart",
+    db = { size = "small", places = {}, corners = {}, screens = {}, anchors = {}, sizes = {}, smallChain = "apart",
       view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID }, active = { [BACKPACK] = 1, [BANK] = 10 } }
     slots = {
       [BACKPACK] = { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = { item("0_1", "Herbs") } } } },
@@ -204,13 +204,15 @@ describe("BetterBags Next's small mode", function()
       if p then return p[1], p[2] end
     end)
     override(stubs.database, "ClearNextSmallPlace", function(_, kind) db.places[kind] = nil end)
-    -- The corner it holds, and its anchor (docs/next-bag-anchor.md).
+    -- The corner it holds, the screen's size it was saved on (db.screens: none for a corner saved before), and its anchor
+    -- (docs/next-bag-anchor.md).
     override(stubs.database, "GetNextSmallCorner", function(_, kind)
-      local c = db.corners[kind]
-      if c then return c[1], c[2], c[3], c[4] or "BOTTOM" end
+      local c, s = db.corners[kind], db.screens[kind] or {}
+      if c then return c[1], c[2], c[3], c[4] or "BOTTOM", s[1], s[2] end
     end)
-    override(stubs.database, "SetNextSmallCorner", function(_, kind, x, y, side, edge)
+    override(stubs.database, "SetNextSmallCorner", function(_, kind, x, y, side, edge, width, height)
       db.corners[kind] = { x, y, side, edge }
+      db.screens[kind] = { width, height }
     end)
     override(stubs.database, "GetNextAnchorState", function(_, kind) return db.anchors[kind] or "free" end)
     override(stubs.database, "SetNextAnchorState", function(_, kind, state)
@@ -906,7 +908,8 @@ describe("BetterBags Next's small mode", function()
       UIParent:_SetRect(0, 0, 1280, 720)
       chain:Update(ctx(), true)
       assert.are.equal(math.floor(720 * style.Small.Height), bag.frame:GetHeight())
-      assert.are.same({ 1280 - style.BODY_WIDTH, 720 }, { topLeft(bag) })
+      -- As far from the right edge as on the screen it was placed on ("on a screen of another size"), its top the screen's.
+      assert.are.same({ 1400 - (1920 - 1280), 720 }, { topLeft(bag) })
       assert.are.equal(1, renders, "its content is laid out again")
     end)
 
@@ -965,8 +968,10 @@ describe("BetterBags Next's small mode", function()
       assert.are.same({ -500, 5000 }, { topLeft(bank) })
     end)
 
-    -- It holds its bottom right (docs/next-bag-anchor.md): the corner stays, the new height grows up from it.
-    it("stays where it is when the screen changes, its height the new screen's share over the corner it holds", function()
+    -- It holds its bottom right (docs/next-bag-anchor.md): on a smaller screen the corner is as far from the screen's right
+    -- edge and its bottom as it was, the new height grows up from it, moved down only as far as keeps its top on the screen.
+    it("keeps its corner as far from the screen's edges when the screen changes, its height the new screen's share over it",
+      function()
       db.places[BACKPACK] = { 1400, 1100 }
       local bag = opened(function(c) return nextBag:Create(c) end)
       local corner = cornerFor(bag, 1400, 1100)
@@ -975,7 +980,178 @@ describe("BetterBags Next's small mode", function()
       chain:Update(ctx(), true)
       local h = math.floor(720 * style.Small.Height)
       assert.are.equal(h, bag.frame:GetHeight())
-      assert.are.same({ corner[1] - style.BODY_WIDTH, corner[2] + h }, { topLeft(bag) })
+      local right, bottom = corner[1] - (1920 - 1280), math.min(corner[2], 720 - h)
+      assert.are.same({ right - style.BODY_WIDTH, bottom + h }, { topLeft(bag) })
+      assert.are.same(corner, db.corners[BACKPACK], "nothing saved")
+    end)
+
+    -- A corner saved on a screen of another size (issue #1383: a bag placed at the right of an ultrawide screen opened past
+    -- the right edge of a smaller one, where it could not be dragged back): as far from the screen's edges on its side and its
+    -- edge as it was, a right corner from the right edge, a top corner from the top; on a screen smaller on an axis, moved back
+    -- toward those edges as far as keeps its far edge on the screen, never past them. Nothing is saved: back on the screen it
+    -- was saved on, it is where it was.
+    describe("on a screen of another size", function()
+      local function screen(width, height)
+        UIParent:_SetRect(0, 0, width, height)
+        chain:Update(ctx(), true)
+      end
+
+      local function backpack()
+        return opened(function(c) return nextBag:Create(c) end)
+      end
+
+      local function reopen(panel)
+        panel:Hide(ctx())
+        finishTweens()
+        panel:Show(ctx())
+        finishTweens()
+      end
+
+      it("keeps a bag placed at the right of a wide screen as far from the right edge of a narrower one, open or opened again",
+        function()
+        UIParent:_SetRect(0, 0, 1834, 768)
+        local bag = backpack()
+        drag(bag, 1834 - style.BODY_WIDTH - 10, 700)
+        local saved = { unpack(db.corners[BACKPACK]) }
+        assert.are.same({ 1834, 768 }, db.screens[BACKPACK], "saved with the screen it was placed on")
+        screen(1024, 768)
+        assert.are.same({ 1024 - 10 - style.BODY_WIDTH, 700 }, { topLeft(bag) }, "open as the screen changes")
+        reopen(bag)
+        assert.are.same({ 1024 - 10 - style.BODY_WIDTH, 700 }, { topLeft(bag) }, "opened again")
+        assert.are.same(saved, db.corners[BACKPACK], "nothing saved")
+        assert.are.same({ 1834, 768 }, db.screens[BACKPACK])
+        screen(1834, 768)
+        assert.are.same({ 1834 - 10 - style.BODY_WIDTH, 700 }, { topLeft(bag) }, "back on the wide screen")
+      end)
+
+      it("opens a bag saved at the right of a wide screen as far from the right edge of a narrower one (a reload)", function()
+        db.corners[BACKPACK] = { 1824, 194, "RIGHT", "BOTTOM" }
+        db.screens[BACKPACK] = { 1834, 768 }
+        UIParent:_SetRect(0, 0, 1024, 768)
+        local bag = backpack()
+        assert.are.same({ 1014 - style.BODY_WIDTH, 194 + bag.frame:GetHeight() }, { topLeft(bag) })
+      end)
+
+      it("leaves a bag on the left of the screen where it is", function()
+        UIParent:_SetRect(0, 0, 1834, 768)
+        local bag = backpack()
+        drag(bag, 300, 700)
+        screen(1024, 768)
+        assert.are.same({ 300, 700 }, { topLeft(bag) })
+      end)
+
+      it("keeps a bag dropped past the right edge as far past the right edge of a narrower screen", function()
+        UIParent:_SetRect(0, 0, 1834, 768)
+        local bag = backpack()
+        drag(bag, 1834 - style.BODY_WIDTH + 100, 700)
+        screen(1024, 768)
+        assert.are.same({ 1024 - style.BODY_WIDTH + 100, 700 }, { topLeft(bag) })
+      end)
+
+      it("keeps a corner held at the top as far from the top of a shorter screen", function()
+        db.corners[BACKPACK] = { 300, 1150, "LEFT", "TOP" }
+        db.screens[BACKPACK] = { 1920, 1200 }
+        UIParent:_SetRect(0, 0, 1920, 1000)
+        assert.are.same({ 300, 950 }, { topLeft(backpack()) })
+      end)
+
+      -- 2731 units wide is a 32:9 screen, 1024 a 4:3 one: as far from its edge, each bag would be past the other edge.
+      it("moves a bag back from the far edge of a much narrower screen, no farther than the edge it is measured from", function()
+        db.corners[BACKPACK] = { 1600, 100, "RIGHT", "BOTTOM" }
+        db.screens[BACKPACK] = { 2731, 768 }
+        db.corners[BANK] = { 1100, 100, "LEFT", "BOTTOM" }
+        db.screens[BANK] = { 2731, 768 }
+        UIParent:_SetRect(0, 0, 1024, 768)
+        assert.are.equal(0, (topLeft(backpack())), "its left edge on the screen's")
+        local bank = opened(function(c) return nextBank:Create(c) end)
+        assert.are.equal(1024 - bank.frame:GetWidth() * bank.frame:GetScale(), (topLeft(bank)), "its right edge on the screen's")
+      end)
+
+      it("moves a bag back down from the top of a shorter screen", function()
+        db.corners[BACKPACK] = { 300, 600, "LEFT", "BOTTOM" }
+        db.screens[BACKPACK] = { 1920, 1200 }
+        UIParent:_SetRect(0, 0, 1920, 768)
+        assert.are.same({ 300, 768 }, { topLeft(backpack()) })
+      end)
+
+      -- Its saved screen is not known: placed as it was saved, as before the screen was saved with it.
+      it("places a corner saved without its screen as it was saved", function()
+        db.corners[BACKPACK] = { 1824, 194, "RIGHT", "BOTTOM" }
+        UIParent:_SetRect(0, 0, 1024, 768)
+        assert.are.equal(1824 - style.BODY_WIDTH, (topLeft(backpack())))
+      end)
+
+      -- A frame's size reads back with float error: within half a unit it is the screen it was saved on, and where the
+      -- player dropped it stays, past the top too.
+      it("leaves a bag where it was dropped, past the top too, on a screen within half a unit of its own", function()
+        db.corners[BACKPACK] = { 300, 600, "LEFT", "BOTTOM" }
+        db.screens[BACKPACK] = { 1920.3, 1200.4 }
+        local bag = backpack()
+        assert.is_true(600 + bag.frame:GetHeight() > 1200, "past the top")
+        assert.are.same({ 300, 600 + bag.frame:GetHeight() }, { topLeft(bag) })
+      end)
+
+      -- Only a smaller screen moves a panel back from its far edge: on a taller one, a drop past the top stays past it.
+      it("leaves a bag dropped past the top of its screen past the top of a taller one", function()
+        db.corners[BACKPACK] = { 300, 600, "LEFT", "BOTTOM" }
+        db.screens[BACKPACK] = { 1920, 768 }
+        UIParent:_SetRect(0, 0, 1920, 1000)
+        local bag = backpack()
+        assert.is_true(600 + bag.frame:GetHeight() > 1000, "past the top")
+        assert.are.same({ 300, 600 + bag.frame:GetHeight() }, { topLeft(bag) })
+      end)
+
+      it("saves a drop on the narrower screen with that screen", function()
+        UIParent:_SetRect(0, 0, 1834, 768)
+        local bag = backpack()
+        drag(bag, 1834 - style.BODY_WIDTH - 10, 700)
+        screen(1024, 768)
+        drag(bag, 200, 700)
+        assert.are.same(cornerFor(bag, 200, 700), db.corners[BACKPACK])
+        assert.are.same({ 1024, 768 }, db.screens[BACKPACK])
+        screen(1834, 768)
+        assert.are.same({ 200, 700 }, { topLeft(bag) })
+      end)
+
+      -- Its tab rail hangs past its body on its inner side (next-small-mode.md §14c, #1248): moved back from a far edge, its
+      -- rail is kept on the screen too (found by the bug review: the body at the screen's left, its tabs 82 units past it).
+      it("keeps its tab rail on a much narrower screen when it moves it back from the far edge", function()
+        db.groupsOff = false
+        override(stubs.database, "GetGroupsEnabled", function() return true end)
+        local all = {}
+        for i = 1, 4 do all[i] = { id = i, name = "Group " .. i } end
+        override(stubs.groups, "GetAllGroups", function() return all end)
+        db.corners[BACKPACK] = { 1600, 100, "RIGHT", "BOTTOM" }
+        db.screens[BACKPACK] = { 2731, 768 }
+        UIParent:_SetRect(0, 0, 1024, 768)
+        local bag = backpack()
+        assert.is_true(bag:TabReach() > 0, "its rail shows, on its left")
+        assert.are.equal(math.ceil(bag:TabReach()), (topLeft(bag)), "its rail's outer edge on the screen's left")
+      end)
+
+      it("says how it read the corner it holds, for the call trace", function()
+        local bag = backpack()
+        db.corners[BACKPACK] = { 300, 100, "LEFT", "BOTTOM" }
+        db.screens[BACKPACK] = nil
+        assert.are.equal("no screen", select(5, bag:HeldCorner()))
+        db.screens[BACKPACK] = { 1920.2, 1199.8 }
+        assert.are.equal("saved", select(5, bag:HeldCorner()))
+        db.screens[BACKPACK] = { 2000, 1200 }
+        assert.are.equal("followed", select(5, bag:HeldCorner()))
+        db.corners[BACKPACK] = { 1700, 100, "LEFT", "BOTTOM" }
+        assert.are.equal("fitted", select(5, bag:HeldCorner()))
+      end)
+
+      it("puts its anchor square on the corner it holds on the narrower screen", function()
+        UIParent:_SetRect(0, 0, 1834, 768)
+        local bag = backpack()
+        drag(bag, 1834 - style.BODY_WIDTH - 10, 700)
+        bag.anchorButton:GetScript("OnClick")(bag.anchorButton, "LeftButton")
+        assert.is_true(bag.anchorSquare:IsShown())
+        screen(1024, 768)
+        local point, _, _, x = bag.anchorSquare:GetPoint(1)
+        assert.are.same({ "BOTTOMRIGHT", 1014 }, { point, x })
+      end)
     end)
 
     it("pulls an open panel back on the screen once turned on, and saves it there; a closed one as it opens", function()
@@ -1016,7 +1192,8 @@ describe("BetterBags Next's small mode", function()
       local corner = cornerFor(bag, 1400, 1100)
       UIParent:_SetRect(0, 0, 1280, 720)
       chain:Update(ctx(), true)
-      local onScreen = { 1280 - style.BODY_WIDTH, 720 }
+      -- As far from the right edge as on the screen it was saved on (on a screen of another size, above), its top the screen's.
+      local onScreen = { corner[1] - (1920 - 1280) - style.BODY_WIDTH, 720 }
       assert.are.same(onScreen, { topLeft(bag) })
       turned(false)
       assert.are.same(onScreen, { topLeft(bag) })
@@ -6950,10 +7127,10 @@ describe("BetterBags Next's small mode", function()
     it("holds its own side's bottom corner where it was never placed, where a bag of the default size always stood", function()
       local bag = nextBag:Create(ctx())
       local default = math.floor(H * style.Small.Height)
-      assert.are.same({ W - style.Small.Margin, (H - default) / 2, "RIGHT", "BOTTOM" }, { bag:HeldCorner() })
+      assert.are.same({ W - style.Small.Margin, (H - default) / 2, "RIGHT", "BOTTOM", "default" }, { bag:HeldCorner() })
       assert.are.same({ W - style.Small.Margin - style.BODY_WIDTH, (H + default) / 2 }, { topLeft(bag) })
       local bank = nextBank:Create(ctx())
-      assert.are.same({ style.Small.Margin, (H - default) / 2, "LEFT", "BOTTOM" }, { bank:HeldCorner() })
+      assert.are.same({ style.Small.Margin, (H - default) / 2, "LEFT", "BOTTOM", "default" }, { bank:HeldCorner() })
       assert.is_nil(db.corners[BACKPACK], "nothing saved until it is placed")
     end)
 
