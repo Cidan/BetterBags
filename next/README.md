@@ -16,7 +16,7 @@ next/
 ├── style.lua     # NextStyle: sizes, palette, timings and fonts, in one place
 ├── tween.lua     # NextTween: one tween per key on a single OnUpdate (slide, fades, glides)
 ├── sparkles.lua  # NextSparkles: a pooled particle emitter of star sprites
-├── tabs.lua      # NextTabs: the tab rail down a panel's inner edge (a tab's icon against the body, its name past it)
+├── tabs.lua      # NextTabs: panel inner-edge tab rail (tabs as wide as the widest name; icon beside the body, name outward)
 ├── content.lua   # NextContent: the canvas: sections in one column, laid out through Motion
 ├── drag.lua      # NextDrag: moving sections by their headers: reorder, to a tab, to the other bag
 ├── chain.lua     # NextChain: the backpack and its companion apart on opposite edges, or chained on one
@@ -183,11 +183,13 @@ assigns its category to a tab's group, or moves its items to the other bag with
 `SectionFrame:MoveItems`. Targets are found by position every frame. Panels register with
 `NextDrag:Register` and answer `ShownBankType`, `InTabMode` and, for the bank, `BankTypeOfTab`.
 
-With Hide Empty Groups on (`.claude/rules/groups.md` §3), the backpack's and the bank's rails omit the tabs of groups
-with nothing in them (`panelProto:ShownTabs`, following each draw, `FollowGroups`), and every registered panel shows them
-all while a section is dragged (`RevealGroups`, from `NextDrag:Begin` to its `finish`): the rail lists its tabs again
-gliding (`NextTabs:SetTabs(entries, true)`: a group retains its own tab, the others slide, a tab coming in fades in and one
-going out fades out).
+With Hide Empty Groups enabled (`.claude/rules/groups.md` §3), `panelProto:ShownTabs` omits tabs for empty groups from
+the backpack and bank tab rails after each draw (`FollowGroups`), and `RevealGroups` displays all group tabs on every
+registered panel while a section is dragged (from `NextDrag:Begin` to `finish`). Both updates call
+`NextTabs:SetTabs(entries, true)` to update the rail with animation (a draw while the panel opens updates it without
+animation): each group retains its own tab, the other tabs slide, added tabs fade in, and removed tabs fade out. Every
+tab on a rail uses the width of the widest listed name, so when a group with the longest name is added or removed, the
+remaining tabs glide to the new width.
 
 ## Putting an item in a category from the title
 

@@ -320,11 +320,47 @@ section dragged out of a panel returns to the panel's strata (next-drag.md §7).
     (tabs sticking out to the right) left of it. Every icon down a rail is in one column. Asked: "the icon for shown
     bag tabs, should be on the right of the text (so they align top to bottom)": the name is justified to the
     body, and an icon placed after it moved out with the name's width. A tab without an icon has its name the
-    padding in. The tab's width is unchanged (padding, icon, gap, name, padding). Left as it is: a name wider than
-    what a tab capped at `TAB_MAX_WIDTH` leaves it (about 114 units on Default, its padding, icon and gap taken) runs
-    past the tab's outer end, by as much as the icon did before (the overflow is the same; the name is the part
-    outside now). Names are not cut; nobody has asked for it (found in review). Coverage:
-    `spec/next/tabs_spec.lua` ("puts a tab's icon against the body ...", and on the left side of the screen).
+    padding in. Coverage: `spec/next/tabs_spec.lua` ("puts a tab's icon against the body ...", and on the left side
+    of the screen).
+  - **A tab's width** (`SetTabs`, `sizeTab`; asked, #1389: "we don't do '...' in this addon anymore. the solution
+    here is to extend tabs uniformly: all tabs are as long as the longest name, with padding"): every tab on a rail is
+    as wide as its widest entry (the name, the padding on both sides, and the icon and its gap when it has one), never
+    narrower than `TAB_MIN_WIDTH`. Nothing caps it (the theme key `TabMaxWidth` and `style.TAB_MAX_WIDTH` are gone) and
+    no name is cut. Fixed tabs ("+"), purchase tabs and foot tabs take the same width. A shorter name's spare width is
+    on the tab's outer side: the icon column and the names stay against the body. The rail's frame is as wide as its
+    tabs (1 with none). `Width()` returns that width, read by `TabReach` (next-small-mode.md §14c), `chain:SmallGap`
+    and `Gap` (next-chain.md) and `uipanels`, so a longer name moves a chained bag away and a clamped small panel in
+    from the screen's edge.
+    - Reported (#1389, a screenshot from WoW: Forever, the report said Retail): in Show Blizzard Bags, "Journeyman's
+      Backpack" and "Runecloth Reagent Bag" ran past the outer end of tabs capped at 150 units (Default). The overflow
+      had been recorded here as left as it was ("nobody has asked for it").
+    - **Measured after the reset:** a name is measured after `placeContent` sets its width back to none and its text
+      again. The client measures a font string at the width it was given (next-small-names.md §14g), so a tab reused
+      for a longer name, measured first, sized every tab for its old name.
+    - **Listed again gliding** (`SetTabs(entries, true)`, Hide Empty Groups, groups.md §3): the tabs that stay glide to
+      the new width from the width they have (`widthKey`, `Time.Interaction`, the `Glide` ease); a tab coming in takes
+      it at once; a tab going out is not resized while it fades (one going out part way through its own glide ends
+      that glide). A glide under way to the same width runs on; one to another width turns from where the tab is.
+      `tab.width` and `Width()` are the new width at once, so the panel's reach and a chain's gap follow it at once.
+      Listed without gliding, or on a rail not shown, a glide under way stops and the width is set.
+    - **Moved part way through a glide** (found by the bug review): `BeginMove` ends the tab's width glide at its end
+      (`tween:Stop(widthKey, true)`) before `NextLift` lifts it. Lifted, the glide's steps rounded on the lift's scaled
+      layer and left the tab up to a pixel wider than the rail, between pixels, until the tabs were listed again.
+      Left as it is (second bug review, not testable with the mocks, which keep a rect through `SetWidth`): ending the
+      glide moves the tab's outer end by what the glide had left (at most the old and new widths apart, within 0.24 s),
+      so on a narrowing glide the lifted tab can start beside the cursor rather than under it. A move reads the button
+      held down each frame (`UpdateMove`), not the cover under the cursor; before the fix the lifted tab's width changed
+      for the whole lift.
+    - **Left as it is (bug review, not seen):** a glide starts from the width the client returns (`GetWidth`). A width
+      returned a fraction over the one set would round up a pixel on the glide's first frame; only widths returned a
+      fraction under have been recorded (window.md §3b), which round to the width set.
+    - Each name is measured in the font its tab has as it is listed; the selected font can measure about 0.8 wider
+      (next-themes-art.md §14), so a selected widest name can make the rail a pixel wider until the next listing, as it
+      made its own tab before.
+    - Coverage: `spec/next/tabs_spec.lua` ("every tab as wide as the widest name and its padding", "never makes its
+      tabs narrower than the minimum", "widens every tab to a long name, whole", "measures a reused tab's new name
+      whole", "counts them in its width, the tabs above as wide as theirs", "a widest name coming in or going", "ends a
+      width glide under way before it lifts the tab").
 - **Moving tabs** (every Next rail: the backpack, the bank's groups and its Blizzard tabs, the guild
   bank, the vendor; asked: "all tabs in all Next windows should be reorderable by clicking and holding to
   slide. animate the slide, but pin the X axis so you can't move it left and right, just drag it up and

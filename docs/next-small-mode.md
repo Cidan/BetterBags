@@ -32,8 +32,9 @@ From `next/panel.lua`, `next/chain.lua` and `next/style.lua`:
   (`offset`): sliding in and out, flying to its partner, waiting beyond the far edge. The backpack
   is on the right edge, every companion (bank, vendor, guild bank) on the left.
 - **Width:** `style.WIDTH` = the feathered edge (`FEATHER`, 96) + the body (`BODY_WIDTH`, 458: the
-  8-column grid of 44-unit icons, the scroll gutter and the padding). The tab rail hangs out of the
-  body's inner side, up to `TAB_MAX_WIDTH` (150) more.
+  8-column grid of 44-unit icons, the scroll gutter and the padding). The tab rail extends past the
+  body's inner side by the width of its tabs; every tab is as wide as the tab of the widest name, with
+  no maximum.
 - **The beam:** the title's ribbon, `RIBBON_LENGTH` (300) of glowing line from the title out of the
   window, its spark gliding along it, and the cloud of light round the title.
 - **Sparkles:** round the ribbon, in the title's cloud, along the inner feathered edge ("coming out

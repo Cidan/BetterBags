@@ -315,7 +315,6 @@ local theme = {
     SectionHeader = grow(20),
     SectionSpacing = 10,
     TabHeight = grow(24),
-    TabMaxWidth = widen(150),
     TabSpacing = 2,
     TabPadding = 10,
     -- Its bag buttons are 20 across (Modules/Bags/Bags.lua:2512-2543), 5 apart.

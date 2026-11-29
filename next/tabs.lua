@@ -59,8 +59,9 @@ local nextTabs = addon:NewModule('NextTabs')
 ---@field edge NextEdge Its edge (Tabs.Edge; selected or a drop target, SelectedEdge), round the tab.
 ---@field hovered? boolean Under the pointer.
 ---@field slide number How far it is slid out, in pixels.
----@field width number The width it was given (never read back from the client, which returns it with
---- float error at a UI scale).
+---@field width number The width it was given, the rail's: every tab is as wide as the widest name (SetTabs). Never read
+--- back from the client, which returns it with float error at a UI scale.
+---@field widthKey table The key of its width's glide (NextTween) to a new widest name (SetTabs, animated).
 ---@field y number How far below the rail's top it is.
 ---@field secure boolean It is a purchase tab.
 ---@field accent? string|number[]
@@ -222,7 +223,7 @@ function railProto:styleRail()
   else
     pixel:Point(frame, "TOPRIGHT", body, "TOPLEFT", -style.RAIL_OUT, -style.CONTENT_TOP)
   end
-  pixel:Size(frame, style.TAB_MAX_WIDTH, 1)
+  pixel:Height(frame, 1)
   local bar = style.Theme.Tabs.Indicator
   pixel:Size(self.indicator, bar and bar.Width or 0, style.TAB_HEIGHT)
   -- A bar of art or of a color, tinted by the selected tab's accent as it is selected (Select).
@@ -388,7 +389,7 @@ function railProto:newTab(secure)
   icon:Hide()
   ---@type NextTab
   local tab = { id = 0, button = button, text = text, icon = icon, bg = bg, glow = glow, highlight = highlight,
-    edge = edge, slide = 0, y = 0, secure = secure, movable = false, yKey = {}, fadeKey = {} }
+    edge = edge, slide = 0, y = 0, width = 0, secure = secure, movable = false, yKey = {}, fadeKey = {}, widthKey = {} }
   self:styleTab(tab)
   if not secure then
     addon.SetScript(button, "OnClick", function(ctx, _, mouseButton)
@@ -477,6 +478,7 @@ end
 ---@param tab NextTab
 function railProto:release(tab)
   tween:Stop(tab)
+  tween:Stop(tab.widthKey)
   tween:Stop(tab.glow)
   tab.glow:Hide()
   tab.hovered = false
@@ -611,7 +613,7 @@ function railProto:SetTabs(entries, animate)
   end
   self.leaving = leaving
 
-  local y, above = 0, 0
+  local y, above, widest = 0, 0, 0
   self.gaps = {}
   for i, entry in ipairs(entries) do
     local tab = self.tabs[i]
@@ -661,8 +663,8 @@ function railProto:SetTabs(entries, animate)
       tab.button:RegisterForDrag("LeftButton")
     end
     tab.text:SetText(entry.name)
-    local width = tab.text:GetStringWidth() + style.TAB_PADDING * 2
-    if entry.icon ~= nil or entry.atlas ~= nil then
+    local hasIcon = entry.icon ~= nil or entry.atlas ~= nil
+    if hasIcon then
       if entry.atlas ~= nil then
         tab.icon:SetAtlas(entry.atlas)
       else
@@ -670,13 +672,17 @@ function railProto:SetTabs(entries, animate)
       end
       pixel:Size(tab.icon, style.TAB_ICON, style.TAB_ICON)
       tab.icon:Show()
-      width = width + style.TAB_ICON + style.TAB_ICON_GAP
     else
       tab.icon:Hide()
     end
-    tab.width = pixel:Ceil(tab.button, math.min(style.TAB_MAX_WIDTH, math.max(style.TAB_MIN_WIDTH, width)))
-    tab.button:SetWidth(tab.width)
+    -- Measured after placeContent sets the name's width back: the client measures a name at the width it was given
+    -- (next-small-names.md §14g), a reused tab's the width of its old name.
     self:placeContent(tab)
+    local width = tab.text:GetStringWidth() + style.TAB_PADDING * 2
+    if hasIcon then
+      width = width + style.TAB_ICON + style.TAB_ICON_GAP
+    end
+    widest = math.max(widest, width)
     if slides then
       self:slideY(tab, y, true)
     elseif not entry.foot then
@@ -684,11 +690,43 @@ function railProto:SetTabs(entries, animate)
     end
     tab.button:Show()
   end
+  -- Every tab is as wide as the widest name (asked, #1389: "all tabs are as long as the longest name, with padding"),
+  -- never narrower than TAB_MIN_WIDTH; with animate the tabs that stay glide to it.
+  local width = #self.tabs > 0 and pixel:Ceil(self.frame, math.max(style.TAB_MIN_WIDTH, widest)) or 0
+  for _, tab in ipairs(self.tabs) do
+    self:sizeTab(tab, width, animate and not came[tab])
+  end
+  self.frame:SetWidth(math.max(width, 1))
   self.topEnd = above > 0 and (y + step(self)) or 0
   self:PlaceFoot()
   self:Select(self.selected, animate)
   if self.onResize then
     self.onResize(context:New("NextTabs_Resize"))
+  end
+end
+
+-- sizeTab gives a tab the rail's width; with glide it glides there from the width it has (Time.Interaction, the Glide
+-- ease), and a glide already going there runs on.
+---@private
+---@param tab NextTab
+---@param width number
+---@param glide boolean
+function railProto:sizeTab(tab, width, glide)
+  local was = tab.width
+  tab.width = width
+  if glide and was ~= width then
+    tween:Play(tab.widthKey, {
+      duration = style.Time.Interaction,
+      from = tab.button:GetWidth(),
+      to = width,
+      ease = style:Ease("Glide"),
+      onUpdate = function(v)
+        tab.button:SetWidth(pixel:Ceil(tab.button, v))
+      end,
+    })
+  elseif not (glide and tween:IsPlaying(tab.widthKey)) then
+    tween:Stop(tab.widthKey)
+    tab.button:SetWidth(width)
   end
 end
 
@@ -920,6 +958,8 @@ function railProto:BeginMove(tab)
   local state = { tab = tab, index = index, start = index, roomY = tab.y }
   state.pinX = lift:Cursor()
   tween:Stop(tab.yKey)
+  -- At its end on the rail's grid: lifted, its steps would round on the lift's scaled layer, between the rail's pixels.
+  tween:Stop(tab.widthKey, true)
   if not lift:Pick(state, tab.button, function() self:UpdateMove() end) then
     return false
   end

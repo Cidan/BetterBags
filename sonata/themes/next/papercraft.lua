@@ -289,7 +289,6 @@ sonataNext:RegisterTheme({
     TabHeight = 32,
     TabSpacing = 4,
     TabMinWidth = 80,
-    TabMaxWidth = 170,
     TabPadding = 18,
     TabHover = 7,
     HeaderButton = 24,

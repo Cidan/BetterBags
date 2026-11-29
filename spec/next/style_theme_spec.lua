@@ -49,11 +49,12 @@ describe("NextStyle", function()
       style:Use(resolved("Default"))
       local fields = {
         -- VENDOR_PRICE (the room under a vendor icon for its price) went with the vendor's cards
-        -- (asked: prices too small to read), below.
+        -- (asked: prices too small to read), below. TAB_MAX_WIDTH went when every tab became as wide as the
+        -- widest name (#1389, next.md §3).
         "ICON", "GAP", "PER_ROW", "GUTTER", "PAD", "GRID_WIDTH", "BODY_WIDTH", "FEATHER",
         "WIDTH", "OPEN_OVERSHOOT", "OVERREACH", "TITLE_TOP", "SEARCH_TOP", "SEARCH_HEIGHT", "SEARCH_ICON",
         "SEARCH_GAP", "SearchEdge", "SearchIcon", "CONTENT_TOP", "FOOTER", "SECTION_HEADER",
-        "SECTION_SPACING", "TAB_HEIGHT", "TAB_SPACING", "TAB_MIN_WIDTH", "TAB_MAX_WIDTH", "TAB_PADDING",
+        "SECTION_SPACING", "TAB_HEIGHT", "TAB_SPACING", "TAB_MIN_WIDTH", "TAB_PADDING",
         "TAB_HOVER", "TAB_ICON", "TAB_ICON_GAP", "TAB_GROUP_GAP", "Color", "Time", "RISE", "Small",
         "SPARKLE_TEXTURE", "RIBBON_LENGTH", "Chain", "Cloud", "CLOUD_GLOW",
       }
