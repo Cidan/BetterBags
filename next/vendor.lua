@@ -57,6 +57,9 @@ local seller = addon:GetModule('Seller')
 ---@class Context: AceModule
 local context = addon:GetModule('Context')
 
+---@class Database: AceModule
+local database = addon:GetModule('Database')
+
 -- NextVendor is BetterBags Next's vendor (next.md §10): a panel on the left, as the bank's, that
 -- stands in for Blizzard's merchant frame while BetterBags Next is on. It shows what the vendor
 -- sells in the backpack's categories (Buy), what was sold to it (Buyback) and, at a vendor that
@@ -571,7 +574,8 @@ function vendorProto:shoppingListOf(list, previous)
 end
 
 -- buildBuy builds the Buy tab: the Shopping List first, then the rest of the vendor's items in the
--- backpack's categories, and the player's gold and the vendor's currencies for the footer.
+-- backpack's categories, less what is already known with Hide Known Items on (the Shopping List keeps
+-- what it buys), and the player's gold and the vendor's currencies for the footer.
 ---@private
 ---@param ctx Context
 ---@param previous table<string, NextVendorButtonFrame>
@@ -583,10 +587,16 @@ function vendorProto:buildBuy(ctx, previous)
   if shopping then
     table.insert(sections, shopping)
   end
+  local hideKnown = database:GetNextVendorHideKnown()
   local rest = {}
+  local hidden = 0
   for _, item in ipairs(list) do
     if not listed[item.index] then
-      table.insert(rest, item)
+      if hideKnown and item.isKnown then
+        hidden = hidden + 1
+      else
+        table.insert(rest, item)
+      end
     end
   end
   for _, s in ipairs(merchant:BuildSections(rest)) do
@@ -610,6 +620,9 @@ function vendorProto:buildBuy(ctx, previous)
     if #parts > 0 then
       footer = footer .. "   " .. table.concat(parts, "  ")
     end
+  end
+  if hidden > 0 and hidden == #list then
+    return sections, footer, L:G("This vendor sells only items already known")
   end
   return sections, footer, L:G("This vendor sells nothing")
 end
@@ -1198,4 +1211,5 @@ function vendorProto:WatchKind()
   end
   -- The Shopping List follows the list (it is offered as a draw binds it, OfferShoppingList).
   events:RegisterMessage("shoppingList/Changed", function(ctx) self:Refresh(ctx) end)
+  events:RegisterMessage("vendor/HideKnownChanged", function(ctx) self:Refresh(ctx) end)
 end

@@ -750,6 +750,93 @@ describe("TooltipScanner", function()
       assert.is_nil(marks)
     end)
 
+    -- A recipe is known by its own lines only (BetterBags Next's Hide Known Items, issue #1387): the item it makes
+    -- runs from the NestedBlock line to the recipe's own learn line (ItemSpellTriggerLearn, 38), the last one: the
+    -- item made can have one of its own, as a pet's has (Formula: Enchanted Tiki Mask, the same dump). Each recipe
+    -- below is a recorded one, with an "Already known" line added where it is tested.
+    describe("a recipe already known", function()
+      local function lantern(extra)
+        local lines = {
+          { type = 22, leftText = "Schematic: Stonebound Lantern" },
+          { type = 20, leftText = "Warbound" },
+          { type = 19, leftText = "" },
+          { type = 22, leftText = "\nStonebound Lantern" },
+          { type = 0, leftText = "Toy" },
+          { type = 0, leftText = "Use: Adds this toy to your Toy Box." },
+          { type = 1, leftText = " " },
+          { type = 44, leftText = "Place a lantern to illuminate your surroundings." },
+          { type = 38, leftText = "Use: Teaches you how to make a Stonebound Lantern." },
+          { type = 43, leftText = "Requires Khaz Algar Engineering (1)" },
+        }
+        for _, add in ipairs(extra) do
+          table.insert(lines, add.at, { type = 43, leftText = "Already known" })
+        end
+        return { lines = lines }
+      end
+
+      local function tikiMask(at)
+        local lines = {
+          { type = 22, leftText = "Formula: Enchanted Tiki Mask" },
+          { type = 20, leftText = "Soulbound" },
+          { type = 0, leftText = "Unique" },
+          { type = 19, leftText = "" },
+          { type = 22, leftText = "\nEnchanted Tiki Mask" },
+          { type = 38, leftText = "Use: Teaches you how to summon this companion." },
+          { type = 0, leftText = "Collected (1/3)" },
+          { type = 38, leftText = "Use: Teaches you how to craft an Enchanted Tiki Mask." },
+          { type = 0, leftText = "Gloom Dust (20), Umbra Shard (2)" },
+          { type = 43, leftText = "Requires Kul Tiran Enchanting (125)" },
+        }
+        table.insert(lines, at, { type = 43, leftText = "Already known" })
+        return { lines = lines }
+      end
+
+      -- Each way a retail tooltip is read: a bag item's, a merchant's item's, a guild bank item's (cached by its link,
+      -- so each read gets a link of its own).
+      local reads = 0
+      local function marksOf(data)
+        reads = reads + 1
+        local out = {}
+        _G.C_TooltipInfo = { GetBagItem = function() return data end, GetMerchantItem = function() return data end,
+          GetGuildBankItem = function() return data end }
+        local _, _, bagMarks = tooltipScanner:ExtractRetail(0, 1)
+        out.bag = bagMarks
+        local _, vendorMarks = tooltipScanner:GetMerchantItemText(1)
+        out.vendor = vendorMarks
+        local _, guildMarks = tooltipScanner:GetGuildBankItemText(1, 1, "|Hitem:" .. (900000 + reads) .. "|h")
+        out.guild = guildMarks
+        return out
+      end
+
+      it("is not one when only the item it makes is known", function()
+        assert.are.same({}, marksOf(lantern({ { at = 9 } })))
+      end)
+
+      it("is one by its own line after the item it makes", function()
+        local known = { known = true }
+        assert.are.same({ bag = known, vendor = known, guild = known }, marksOf(lantern({ { at = 11 } })))
+      end)
+
+      it("is one by its own line before the item it makes", function()
+        local known = { known = true }
+        assert.are.same({ bag = known, vendor = known, guild = known }, marksOf(lantern({ { at = 3 } })))
+      end)
+
+      it("ends the item it makes at the recipe's own learn line, the last one, past the item's own", function()
+        assert.are.same({}, marksOf(tikiMask(8)), "the pet's, between its learn line and the recipe's")
+        local known = { known = true }
+        assert.are.same({ bag = known, vendor = known, guild = known }, marksOf(tikiMask(11)), "the recipe's")
+      end)
+
+      it("takes every line after a nested block with no learn line after it for the nested item's", function()
+        local data = lantern({ { at = 11 } })
+        for i = #data.lines, 1, -1 do
+          if data.lines[i].type == 38 then table.remove(data.lines, i) end
+        end
+        assert.are.same({}, marksOf(data))
+      end)
+    end)
+
     it("marks nothing for the words inside a line", function()
       _G.C_TooltipInfo = { GetBagItem = function()
         return { lines = { { leftText = "Toy Robot" }, { leftText = "Use: Adds this toy to your Toy Box." },

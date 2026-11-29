@@ -232,6 +232,23 @@ describe("NextMerchant", function()
           i.subclassID, i.expacID, i.currentItemCount, i.currentItemLevel, i.tooltipText })
       assert.are.equal(3, r.containerInfo.quality)
     end)
+
+    -- Hide Known Items (issue #1387): an item is known when its tooltip says "Already known" (TooltipScanner's known
+    -- mark) or, on retail, when it is an heirloom the player has (C_Heirloom, as Blizzard's MerchantFrame.lua asks).
+    it("says which items are already known: by their tooltip's mark, or as an heirloom the player has", function()
+      _G._merchant.items = { vendorItem(10), vendorItem(11), vendorItem(12), vendorItem(13) }
+      override(stubs.tooltip, "GetMerchantItemText", function(_, index)
+        if index == 1 then return "Item 10 Already known", { known = true } end
+        if index == 2 then return "Item 11 Toy", { toy = true } end
+        return "vendor tooltip " .. index
+      end)
+      override(_G, "C_Heirloom", {
+        IsItemHeirloom = function(id) return id == 12 or id == 13 end,
+        PlayerHasHeirloom = function(id) return id == 12 end,
+      })
+      local list = merchant:ReadItems(ctx())
+      assert.are.same({ true, false, true, false }, { list[1].isKnown, list[2].isKnown, list[3].isKnown, list[4].isKnown })
+    end)
   end)
 
   describe("categories", function()

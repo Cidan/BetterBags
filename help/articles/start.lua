@@ -223,7 +223,7 @@ articles:Define({
       L:G("Backpack: Backpack has no General tab because it is always active. Its Enable Groups setting appears only on Backpack, under Layout."),
       L:G("Bank: Bank starts with a General tab for Enable Bank Bags and, on retail, the Warbank section with Include Tradeable Reagents."),
       L:G("Guild Bank: The Guild Bank page exists only in BetterBags Next on clients with a guild bank (every client except Classic Era), starting with a General tab for Enable Guild Bank Window."),
-      L:G("Vendor: The Vendor page exists only in BetterBags Next and has only General (for Enable Vendor Window) and Size tabs, because Vendor is not a bag that categories are assigned to; the vendor window lays merchant items out in your backpack's categories."),
+      L:G("Vendor: Shown only in BetterBags Next, the Vendor page contains only General (for Enable Vendor Window and Hide Known Items) and Size tabs because Vendor is not a bag to which categories are assigned; the vendor window arranges merchant items into your backpack's categories."),
     } },
     { heading = L:G("Missing Settings") },
     { text = L:G("The Settings Window displays only pages, tabs, sections, and settings that apply to the bag design in use and your game client.") },

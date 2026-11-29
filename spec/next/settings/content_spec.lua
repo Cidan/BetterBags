@@ -213,10 +213,11 @@ describe("NextSettingsContent", function()
       assert.is_false(pages:IsShown(page), "the classic bags have no vendor window")
     end)
 
-    -- The vendor shows a merchant's items: whether BetterBags Next shows vendors at all, and how big its window is.
+    -- The vendor shows a merchant's items: whether BetterBags Next shows vendors at all, whether it hides what is
+    -- already known (issue #1387), and how big its window is.
     it("gives the vendor a General tab and a Size tab, bound to it", function()
       assert.are.same({
-        { "General", "Vendor Window", { "nextVendor" } },
+        { "General", "Vendor Window", { "nextVendor", "nextVendorHideKnown" } },
         { "Size", "Size", { "nextIconScale", "nextBagScale", "nextAutosize", "nextFitNamesWhileOpen" } },
       }, idsOf(pages:Get("vendor")))
     end)
@@ -686,8 +687,8 @@ describe("NextSettingsContent", function()
       -- Gap Between Sections before it,
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
-      -- warbank-deposit.md), and the vendor's 5 (its switch and its Size tab).
-      assert.are.equal(42 + 10 + 8 + 3 * 44 + 2 + 1 + 5, named)
+      -- warbank-deposit.md), and the vendor's 6 (its switch, Hide Known Items beside it, #1387, and its Size tab).
+      assert.are.equal(42 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -1172,6 +1173,7 @@ describe("NextSettingsContent", function()
       end
       for name, value in pairs({
         GetNextEnabled = per(true), GetEnableBankBag = per(true), GetNextVendorEnabled = per(true),
+        GetNextVendorHideKnown = per(false),
         GetNextGuildBankEnabled = per(true), GetShowBagButton = per(true), GetClampBagsToScreen = per(false),
         GetEnableBagFading = per(false), GetAnimateItemMovement = per(false), GetInBagSearch = per(true),
         GetEnterToMakeCategory = per(true), GetCategorySell = per(false), GetChangelogAutoOpen = per(true),
@@ -1208,6 +1210,17 @@ describe("NextSettingsContent", function()
       render:Flush()
       assert.are.equal("guild", settings.pageId)
       assert.is_true(shown("Enable Guild Bank Window"))
+    end)
+
+    -- Hide Known Items (issue #1387): beside Enable Vendor Window, on the vendor's General tab only.
+    it("shows Hide Known Items beside Enable Vendor Window, on the vendor's General tab only", function()
+      settings:Open("general")
+      render:Flush()
+      assert.is_false(shown("Hide Known Items"))
+      settings:Open("vendor", "general")
+      render:Flush()
+      assert.is_true(shown("Enable Vendor Window"))
+      assert.is_true(shown("Hide Known Items"))
     end)
 
     it("shows only the bank's while the classic bags are in use, which leave vendors and the guild bank to Blizzard", function()
@@ -1610,7 +1623,8 @@ describe("NextSettingsContent", function()
         GetInBagSearch = per(true), GetItemLevelColors = per(colors), GetItemLevelOptions = per({ enabled = true, color = true }),
         GetItemOrder = per({ "quality" }), GetMarkRecentItems = per(false), GetMaxItemLevel = per(1), GetNextBagScale = per(100),
         GetNextEnabled = per(design == "next"), GetNextIconScale = per(100), GetNextFitNamesWhileOpen = per(false),
-        GetNextAutosize = per(true), GetNextVendorEnabled = per(true), GetNextGuildBankEnabled = per(true),
+        GetNextAutosize = per(true), GetNextVendorEnabled = per(true), GetNextVendorHideKnown = per(false),
+        GetNextGuildBankEnabled = per(true),
         GetQuickFindEnabled = per(true), GetQuestItemsInQuestSection = per(true),
         GetPreserveItemGaps = per(true),
         GetSectionSortType = per(1), GetShowAllFreeSpace = per(false), GetShowFreeSpace = per(true),

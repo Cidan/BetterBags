@@ -108,6 +108,7 @@ const.DATABASE_DEFAULTS = {
       VoidStorageBanker = "openClose", ScrappingMachine = "openClose", ItemUpgrade = "openClose" },
     nextEnabled = false,
     nextVendorEnabled = true,
+    nextVendorHideKnown = false,
     nextGuildBankEnabled = true,
     quickFindEnabled = true,
     nextChain = "apart",
@@ -298,6 +299,14 @@ describe("Database", function()
       assert.is_false(DB:GetNextVendorEnabled())
       DB:SetNextVendorEnabled(true)
       assert.is_true(DB:GetNextVendorEnabled())
+    end)
+
+    it("GetNextVendorHideKnown / SetNextVendorHideKnown, off until turned on", function()
+      assert.is_false(DB:GetNextVendorHideKnown())
+      DB:SetNextVendorHideKnown(true)
+      assert.is_true(DB:GetNextVendorHideKnown())
+      DB:SetNextVendorHideKnown(false)
+      assert.is_false(DB:GetNextVendorHideKnown())
     end)
 
     it("GetNextGuildBankEnabled / SetNextGuildBankEnabled, on until turned off", function()

@@ -595,7 +595,11 @@ one is in the bags or the bank.
 - Two copies of a crafted item at different tiers.
 - An uncollected appearance: which of the ways of asking says so (BetterBags asks all three, in
   Vendor's order).
-- A known recipe: where its "Already known" line sits against its nested item.
+- A known recipe: where its "Already known" line sits against its nested item. Decided without one
+  (issue #1387, Hide Known Items): the nested item's lines run from the `NestedBlock` line to the
+  recipe's last `ItemSpellTriggerLearn` line, and an "Already known" line there does not mark the
+  recipe (search-indexing.md §12). A dump with a learned recipe, and with a recipe for a toy already
+  owned, would confirm it.
 
 ## Decisions
 

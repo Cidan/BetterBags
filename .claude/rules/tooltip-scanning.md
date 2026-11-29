@@ -127,9 +127,11 @@ Besides the joined text, each scan notes the whole left lines equal to `TOY` ("T
 (`self.marks`, kept 1:1 with `cache`: `RemoveFromCache` and `ClearCache` drop both) and returned as
 the second value of `GetTooltipText`, `GetGuildBankItemText` and `GetMerchantItemText`. A
 resolution re-scan replaces both. `toy` and `known` feed the search fields of those names
-(search-indexing.md §12); `conjured` feeds the Food & Drink bar's Conjured Items First on every client (food-drink.md
+(search-indexing.md §12), `known` the vendor's Hide Known Items too (next-vendor.md §10b); `conjured` feeds the Food & Drink bar's Conjured Items First on every client (food-drink.md
 §2, issue #1379; before it, only a Classic scan marked it) and the legacy auction house's answer. `ITEM_CONJURED` has no
-color codes on any client, so the raw line is compared. A bag slot's Classic scan also marks `limited` (`ITEM_DURATION_*`) and `wrapped` (`ITEM_WRAPPED_BY`), for the legacy auction house's answer (search-indexing.md §18), matched by a pattern made from each client's string, whose wording and word order differ by locale (`linePattern`: colors, `|4` plurals, frFR's `|2` article, positional arguments); retail's scan leaves them out, since its client answers for itself. Coverage: `spec/tooltip_spec.lua` ("line marks").
+color codes on any client, so the raw line is compared. On retail no line of the item a recipe makes marks anything (`nestedLines`: from the
+`NestedBlock` line to the recipe's last `ItemSpellTriggerLearn` line, search-indexing.md §12); `ExtractRetail` and
+`joinRetailLines` both read it. A bag slot's Classic scan also marks `limited` (`ITEM_DURATION_*`) and `wrapped` (`ITEM_WRAPPED_BY`), for the legacy auction house's answer (search-indexing.md §18), matched by a pattern made from each client's string, whose wording and word order differ by locale (`linePattern`: colors, `|4` plurals, frFR's `|2` article, positional arguments); retail's scan leaves them out, since its client answers for itself. Coverage: `spec/tooltip_spec.lua` ("line marks").
 
 ## 6. A scan made before the item's data loaded
 

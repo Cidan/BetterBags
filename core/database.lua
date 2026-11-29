@@ -280,6 +280,18 @@ function DB:SetNextVendorEnabled(enabled)
   DB.data.profile.nextVendorEnabled = enabled
 end
 
+-- GetNextVendorHideKnown returns whether BetterBags Next's vendor leaves items already known out of its Buy tab (Hide
+-- Known Items, next-vendor.md §10b). Off unless turned on.
+---@return boolean
+function DB:GetNextVendorHideKnown()
+  return DB.data.profile.nextVendorHideKnown == true
+end
+
+---@param hide boolean
+function DB:SetNextVendorHideKnown(hide)
+  DB.data.profile.nextVendorHideKnown = hide
+end
+
 -- GetNextGuildBankEnabled returns whether BetterBags Next's guild bank stands in for Blizzard's guild bank frame (Enable
 -- Guild Bank Window, next-bagsystem.md §11g). On unless turned off.
 ---@return boolean

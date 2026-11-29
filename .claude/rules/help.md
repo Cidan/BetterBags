@@ -177,6 +177,14 @@ set again with the text written from the code: the queries were written from the
 headings, so they favour its words, and the text players now read was worth that cost). To tune again: tune against rounds 1 and 2, have the writer write a new held-out round (never shown its
 misses), measure on it, and add it to `queries.tsv` and the floors. Never tune against round 3.
 
+**Text added anywhere moves every article's scores** (BM25F divides each field by the average length of that field across
+all articles). Round 2 stood at exactly its floor (360 of 400 in the first three) when Hide Known Items' two vendor
+paragraphs (issue #1387) pushed "How do I make slot icons larger and control how a compact window expands as I loot
+more?" from third to fourth (Bag Sizing 2.075 under Item Buttons 2.081; 2.0960 over 2.0955 without them), though none
+of its words were added. Find the search that moved (print each round's misses before and after), and fix the article
+it wants where a player's word is missing: Bag Sizing had "bigger icons" and not "larger icons" (added, back to 360).
+Never shorten or reword the new text to win back a borderline search.
+
 `Snippet` returns the part of an article's text around the words matched, with where they are, for a result card.
 A sentence longer than the width (`SNIPPET`, 140 characters, `help/articles.lua`) is cut to it, starting up to a third
 of it before the first match: a word's start, or in a wide run (Korean, Chinese, Japanese) the first pair matched, not

@@ -213,6 +213,9 @@ describe("NextVendor", function()
     override(stubs.database, "GetNextTabOrder", function(_, key) return data.tabOrder[key] or {} end)
     override(stubs.database, "SetNextTabOrder", function(_, key, ids) data.tabOrder[key] = ids end)
     override(stubs.database, "GetGroupsEnabled", function() return false end)
+    -- Hide Known Items (issue #1387), off as in a fresh profile, where a test turns it on.
+    data.hideKnown = false
+    override(stubs.database, "GetNextVendorHideKnown", function() return data.hideKnown end)
     override(stubs.events, "SendMessage", function() end)
     override(stubs.events, "RegisterMessage", function(_, name, fn)
       messages[name] = messages[name] or {}
@@ -1078,6 +1081,90 @@ describe("NextVendor", function()
     end)
   end)
 
+  -- Hide Known Items (issue #1387: "hide items that are already known/learned (such as profession patterns, recipes,
+  -- abilities, and grimoires)"): Buy leaves out what NextMerchant reads as known (isKnown).
+  describe("hiding known items", function()
+    local function send(name, ...)
+      for _, fn in ipairs(messages[name] or {}) do fn(ctx(), ...) end
+    end
+
+    before_each(function()
+      data.items = { forSale(1, "Food", { isKnown = true }), forSale(2, "Armor", { isKnown = true }), forSale(3, "Food") }
+    end)
+
+    it("shows every item while Hide Known Items is off", function()
+      local v = open()
+      assert.are.same({ "Armor", "Food" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["vendor:1"])
+      assert.is_not_nil(v.buttons["vendor:2"])
+    end)
+
+    it("leaves known items out of Buy, and a category with nothing else in it", function()
+      data.hideKnown = true
+      local v = open()
+      assert.are.same({ "Food" }, sectionNames(v))
+      assert.is_nil(v.buttons["vendor:1"])
+      assert.is_nil(v.buttons["vendor:2"])
+      assert.is_not_nil(v.buttons["vendor:3"])
+      assert.is_false(v.emptyText:IsShown())
+    end)
+
+    it("follows the setting at once while open, letting go of the buttons it hides", function()
+      local v = open()
+      local known = v.buttons["vendor:1"]
+      data.hideKnown = true
+      send("vendor/HideKnownChanged")
+      assert.are.same({ "Food" }, sectionNames(v))
+      assert.is_nil(v.buttons["vendor:1"])
+      assert.is_false(known.frame:IsShown())
+      data.hideKnown = false
+      send("vendor/HideKnownChanged")
+      assert.are.same({ "Armor", "Food" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["vendor:1"])
+    end)
+
+    it("draws nothing for the setting while hidden", function()
+      local v = open()
+      v:Hide(ctx())
+      finishTweens()
+      local drawn = 0
+      local draw = v.Draw
+      override(v, "Draw", function(self, ...)
+        drawn = drawn + 1
+        return draw(self, ...)
+      end)
+      send("vendor/HideKnownChanged")
+      assert.are.equal(0, drawn)
+    end)
+
+    it("says every item is known when it hides them all, and that it sells nothing when it does", function()
+      data.hideKnown = true
+      data.items = { forSale(1, "Food", { isKnown = true }), forSale(2, "Armor", { isKnown = true }) }
+      local v = open()
+      assert.are.same({}, sectionNames(v))
+      assert.is_true(v.emptyText:IsShown())
+      assert.are.equal("This vendor sells only items already known", v.emptyText:GetText())
+      data.items = {}
+      eventsRegistered["MERCHANT_UPDATE"](ctx())
+      assert.is_true(v.emptyText:IsShown())
+      assert.are.equal("This vendor sells nothing", v.emptyText:GetText())
+    end)
+
+    it("hides nothing on Buyback or Repair", function()
+      data.hideKnown = true
+      _G._merchant.canRepair = true
+      local v = open()
+      click(v.tabs.tabs[2].button)
+      assert.are.same({ "Sold" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["buyback:1"])
+      assert.is_not_nil(v.buttons["buyback:2"])
+      click(v.tabs.tabs[3].button)
+      assert.are.same({ "Equipped", "In your bags" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["repair:1"])
+      assert.is_not_nil(v.buttons["repair:0:3"])
+    end)
+  end)
+
   describe("selling junk", function()
     it("uses Blizzard's own Sell All Junk where the client has it", function()
       local v = open()
@@ -1877,6 +1964,17 @@ describe("NextVendor", function()
       assert.are.same({ 3 }, namesOf(v.content.byName.Food))
       assert.are.equal("10", v.buttons["vendor:1"].count:GetText())
       assert.are.equal("3", v.buttons["vendor:4"].count:GetText())
+    end)
+
+    -- Hide Known Items (issue #1387) hides nothing the list buys: the player's list asked for it.
+    it("keeps what it buys with Hide Known Items on, though it is known", function()
+      data.hideKnown = true
+      data.items[1].isKnown, data.items[3].isKnown = true, true
+      data.listAvailable, data.needs = true, { [1] = 10, [4] = 3 }
+      local v = open()
+      assert.are.same({ "Shopping List", "Armor" }, sectionNames(v))
+      assert.are.same({ 1, 4 }, namesOf(v.content.byName["Shopping List"]))
+      assert.is_nil(v.buttons["vendor:3"])
     end)
 
     -- Asked: "make the item frame appear directly in the buy screen at the start when we open it? right
