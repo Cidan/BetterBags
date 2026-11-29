@@ -123,7 +123,8 @@ defers opening until the backpack opened by its interaction opens, unless every 
 
 `NextPanel:Draw` is the classic draw pass: claim the buttons drawn, then release the ones the last
 pass drew and this one did not. `NextContent:Bind` builds the sections (Recent Items, the active
-tab's categories in their order, Free Space) and draws the static per-slot item buttons, sized to
+tab's categories in their order, Free Space unless the bag's Show Free Space is off, in which case its free slots are
+only counted for the footer) and draws the static per-slot item buttons, sized to
 44 pixels; `NextContent:Render` lays them out in one column inside the panel's scroll box, through
 Motion so what changed place glides there. A draw while the panel is hidden is deferred until the panel opens.
 

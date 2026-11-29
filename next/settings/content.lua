@@ -355,7 +355,8 @@ local function bagPage(id, bag, general, shown, design)
         { setting = 'sectionSpan' }, { setting = 'sectionWideRows' },
       } },
       { title = L:G("Tabs"), rows = { { setting = 'enableGroups' }, { setting = 'hideEmptyGroups' } } },
-      { title = L:G("Slots"), rows = { { setting = 'showAllFreeSpace' }, { setting = 'preserveGaps' } } },
+      { title = L:G("Slots"), rows = { { setting = 'showFreeSpace' }, { setting = 'showAllFreeSpace' },
+        { setting = 'preserveGaps' } } },
       -- Only the classic bags read these (frames/bag.lua, frames/bagcanvas.lua, frames/section.lua).
       { title = L:G("Window"), design = "classic", rows = {
         { setting = 'resizableWindow' }, { setting = 'snapToContent' }, { setting = 'itemsPerRow' },

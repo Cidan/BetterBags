@@ -494,7 +494,7 @@ describe("NextSettingsContent", function()
         { "Layout", "Sections [next]", { "sectionColumns", "sectionCompact", "sectionGap", "sectionFill", "sectionSpan",
           "sectionWideRows" } },
         { "Layout", "Tabs", { "enableGroups", "hideEmptyGroups" } },
-        { "Layout", "Slots", { "showAllFreeSpace", "preserveGaps" } },
+        { "Layout", "Slots", { "showFreeSpace", "showAllFreeSpace", "preserveGaps" } },
         { "Layout", "Window [classic]", { "resizableWindow", "snapToContent", "itemsPerRow", "columns", "opacity",
           "scale" } },
         { "Layout", "Sections [classic]", { "fullSectionNames" } },
@@ -548,7 +548,7 @@ describe("NextSettingsContent", function()
       override(db, "GetNextSectionFill", function() return "across" end)
       override(db, "GetNextSectionSpan", function() return true end)
       for _, name in ipairs({ "GetSectionSortType", "GetBagView", "GetGroupsEnabled",
-        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetPreserveItemGaps" }) do
+        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetShowFreeSpace", "GetPreserveItemGaps" }) do
         override(db, name, function() return 1 end)
       end
       override(db, "GetItemOrder", function() return { "quality" } end)
@@ -565,6 +565,29 @@ describe("NextSettingsContent", function()
       assert.is_true(fill.control.frame:IsEnabled())
       assert.is_true(span.control.frame:IsEnabled())
       assert.is_true(limit.control.track:IsEnabled())
+    end)
+
+    -- Issue #1393: Show All Free Space Slots has no section to draw its slots in while the bag's Free Space is hidden.
+    it("disables Show All Free Space Slots while the bag's Free Space is hidden, and enables it again", function()
+      local shown = { [0] = true, [1] = true, [2] = true }
+      override(db, "GetShowFreeSpace", function(_, kind) return shown[kind] end)
+      override(db, "SetShowFreeSpace", function(_, kind, value) shown[kind] = value end)
+      for _, name in ipairs({ "GetSectionSortType", "GetBagView", "GetGroupsEnabled",
+        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetPreserveItemGaps" }) do
+        override(db, name, function() return 1 end)
+      end
+      override(db, "GetItemOrder", function() return { "quality" } end)
+      settings:Open("backpack", "layout")
+      local free, all = rowTitled("Show Free Space"), rowTitled("Show All Free Space Slots")
+      assert.is_true(free.control:GetChecked())
+      assert.is_true(all.control.frame:IsEnabled())
+      free.control.frame:GetScript("OnClick")(free.control.frame, "LeftButton")
+      assert.is_false(shown[const.BAG_KIND.BACKPACK])
+      assert.is_true(shown[const.BAG_KIND.BANK], "the bank's stays")
+      assert.is_false(all.control.frame:IsEnabled())
+      free.control.frame:GetScript("OnClick")(free.control.frame, "LeftButton")
+      assert.is_true(shown[const.BAG_KIND.BACKPACK])
+      assert.is_true(all.control.frame:IsEnabled())
     end)
 
     it("orders the categories on a bag's Order tab, bound to it, the tab beside Categories", function()
@@ -656,12 +679,13 @@ describe("NextSettingsContent", function()
       -- The general pages' 42 (Quest Items in Quest Section the latest, quest-items.md; the ten Interactions before it,
       -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
-      -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 7 (food-drink.md §5), each bag's 43
-      -- (Then By and And Then By the latest, #108; Hide Empty Groups before them, #1321; Gap Between Sections before it,
+      -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 7 (food-drink.md §5), each bag's 44
+      -- (Show Free Space the latest, #1393; Then By and And Then By before it, #108; Hide Empty Groups before them, #1321;
+      -- Gap Between Sections before it,
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 5 (its switch and its Size tab).
-      assert.are.equal(42 + 10 + 7 + 3 * 43 + 2 + 1 + 5, named)
+      assert.are.equal(42 + 10 + 7 + 3 * 44 + 2 + 1 + 5, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -694,7 +718,7 @@ describe("NextSettingsContent", function()
     -- The bank's Tabs hold its own Hide Empty Groups (#1321), never the backpack's Enable Groups.
     it("shows the bank's Layout without the backpack's Enable Groups, with its own Hide Empty Groups", function()
       for _, name in ipairs({ "GetSectionSortType", "GetBagView", "GetGroupsEnabled",
-        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetPreserveItemGaps" }) do
+        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetShowFreeSpace", "GetPreserveItemGaps" }) do
         override(db, name, function() return 1 end)
       end
       override(db, "GetItemOrder", function() return { "quality" } end)
@@ -712,7 +736,8 @@ describe("NextSettingsContent", function()
     -- Asked: rows and columns in the classic bags' Layout, and not in BetterBags Next's.
     it("shows a bag's window, rows and columns in the classic bags' Layout only", function()
       for _, name in ipairs({ "GetSectionSortType", "GetBagView", "GetGroupsEnabled",
-        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetPreserveItemGaps", "GetBagSnapToContent", "GetShowFullSectionNames" }) do
+        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetShowFreeSpace", "GetPreserveItemGaps", "GetBagSnapToContent",
+        "GetShowFullSectionNames" }) do
         override(db, name, function() return 1 end)
       end
       override(db, "GetItemOrder", function() return { "quality" } end)
@@ -1586,7 +1611,8 @@ describe("NextSettingsContent", function()
         GetNextAutosize = per(true), GetNextVendorEnabled = per(true), GetNextGuildBankEnabled = per(true),
         GetQuickFindEnabled = per(true), GetQuestItemsInQuestSection = per(true),
         GetPreserveItemGaps = per(true),
-        GetSectionSortType = per(1), GetShowAllFreeSpace = per(false), GetShowBagButton = per(true),
+        GetSectionSortType = per(1), GetShowAllFreeSpace = per(false), GetShowFreeSpace = per(true),
+        GetShowBagButton = per(true),
         GetShowFullSectionNames = per(false), GetShowNewItemFlash = per(false), GetStackingOptions = per(stacking),
         GetCurrentProfileName = per("Default"), GetAvailableProfiles = per({ "Default" }),
         GetProfileCharacterCounts = per({ Default = 1 }), GetInteractionBags = per("openClose"),

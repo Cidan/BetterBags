@@ -290,6 +290,7 @@ Views respect various database settings:
 ### Display Options
 - `itemsPerRow` - Items per row in sections
 - `columnCount` - Number of columns
+- `showFreeSpace` - Show the Free Space section (per bag, on by default; off marks the tab's `freeSpace` data `hidden`)
 - `showAllFreeSpace` - Show all empty slots
 - `showNewItemFlash` - Flash new items
 

@@ -31,6 +31,7 @@ database.GetGroupsEnabled = function() return true end
 database.GetActiveGroup = function() return 2 end -- Active Group is 2
 database.GetShowBankTabs = function() return false end
 database.GetShowAllFreeSpace = function() return false end
+database.GetShowFreeSpace = function() return true end
 database.GetStackingOptions = function()
   return {
     mergeStacks = true,

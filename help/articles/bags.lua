@@ -361,9 +361,10 @@ articles:Define({
     L:G("How do I turn off empty slot gaps when I move or sell things?"),
     L:G("Why do my bags only show one slot for free space?"), L:G("Can I see how many free slots I have left?"),
     L:G("How do I stop items from shifting around when I sell something?"),
-    L:G("Free Space and Gaps")
+    L:G("Free Space and Gaps"), L:G("Can I hide the Free Space section?"),
+    L:G("How do I remove the free bag slots from my bag?")
   },
-  settings = { "showAllFreeSpace", "preserveGaps" },
+  settings = { "showFreeSpace", "showAllFreeSpace", "preserveGaps" },
   pages = { "backpack:layout", "bank:layout", "guild:layout" },
   related = { "sections", "show-bags" },
   body = {
@@ -377,6 +378,13 @@ articles:Define({
     } },
     { heading = L:G("All Free Slots") },
     { text = L:G("Turn on Show All Free Space Slots to display every empty slot as its own individual button without a slot count number. Specialized containers still display their faint centered bag-type glyph and no quality border.") },
+    { heading = L:G("Free Space Visibility") },
+    { text = L:G("Turn off Show Free Space to hide the Free Space section in a bag window. Empty slots remain in the bag and continue to accept new items. When Show Free Space is off, Show All Free Space Slots is disabled and has no effect.") },
+    { list = {
+      L:G("When Show Free Space is off, the classic bags and the BetterBags Next backpack display no free slot count because those bags display that count only in the Free Space section."),
+      L:G("In BetterBags Next, the bank and guild bank continue to display the free slot count in their footers when Show Free Space is off."),
+      L:G("Empty slots drawn in place within a bag section, as in Show Bags, are separate from the Free Space section and remain displayed when Show Free Space is off."),
+    } },
     { heading = L:G("Guild Bank Tabs") },
     { text = L:G("In the BetterBags Next Guild Bank, Free Space counts empty slots per loaded guild tab. While Show All Free Space Slots is off, Free Space counts only tabs where you have permission to deposit items. When Show All Free Space Slots is on, the empty slots of all loaded guild tabs appear.") },
     { heading = L:G("Preserved Gaps") },
@@ -388,7 +396,8 @@ articles:Define({
       L:G("Gap preservation does not apply while viewing items bag by bag with Show Bags or Show Blizzard Bags."),
     } },
     { heading = L:G("Layout Settings") },
-    { text = L:G("Configure Show All Free Space Slots and Preserve Empty Slots as Gaps separately for each bag under the Slots section on Backpack > Layout, Bank > Layout, and, in BetterBags Next, Guild Bank > Layout.") },
+    { text = L:G("Set Show Free Space, Show All Free Space Slots, and Preserve Empty Slots as Gaps separately for each bag in the Slots section of Backpack > Layout and Bank > Layout. In BetterBags Next, these three settings are also located in the Slots section of Guild Bank > Layout.") },
+    { setting = "showFreeSpace", bag = "Backpack" },
     { setting = "showAllFreeSpace", bag = "Backpack" },
     { setting = "preserveGaps", bag = "Backpack" },
     { open = { page = "backpack", tab = "layout", text = L:G("Open Backpack Layout") } },

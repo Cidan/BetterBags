@@ -2031,6 +2031,9 @@ function items:Phase10_PartitionIntoTabs(ctx, kind, sortedItems, emptySlotsSorte
   end
 
   local showAll = database:GetShowAllFreeSpace(kind)
+  -- Show Free Space off (issue #1393) keeps a tab's entries, marked hidden: no bag draws the section, and BetterBags
+  -- Next's footer counts its slots from them.
+  local freeSpaceHidden = not database:GetShowFreeSpace(kind) or nil
   -- The slot-order view draws a bag's empty slots in place, so Free Space leaves those bags out: an
   -- entry's button is one of those slots, and a slot has one button, so the section took it out of
   -- its place and left a gap.
@@ -2131,9 +2134,9 @@ function items:Phase10_PartitionIntoTabs(ctx, kind, sortedItems, emptySlotsSorte
       end
     end
 
-    -- The bag draws a Free Space section only for a tab whose data carries freeSpace.
+    -- The bag draws a Free Space section only for a tab whose data carries freeSpace, and is not hidden.
     if #freeSpaceButtons > 0 then
-      tabs[tabID].freeSpace = { showAll = showAll, buttons = freeSpaceButtons }
+      tabs[tabID].freeSpace = { showAll = showAll, buttons = freeSpaceButtons, hidden = freeSpaceHidden }
     end
   end
 

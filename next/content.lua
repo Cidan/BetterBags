@@ -964,21 +964,24 @@ function canvasProto:Bind(ctx, slotInfo, tabID, claims)
     end
   end
 
+  -- Hidden Free Space (Show Free Space off) draws no section, and its slots are still counted for the footer.
   local free = tabData.freeSpace
   if free ~= nil and #free.buttons > 0 then
-    local section = self:section(L:G("Free Space"), "free")
+    local section = not free.hidden and self:section(L:G("Free Space"), "free") or nil
     local total = 0
     for _, slot in ipairs(free.buttons) do
-      local button = self:claim(ctx, section, slot.slotkey, claims)
+      local button = section ~= nil and self:claim(ctx, section, slot.slotkey, claims) or nil
       if free.showAll then
-        button:SetFreeSlots(ctx, slot, 1, true)
+        if button ~= nil then button:SetFreeSlots(ctx, slot, 1, true) end
         total = total + 1
       else
-        button:SetFreeSlots(ctx, slot, slot.count)
+        if button ~= nil then button:SetFreeSlots(ctx, slot, slot.count) end
         total = total + (slot.count or 0)
       end
     end
-    section.count:SetText(tostring(total))
+    if section ~= nil then
+      section.count:SetText(tostring(total))
+    end
     self.freeTotal = self.freeTotal + total
   end
 

@@ -165,6 +165,40 @@ describe("The settings catalog", function()
     assert.are.same({ { message = "groups/HideEmptyChanged", args = { 0, true } } }, sent)
   end)
 
+  -- Issue #1393: the Free Space section, shown or hidden in each bag; Show All Free Space Slots has no section to draw
+  -- its slots in while it is hidden.
+  it("shows or hides a bag's Free Space, that bag's alone, recalculating the bags", function()
+    local shown = { [0] = true, [1] = true, [2] = true }
+    override(db, "GetShowFreeSpace", function(_, kind) return shown[kind] end)
+    override(db, "SetShowFreeSpace", function(_, kind, value) shown[kind] = value end)
+    for _, bag in ipairs({ backpack, bank, guild }) do
+      assert.is_true(catalog:Has("showFreeSpace", bag), bag.name)
+    end
+    assert.is_false(catalog:Has("showFreeSpace", vendor))
+    local setting = catalog:Get("showFreeSpace", backpack)
+    assert.are.equal("toggle", setting.kind)
+    assert.are.equal("Show Free Space", setting.title)
+    assert.are.equal("Display the Free Space section, which lists the empty slots in the backpack, at the bottom of the "
+      .. "backpack.", setting.description)
+    assert.are.equal("Display the Free Space section, which lists the empty slots in the guild bank, at the bottom of the "
+      .. "guild bank.", catalog:Get("showFreeSpace", guild).description)
+    local words = {}
+    for _, word in ipairs(setting.keywords) do words[word] = true end
+    assert.is_true(words["free space"] and words.hide and true or false)
+    assert.is_true(setting.get(ctx()))
+    local all = catalog:Get("showAllFreeSpace", backpack)
+    assert.is_false(all.disabled())
+    setting.set(ctx(), false)
+    assert.are.same({ [0] = false, [1] = true, [2] = true }, shown)
+    assert.is_false(setting.get(ctx()))
+    assert.is_true(catalog:Get("showFreeSpace", bank).get(ctx()), "the bank's stays")
+    assert.is_true(all.disabled(), "no Free Space section to show every slot in")
+    assert.is_false(catalog:Get("showAllFreeSpace", bank).disabled())
+    assert.are.same({ { message = "bags/Rederive", args = { { resetLayout = true, buttons = true } } } }, sent)
+    setting.set(ctx(), true)
+    assert.is_false(all.disabled())
+  end)
+
   -- The vendor shows a merchant's items in cards: it has none of the bags' settings of how items are sorted, stacked
   -- and filed, only those that name it (its Size tab and Enable Vendor Window).
   it("gives the vendor only the settings that name it", function()

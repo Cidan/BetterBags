@@ -1589,6 +1589,22 @@ function DB:GetUpgradeIconProviderUserSet()
   return DB.data.profile.upgradeIconProviderUserSet or false
 end
 
+-- GetShowFreeSpace is whether a bag draws its Free Space section (issue #1393); on unless the player turned it off.
+---@param kind BagKind
+---@return boolean
+function DB:GetShowFreeSpace(kind)
+  local t = DB.data.profile.showFreeSpace
+  if not t then return true end
+  return t[kind] ~= false
+end
+
+---@param kind BagKind
+---@param value boolean
+function DB:SetShowFreeSpace(kind, value)
+  DB.data.profile.showFreeSpace = DB.data.profile.showFreeSpace or {}
+  DB.data.profile.showFreeSpace[kind] = value
+end
+
 ---@param kind BagKind
 ---@return boolean
 function DB:GetShowAllFreeSpace(kind)

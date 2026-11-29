@@ -25,6 +25,7 @@ database.GetMarkRecentItems = function() return false end
 database.GetUpgradeIconProvider = function() return "None" end
 database.GetUpgradeIconProviderUserSet = function() return false end
 database.GetShowAllFreeSpace = function() return false end
+database.GetShowFreeSpace = function() return true end
 
 local const = StubBetterBagsModule("Constants")
 const.BAG_KIND = { UNDEFINED = -1, BACKPACK = 0, BANK = 1 }

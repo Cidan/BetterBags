@@ -556,11 +556,11 @@ function bagFrame.bagProto:BindGlobalSections(ctx, slotInfo)
 	end
 
 	-- Free Space only when this tab's data carries it: the data phase leaves it out of a tab
-	-- with no free slots.
+	-- with no free slots, and marks it hidden while the bag's Show Free Space is off.
 	local tabID = self:GetCurrentTabID()
 	local tabData = slotInfo.tabs and slotInfo.tabs[tabID] or slotInfo
 	local freeSpaceData = tabData.freeSpace
-	if currentView ~= const.BAG_VIEW.SECTION_ALL_BAGS and freeSpaceData then
+	if currentView ~= const.BAG_VIEW.SECTION_ALL_BAGS and freeSpaceData and not freeSpaceData.hidden then
 		local freeSlotsSection = self:GetOrCreateGlobalSection(ctx, L:G("Free Space"))
 		freeSlotsSection.frame:SetParent(self.footerContainer)
 		freeSlotsSection.frame:ClearAllPoints()
