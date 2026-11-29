@@ -210,6 +210,31 @@ A stall BetterBags cannot see into (the sort's, refresh-scheduler.md §6) needs 
   and lets go of them when it stops, so they cost nothing otherwise. Seen in a client: one fired inside `SortBags` runs on the main Lua
   state, not the refresh queue's coroutine, so it shows beside `Refresh._CallSorter`, not inside it, and the call's time counts as the
   coroutine's pause: read a sort's `wall`, not `incl` (64.1 and 0.36 ms for one sort).
+- **The pet and a spell targeting an item** (issue #1385, item-drawing.md §8). While a capture runs,
+  `perfSessions.petEventFrame` listens to `PET_EVENTS` (`CURRENT_SPELL_CAST_CHANGED`, `UPDATE_SPELL_TARGET_ITEM_CONTEXT`,
+  `PET_UI_UPDATE`, `PET_BAR_UPDATE`, `UI_ERROR_MESSAGE`) and `PET_UNIT_EVENTS`, each with its unit (`UNIT_PET` for the
+  player; `UNIT_LEVEL`, `UNIT_HEALTH` and `UNIT_FLAGS` for the pet, since a revived pet's death state changes with none of
+  the other events, as Blizzard's own pet frame reads it from its health bar's `UNIT_HEALTH`; and the player's
+  `UNIT_SPELLCAST_START`, `_STOP`, `_SUCCEEDED`, `_FAILED` and `_INTERRUPTED`). Each is recorded as a `[pet] NAME` call
+  whose first argument is `perfSessions:PetState()` and then its
+  payload: `{ exists, dead, level, targetSpellID, itemContext, feedPetUsable }`, read from `UnitExists`, `UnitIsDead` and
+  `UnitLevel` of `"pet"`, `C_Spell.GetTargetSpellID()`, `ItemButtonUtil.GetItemContext()` and `C_Spell.IsSpellUsable(6991)`
+  (Feed Pet), each nil on a client without its API. Six fields, since the trace keeps a table's first 8; no API return is
+  tested in a boolean expression, so a secret value is recorded as the trace records one (`<secret type>`). The frame is
+  registered and released with the client events (`WatchClient`), and every event is checked with
+  `C_EventUtils.IsEventValid`. For a spell's targeting, Blizzard asks each item button again only on the first two events
+  (`Blizzard_Game/Mainline/EventImplementation.lua` on the forever branch; other windows trigger `ItemContextChanged` as
+  they show and hide, and `ENCHANT_SPELL_SELECTED` through `ItemButtonUtil.OpenAndFilterBags`), so the
+  `Items.ResolveItemContextMatchResult` calls after a `[pet] UNIT_PET` or a `[pet] UNIT_HEALTH` show whether anything asked
+  once the pet appeared, and `[pet] UI_ERROR_MESSAGE` the client refusing a food. Every event is in the API documentation
+  of every branch here; of the APIs, `C_Spell.GetTargetSpellID`, `C_PetInfo.CanPetEatItem`, `GetPetFoodTypes` and
+  `GetPetHappiness` are documented only in Forever's (the `C_PetInfo` namespace is on every branch).
+  - **Cost** (bug review): the events are registered on every client and for every class, so any capture has `[pet]`
+    calls. Each `UNIT_SPELLCAST_*` payload has the cast's GUID, a value new for every cast, and the trace stores each
+    distinct value once: a long capture in combat (a hunter's Auto Shot casts every few seconds) adds about one string of
+    64 characters or fewer per cast to `BetterBagsPerfDB`, a few hundred KB per hour by the review's estimate. Far under
+    `traceMaxCalls`. Left as is: the casts of Call Pet and Revive Pet are what a capture of the report needs.
+  - Coverage: `spec/debug/perf_sessions_spec.lua` ("the pet and a spell targeting an item"). Not captured yet.
 - **Slow ticks** (`timeline.slow`, the engine's `slowFrame` option). Of the ticks Blizzard's reading for the whole client (`app`) says
   took 33 ms or more, the capture keeps the slowest 64, each `{ frame, ms, detail = { pane, readings } }`. The whole client's reading of
   a tick comes a frame after the addons' for work from a click or an event, and in the same frame for a timer's (captures: all addons

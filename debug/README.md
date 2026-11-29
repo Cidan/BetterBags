@@ -65,7 +65,9 @@ saved sessions offline with `tools/flamegraph`.
 
 - `perf/engine.lua` (`Perf`): wrapping, call tree, coroutine handling, frame clock.
 - `perf/format.lua` (`PerfFormat`): decoding, folded stacks, flame layout. Also loads outside the game.
-- `perf/sessions.lua` (`PerfSessions`): storage, settings, start/stop, capture next reload.
+- `perf/sessions.lua` (`PerfSessions`): storage, settings, start/stop, and capture next reload. During a capture,
+  `PerfSessions` records client events as `[client]` calls around stalls and as `[pet]` calls with
+  `PerfSessions:PetState()` for the hunter pet and a spell targeting an item.
 
 No timing calls are needed in ordinary code. For a `local function` the wrappers cannot
 wrap, or a span inside a method:
@@ -164,6 +166,12 @@ dumped backpack item as `apiProbe`), so one dump from the game settles what an A
   `C_EquipmentSet` API returned, its locations unpacked, and BetterBags' bag/slot map. Each dump also stores it, with
   who took it, where and when, in an account-wide list (`DB:AddDebugEquipmentSets`), so several dumps compare in one
   saved variables file.
+- `ItemProbe:Pet()`: hunter pet state and the values that determine item dimming for Feed Pet, stored in the dump as
+  `debugDumpExtras.pet`, which records pet existence, pet death state, pet level, pet family, pet diet, pet
+  happiness, the spell targeting an item (`C_Spell.GetTargetSpellID`), the item context
+  (`ItemButtonUtil.GetItemContext`), and Feed Pet spell usability. Each probed item also records `petFood`, the
+  return value of `C_PetInfo.CanPetEatItem(itemID)`, which WoW: Forever's Feed Pet item context evaluates to
+  match items (issue #1385).
 
 ### Analytics Integration (`analytics.lua`)
 

@@ -13,6 +13,9 @@ local itemProbe = addon:NewModule('ItemProbe')
 
 local SECRET = "<secret %s>"
 
+-- Feed Pet's spell ID, as WoW: Forever's ItemUtil.lua compares C_Spell.GetTargetSpellID() with it.
+local FEED_PET_SPELL_ID = 6991
+
 ---@param value any
 ---@return any
 local function clean(value)
@@ -128,6 +131,8 @@ local function probeItem(itemID, link, location)
     toyInfo = ask(field(_G.C_ToyBox, "GetToyInfo"), itemID),
     hasToy = ask(_G.PlayerHasToy, itemID),
     canUse = ask(field(_G.C_PlayerInfo, "CanUseItem"), itemID),
+    -- What Feed Pet's item context matches an item by (WoW: Forever's ItemUtil.lua, issue #1385).
+    petFood = ask(field(_G.C_PetInfo, "CanPetEatItem"), itemID),
     watermark = ask(field(_G.C_ItemUpgrade, "GetHighWatermarkForItem"), link),
     transmog = ask(field(transmog, "GetItemInfo"), link),
   }
@@ -249,6 +254,26 @@ end
 ---@return table
 function itemProbe:Player()
   return characterValues(true)
+end
+
+-- Pet records the hunter pet and what decides the bags' dimming for Feed Pet, raw (issue #1385): whether a pet exists and
+-- is dead, its level, family, diet and happiness, the spell targeting an item, the item context (ItemContextEnum.FeedPet
+-- while that spell is Feed Pet, WoW: Forever's ItemUtil.lua), and whether Feed Pet can be cast. Beside each item's petFood
+-- and item level, a dump shows what the client answers for food the pet refuses.
+---@return table
+function itemProbe:Pet()
+  local petInfo, spell = _G.C_PetInfo, _G.C_Spell
+  return {
+    exists = ask(_G.UnitExists, "pet"),
+    dead = ask(_G.UnitIsDead, "pet"),
+    level = ask(_G.UnitLevel, "pet"),
+    family = ask(_G.UnitCreatureFamily, "pet"),
+    foodTypes = ask(field(petInfo, "GetPetFoodTypes")),
+    happiness = ask(field(petInfo, "GetPetHappiness")),
+    targetSpellID = ask(field(spell, "GetTargetSpellID")),
+    itemContext = ask(field(_G.ItemButtonUtil, "GetItemContext")),
+    feedPetUsable = ask(field(spell, "IsSpellUsable"), FEED_PET_SPELL_ID),
+  }
 end
 
 -- BagNames records, for every container the client knows (Enum.BagIndex), its name and size. The

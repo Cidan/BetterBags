@@ -149,3 +149,18 @@ reasoning about it can suggest a cause; it does not establish one.
   and `QuestItems:Update` returns what each quest log update did (`"off"`, `"unchanged"`, `"changed"`). Added with Quest
   Items in Quest Section, built with no game client here, whose item names are read from objective text in formats
   seen in other addons and the wiki. Not captured yet.
+- **The hunter pet and Feed Pet's dimming** (issue #1385; perf-profiler.md §3a, item-drawing.md §8): the dump stores
+  `debugDumpExtras.pet` (`ItemProbe:Pet()`: `UnitExists`, `UnitIsDead`, `UnitLevel` and `UnitCreatureFamily` of `"pet"`,
+  `C_PetInfo.GetPetFoodTypes` and `GetPetHappiness`, `C_Spell.GetTargetSpellID`, `ItemButtonUtil.GetItemContext`, and
+  `C_Spell.IsSpellUsable(6991)`, Feed Pet), and beside each item `petFood` (`C_PetInfo.CanPetEatItem(itemID)`, what Feed
+  Pet's item context matches an item by, WoW: Forever's `ItemUtil.lua`), beside the item level in `itemInfoByID`. A
+  capture records `[pet] NAME` calls (`perfSessions.PET_EVENTS`, `PET_UNIT_EVENTS`: a spell targeting an item starting or
+  ending, the pet's frame and bar, the client's error messages, the player's pet changing, the pet's level, health and
+  flags, the player's casts), each with `PerfSessions:PetState()` (`{ exists, dead, level, targetSpellID, itemContext, feedPetUsable }`)
+  and its payload. Added for a report that the dimming did not change when the pet appeared during Feed Pet's targeting, and
+  that food too low for the pet was not dimmed: no capture could show whether anything asks the buttons again when the pet
+  appears, what `CanPetEatItem` answers with no pet, or whether it refuses food the pet refuses for its level
+  ("That food's level is not high enough for your pet"). Coverage: `spec/debug/itemprobe_spec.lua` ("records whether the
+  pet can eat the item", "records the pet, the spell targeting an item and the item context"),
+  `spec/frames/debug_window_spec.lua` ("dumps each backpack item"), `spec/debug/perf_sessions_spec.lua` ("the pet and a
+  spell targeting an item"). Not captured yet.
