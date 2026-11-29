@@ -1,0 +1,17 @@
+{
+  "id": 1795981553,
+  "version": "v0.9.5-11-ga238cd1",
+  "channel": "alpha",
+  "date": "2026-11-29",
+  "from": "48f370136394a130ff3c459fd7cc3883082b449f",
+  "to": "a238cd1b297a41f53a666ce6aee7e9c47ab8313a",
+  "headline": "Tabs now share one uniform width sized to the widest tab name.",
+  "entries": [
+    {
+      "category": "Improved",
+      "title": "Uniform tab width sized to the widest name",
+      "details": "All tabs on a rail now match the widest tab, with no maximum width in the Default, Papercraft, and ElvUI themes. Long names no longer extend past the tab edge, and retained tabs glide to the new width when Hide Empty Groups or a section drag updates the list.",
+      "clients": []
+    }
+  ]
+}
