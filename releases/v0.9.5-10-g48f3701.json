@@ -1,0 +1,17 @@
+{
+  "id": 1795981389,
+  "version": "v0.9.5-10-g48f3701",
+  "channel": "alpha",
+  "date": "2026-11-29",
+  "from": "7acb62d73ce32c9d8d8b64c214086a3c697755a7",
+  "to": "48f370136394a130ff3c459fd7cc3883082b449f",
+  "headline": "Added a per-bag Show Free Space setting to hide the Free Space section.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Show Free Space toggle in Layout \u003e Slots settings",
+      "details": "Show Free Space (on by default) is in Layout \u003e Slots settings for backpack, bank, and guild bank. Turning it off removes the Free Space section in classic bags and BetterBags Next and disables Show All Free Space Slots. BetterBags Next bank and guild bank footers still display free slot counts.",
+      "clients": []
+    }
+  ]
+}
