@@ -1,0 +1,23 @@
+{
+  "id": 1795992754,
+  "version": "v0.9.5-12-g06352b6",
+  "channel": "alpha",
+  "date": "2026-11-29",
+  "from": "a238cd1b297a41f53a666ce6aee7e9c47ab8313a",
+  "to": "06352b6710a574c67b1d511eb23d0f1a721c70c2",
+  "headline": "Bags now preserve their edge alignment across screen sizes and retain a draggable portion on screen even with Clamp Bags to Screen off.",
+  "entries": [
+    {
+      "category": "Improved",
+      "title": "Preserve bag positions across screen sizes",
+      "details": "BetterBags Next small panels now preserve distances from top or right anchored edges across screen sizes, shifting on smaller screens so their far edge and tab rail remain on screen without saving the shift. Classic bags now adjust along their nearest saved edges when the screen resizes.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Prevent bags from becoming unreachable off-screen",
+      "details": "With Clamp Bags to Screen off, bags could move completely off-screen. Bags can still extend past screen edges, but now retain 32 units of their draggable title strip on screen on each axis after a drop, open, resize, or screen change; chained bags glide back after their anchor closes.",
+      "clients": []
+    }
+  ]
+}
