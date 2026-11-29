@@ -1507,6 +1507,16 @@ function DB:GetCategorySell()
   return DB.data.profile.categorySell
 end
 
+---@param enabled boolean
+function DB:SetQuestItemsInQuestSection(enabled)
+  DB.data.profile.questItemsInQuestSection = enabled
+end
+
+---@return boolean
+function DB:GetQuestItemsInQuestSection()
+  return DB.data.profile.questItemsInQuestSection
+end
+
 function DB:GetStackingOptions(kind)
   return DB.data.profile.stacking[kind]
 end

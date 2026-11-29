@@ -51,6 +51,9 @@ local itemNames = {
 
 local const, database, categories, searchText
 local mockContainer, newSlots, removedNewItems, mockStats, mockPrices
+-- The quest log's item objectives (data/questitems.lua, quest-items.md): the setting, the names a quest asks for and
+-- their generation. Off unless a test turns it on.
+local questOn, questNeeded, questGeneration
 
 -- gearSetCategory stands in for Categories:GetCustomCategory giving an item in a gear set its set's category, a
 -- category BetterBags makes (categories_spec.lua, "gear sets"; category-lifecycle.md §12), at priority 10.
@@ -118,6 +121,12 @@ local function stubModules()
   local tooltipScanner = stubModule("TooltipScanner")
   override(tooltipScanner, "GetTooltipText", function() return "" end)
   override(tooltipScanner, "RemoveFromCache", function() end)
+
+  local questItems = stubModule("QuestItems")
+  override(questItems, "Enabled", function() return questOn end)
+  override(questItems, "Needs", function(_, name) return questOn and questNeeded[name] == true end)
+  override(questItems, "Stamp", function() return questOn and tostring(questGeneration) or "off" end)
+  override(questItems, "ClassName", function() return "Quest" end)
 
   categories = stubModule("Categories")
   override(categories, "GetSortedSearchCategories", function() return {} end)
@@ -330,6 +339,7 @@ describe("Refresh pipeline (ProcessRefresh) data-phase correctness", function()
     mockStats = {}
     mockPrices = {}
     searchText = ""
+    questOn, questNeeded, questGeneration = false, {}, 1
 
     stubModules()
     stubClientAPIs()
@@ -4337,6 +4347,153 @@ describe("Refresh pipeline (ProcessRefresh) data-phase correctness", function()
       for _, kind in ipairs(kinds) do
         assert.are.equal(const.BAG_KIND.BACKPACK, kind)
       end
+    end)
+  end)
+
+  -- Asked: an item a quest in the log asks for goes to the Quest section, with the quest outline, and every item of
+  -- the Quest section has the outline; one setting for every bag, on by default. Your own categories keep their items
+  -- (quest-items.md).
+  describe("an item a quest asks for, and the Quest section's outline", function()
+    local function categoryOf(slotInfo, slotkey)
+      return slotInfo.itemsBySlotKey[slotkey].itemInfo.category
+    end
+
+    local function outlineOf(slotInfo, slotkey)
+      return slotInfo.itemsBySlotKey[slotkey].questOutline
+    end
+
+    before_each(function()
+      questOn = true
+      questNeeded["Beta Shield"] = true
+      override(database, "GetCategoryFilter", function(_, _, filter) return filter == "Type" end)
+      -- 101 and 202 are Misc; 303 is of Blizzard's Quest class (Enum.ItemClass.Questitem), type and subtype "Quest".
+      local getItemInfo = _G.C_Item.GetItemInfo
+      override(_G.C_Item, "GetItemInfo", function(item)
+        local values = { getItemInfo(item) }
+        local id = tonumber(item) or tonumber(tostring(item):match("item:(%d+)"))
+        if id == 303 then
+          values[6], values[7], values[12] = "Quest", "Quest", 12
+        end
+        return unpack(values, 1, 17)
+      end)
+      mockContainer[0] = {
+        { itemID = 101, guid = "g101", count = 1 },
+        { itemID = 202, guid = "g202", count = 1 },
+        { itemID = 303, guid = "g303", count = 1 },
+      }
+    end)
+
+    it("files it in the Quest section, where Blizzard's Quest items are, and names Quest as its Blizzard category", function()
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Misc", categoryOf(slotInfo, "0_1"))
+      assert.equal("Quest", categoryOf(slotInfo, "0_2"))
+      assert.equal("Quest", categoryOf(slotInfo, "0_3"))
+      assert.equal("Quest", items:BlizzardCategory(slotInfo.itemsBySlotKey["0_2"]))
+      assert.is_true(items:KnowsBlizzardCategory("Quest"))
+    end)
+
+    it("outlines every item of the Quest class and every item a quest asks for", function()
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.is_false(outlineOf(slotInfo, "0_1"))
+      assert.is_true(outlineOf(slotInfo, "0_2"))
+      assert.is_true(outlineOf(slotInfo, "0_3"))
+    end)
+
+    it("takes a poor item a quest asks for out of Junk", function()
+      mockContainer[0][2].info = { quality = 0 }
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Quest", categoryOf(slotInfo, "0_2"))
+    end)
+
+    it("takes it out of its equipment slot's section", function()
+      override(_G, "INVTYPE_FINGER", "Finger")
+      override(database, "GetCategoryFilter", function(_, _, filter) return filter == "Type" or filter == "EquipmentLocation" end)
+      local getItemInfo = _G.C_Item.GetItemInfo
+      override(_G.C_Item, "GetItemInfo", function(item)
+        local values = { getItemInfo(item) }
+        values[9] = "INVTYPE_FINGER"
+        return unpack(values, 1, 17)
+      end)
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Finger", categoryOf(slotInfo, "0_1"))
+      assert.equal("Quest", categoryOf(slotInfo, "0_2"))
+    end)
+
+    it("gives it the bag's other filters as a Quest item has them", function()
+      override(database, "GetCategoryFilter", function(_, _, filter)
+        return filter == "Type" or filter == "Subtype" or filter == "Expansion"
+      end)
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Misc - Junk - Classic", categoryOf(slotInfo, "0_1"))
+      assert.equal("Quest - Classic", categoryOf(slotInfo, "0_2"))
+      assert.equal("Quest - Classic", categoryOf(slotInfo, "0_3"))
+    end)
+
+    it("leaves it in a category of yours, outlined", function()
+      override(categories, "GetCustomCategory", function(_, _, _, data)
+        if data.itemInfo.itemID == 202 then return "Mats", 10, { save = true } end
+        return nil, nil
+      end)
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Mats", categoryOf(slotInfo, "0_2"))
+      assert.is_true(outlineOf(slotInfo, "0_2"))
+    end)
+
+    -- Found by the bug review: search categories are matched against the item's own category (data-loader.md §8), so a
+    -- rule of yours selecting by the category field lost the item to Quest. Its own category is Blizzard's data alone;
+    -- only where no category of yours takes the item is it filed as a Quest item.
+    local function rule(name, query)
+      override(categories, "GetSortedSearchCategories", function()
+        return { { name = name, priority = 1, enabled = { [const.BAG_KIND.BACKPACK] = true },
+          searchCategory = { query = query, groupBy = const.SEARCH_CATEGORY_GROUP_BY.NONE } } }
+      end)
+    end
+
+    it("leaves it in a rule of yours that selects by the category field", function()
+      rule("Misc Stuff", 'category = "misc"')
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Misc Stuff", categoryOf(slotInfo, "0_2"))
+      assert.is_true(outlineOf(slotInfo, "0_2"))
+    end)
+
+    it("leaves a poor item in a rule of yours that takes junk by the category field", function()
+      rule("Sell", 'category = "junk"')
+      mockContainer[0][2].info = { quality = 0 }
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Sell", categoryOf(slotInfo, "0_2"))
+    end)
+
+    it("matches a rule by the category field against Blizzard's data alone", function()
+      rule("Quest Stuff", 'category = "quest"')
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Quest", categoryOf(slotInfo, "0_2"), "filed as a Quest item, not taken by the rule")
+      assert.equal("Quest Stuff", categoryOf(slotInfo, "0_3"), "an item of the Quest class")
+    end)
+
+    it("leaves every item where Blizzard's data puts it, and outlines none, with the setting off", function()
+      questOn = false
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Misc", categoryOf(slotInfo, "0_2"))
+      assert.equal("Quest", categoryOf(slotInfo, "0_3"))
+      assert.is_false(outlineOf(slotInfo, "0_2"))
+      assert.is_false(outlineOf(slotInfo, "0_3"))
+    end)
+
+    -- A recalculation that says categories did not change keeps every category (data-loader.md §18); the quest log's
+    -- generation is part of what an item's category was worked out under (Items:categoryStamp).
+    it("works a kept item's category out again once the items a quest asks for changed", function()
+      questNeeded = {}
+      local slotInfo = refreshBackpack({ wipe = true })
+      assert.equal("Misc", categoryOf(slotInfo, "0_2"))
+      assert.is_false(outlineOf(slotInfo, "0_2"))
+      questNeeded["Beta Shield"] = true
+      questGeneration = questGeneration + 1
+      slotInfo = refreshBackpack({ derive = true, categoriesUnchanged = true })
+      assert.equal("Quest", categoryOf(slotInfo, "0_2"))
+      assert.is_true(outlineOf(slotInfo, "0_2"))
+      questOn = false
+      slotInfo = refreshBackpack({ derive = true, categoriesUnchanged = true })
+      assert.equal("Misc", categoryOf(slotInfo, "0_2"), "the setting turned off")
     end)
   end)
 

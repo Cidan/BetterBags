@@ -143,6 +143,7 @@ const.DATABASE_DEFAULTS = {
     debug = false,
     inBagSearch = true,
     categorySell = false,
+    questItemsInQuestSection = true,
     showKeybindWarning = true,
     enterToMakeCategory = true,
     upgradeIconProvider = 'None',
@@ -749,6 +750,12 @@ describe("Database", function()
     it("GetCategorySell / SetCategorySell", function()
       DB:SetCategorySell(true)
       assert.is_true(DB:GetCategorySell())
+    end)
+
+    it("GetQuestItemsInQuestSection / SetQuestItemsInQuestSection, on by default", function()
+      assert.is_true(DB:GetQuestItemsInQuestSection())
+      DB:SetQuestItemsInQuestSection(false)
+      assert.is_false(DB:GetQuestItemsInQuestSection())
     end)
 
     it("GetShowKeybindWarning / SetShowKeybindWarning", function()

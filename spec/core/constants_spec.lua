@@ -313,6 +313,13 @@ describe("Constants Module Offsets", function()
     assert.is_true(const.DATABASE_DEFAULTS.profile.quickFindEnabled)
   end)
 
+  -- Asked: the items quests ask for go to the Quest section, outlined, unless switched off (quest-items.md).
+  it("moves the items quests ask for to the Quest section by default", function()
+    loadfile("core/constants.lua")("BetterBags")
+    local const = addon:GetModule("Constants")
+    assert.is_true(const.DATABASE_DEFAULTS.profile.questItemsInQuestSection)
+  end)
+
   -- Issue #202: a keystone's level shows on its button unless switched off, in the bags that can hold one.
   it("shows keystone levels in the backpack and the bank by default", function()
     loadfile("core/constants.lua")("BetterBags")

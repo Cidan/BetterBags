@@ -288,10 +288,10 @@ articles:Define({
   },
   settings = { "filterEquipmentLocation", "filterExpansion", "filterTradeSkill", "filterType", "filterSubtype" },
   pages = { "backpack:categories", "bank:categories", "guild:categories", "categories:blizzard" },
-  related = { "sections", "category-gearsets", "recent-items" },
+  related = { "sections", "category-gearsets", "recent-items", "quest-items" },
   body = {
     { heading = L:G("Automatic Sections") },
-    { text = L:G("When an item is not assigned to a custom category, equipment set category, or plugin category, BetterBags builds a section name from Blizzard item data. Poor-quality items always go to Junk, and items with no enabled matching filter go to Everything.") },
+    { text = L:G("For any item not assigned to a custom category, equipment set category, or plugin category, BetterBags builds a section name from Blizzard item data. Among those items, BetterBags files poor-quality items in Junk unless Quest Items in Quest Section is enabled and a quest in your quest log requires the item, in which case BetterBags files the item in the Quest section. BetterBags files items with no enabled matching filter in Everything.") },
     { list = {
       L:G("Equipment Location groups equippable gear by equipment slot, such as Head or Main Hand, and stops before adding Type, Sub Type, Trade Skill, or Expansion."),
       L:G("Type adds the item type, such as Consumable or Quest, except on trade goods when Trade Skill is enabled."),
@@ -386,6 +386,46 @@ articles:Define({
     { open = { page = "profiles", text = L:G("Open Profiles Page") } },
     { see = "auto-sell" },
     { see = "category-settings" },
+  },
+})
+
+articles:Define({
+  id = "quest-items", group = "categories",
+  title = L:G("Quest Items"),
+  summary = L:G("Quest section filing for items quests require, and the quest outline"),
+  keywords = { L:G("quest"), L:G("quest items"), L:G("quest objectives"), L:G("objectives"), L:G("quest log"),
+    L:G("quest outline"), L:G("quest border"), L:G("yellow border"), L:G("Quest section"),
+    L:G("Quest Items in Quest Section")
+  },
+  questions = { L:G("Why are non-Quest items appearing in the Quest section?"),
+    L:G("Why do some items in my bags display a yellow quest border?"),
+    L:G("How do I stop BetterBags from filing items a quest requires in the Quest section?"),
+    L:G("Why is an item that a quest in my quest log requires missing from the Quest section?"),
+    L:G("Why is the quest outline missing from an item of the Quest type?"),
+    L:G("Why does an item remain in the Quest section after I complete the objective?")
+  },
+  settings = { "questItemsInQuestSection" },
+  related = { "blizzard-categories", "categories-intro", "recent-items" },
+  body = {
+    { heading = L:G("Quest Section Filing") },
+    { text = L:G("When Quest Items in Quest Section is enabled, BetterBags files each item required by a quest objective in your quest log into the section used for Blizzard's Quest item type and draws the quest outline on that item. Completed objectives still count, so the item remains in the Quest section until the quest is no longer in your quest log (when you turn in or abandon the quest).") },
+    { list = {
+      L:G("BetterBags matches items by name by reading the objective text without its count, such as 3/10, and the colon next to the count. Every item with that name matches."),
+      L:G("BetterBags files a poor-quality item required by a quest into the Quest section instead of Junk. BetterBags also files an equippable item required by a quest into the Quest section instead of its Equipment Location section."),
+      L:G("A bag's Type, Sub Type, and Expansion settings determine the section name for items a quest requires in the same way as for Blizzard's Quest items, producing names such as Quest, or Quest - Classic when Expansion is enabled. The Trade Skill setting does not apply to items a quest requires."),
+      L:G("Items in your own categories (search rules or items added by hand), items in equipment set categories, and items in plugin categories remain in those categories. BetterBags still draws the quest outline on those items."),
+      L:G("When a search rule uses the category field, BetterBags matches the category from Blizzard's item data before Quest section filing. The rule category = quest matches only items of Blizzard's Quest type, and a category with a rule such as category = junk retains a poor-quality item that a quest requires."),
+      L:G("BetterBags displays a new item in Recent Items first, as BetterBags does for every new item."),
+    } },
+    { heading = L:G("Quest Outline Display") },
+    { text = L:G("When Quest Items in Quest Section is enabled, BetterBags draws the quest outline in every section on every item of Blizzard's Quest item type and on every item a quest requires. When the setting is disabled, only items that the game itself marks as quest items display the outline, so some items of the Quest type have no outline.") },
+    { heading = L:G("Collapsed Quest Headers") },
+    { text = L:G("BetterBags reads a quest located under a collapsed header in your quest log after you expand that header or when you accept the quest. From that point on, BetterBags reads the quest even after the header is collapsed again.") },
+    { heading = L:G("Settings Location") },
+    { text = L:G("Quest Items in Quest Section is a single toggle in the Items section on the General page that applies to every bag (backpack, bank, and guild bank) and is enabled by default. Disable Quest Items in Quest Section to file every item by Blizzard's item data alone and draw the quest outline only where the game draws the quest outline.") },
+    { setting = "questItemsInQuestSection" },
+    { open = { page = "general", tab = "main", text = L:G("Open General Settings") } },
+    { see = "blizzard-categories" },
   },
 })
 

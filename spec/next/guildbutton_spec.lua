@@ -121,6 +121,10 @@ describe("NextGuildButton", function()
       table.insert(calls.registered, { kind = kind, element = element })
     end)
     override(stubs.elements, "DrawItemQuality", function() return false end)
+    override(stubs.elements, "DrawItemQuest", function(_, button, questInfo)
+      calls.quest = calls.quest or {}
+      table.insert(calls.quest, { button = button, questInfo = questInfo })
+    end)
     -- Blizzard's item button helpers (Blizzard_ItemButton ItemButtonTemplate.lua).
     override(_G, "SetItemButtonTexture", function(button, texture) button.icon:SetTexture(texture) end)
     override(_G, "SetItemButtonCount", function(button, count)
@@ -223,6 +227,69 @@ describe("NextGuildButton", function()
       assert.are.same({ 44, 44 }, { b.button:GetSize() })
       assert.are.same({ 44, 44 }, { b.button.icon:GetSize() })
       assert.are.same({ 44, 44 }, { b.button.IconBorder:GetSize() })
+      assert.are.same({ 44, 44 }, { b.button.IconQuestTexture:GetSize() })
+    end)
+  end)
+
+  -- Found by the bug review of Quest Items in Quest Section (quest-items.md §4): a guild bank item the data phase
+  -- outlines (data.questOutline) showed in the Quest section without the outline, as the guild bank's buttons drew no
+  -- quest art. They have the bag buttons' quest texture (ContainerFrameItemButtonTemplate's IconQuestTexture) and draw
+  -- it as a bag button does: Blizzard's ContainerFrameItemButtonMixin:UpdateQuestItem on retail, then the theme's art.
+  describe("the quest outline", function()
+    local function outlined()
+      local d = item()
+      d.questOutline = true
+      return d
+    end
+
+    it("draws the outline the data phase marks, as a bag button draws it, and takes it off", function()
+      local b = guildButton:GetButton(ctx, "1002_7")
+      local quest = b.button.IconQuestTexture
+      assert.are.same({ "OVERLAY", 2 }, { quest:GetDrawLayer() })
+      b:SetItemFromData(ctx, outlined())
+      assert.is_true(quest:IsShown())
+      assert.are.equal(_G.TEXTURE_ITEM_QUEST_BORDER, quest:GetTexture())
+      local last = calls.quest[#calls.quest]
+      assert.are.equal(b.button, last.button)
+      assert.are.same({ isQuestItem = true, isActive = false }, last.questInfo)
+      b:SetItemFromData(ctx, item())
+      assert.is_false(quest:IsShown())
+      assert.is_nil(calls.quest[#calls.quest].questInfo)
+      b:SetItemFromData(ctx, outlined())
+      b:SetFreeSlots(ctx, free(), 3)
+      assert.is_false(quest:IsShown(), "a free slot")
+      assert.is_nil(calls.quest[#calls.quest].questInfo)
+    end)
+
+    -- The quest border colors the quality border (SonataElements:DrawItemQuest), so it is drawn after the quality, as
+    -- on a bag button (frames/item.lua). Found by the second bug review: a theme drawing quality on the button's edge
+    -- (Backdrop, the classic ElvUI theme's) kept a guild free slot's edge in the quest color, as a free slot never
+    -- drew the theme's quality; it is cleared as a bag button's reset clears it (DrawItemQuality with no quality).
+    it("draws the quest art after the quality, and a free slot's theme quality with none", function()
+      local order = {}
+      override(stubs.elements, "DrawItemQuality", function(_, button, qualityColor, quality)
+        table.insert(order, { "quality", button, qualityColor, quality })
+        return false
+      end)
+      override(stubs.elements, "DrawItemQuest", function(_, button, questInfo)
+        table.insert(order, { "quest", button, questInfo ~= nil })
+      end)
+      local b = guildButton:GetButton(ctx, "1002_7")
+      b:SetItemFromData(ctx, outlined())
+      assert.are.same({ "quality", b.button, nil, 1 }, order[#order - 1])
+      assert.are.same({ "quest", b.button, true }, order[#order])
+      order = {}
+      b:SetFreeSlots(ctx, free(), 3)
+      assert.are.same({ { "quest", b.button, false }, { "quality", b.button, nil, nil } }, order)
+    end)
+
+    -- The Classic clients' bag buttons have no UpdateQuestItem: the theme draws their quest art (SonataElements).
+    it("leaves the outline to the theme on the Classic clients, as their bag buttons do", function()
+      addon.isRetail = false
+      local b = guildButton:GetButton(ctx, "1002_7")
+      assert.is_nil(b.button.UpdateQuestItem)
+      b:SetItemFromData(ctx, outlined())
+      assert.are.same({ isQuestItem = true, isActive = false }, calls.quest[#calls.quest].questInfo)
     end)
   end)
 

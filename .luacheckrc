@@ -225,6 +225,12 @@ globals = {
 	"C_Item",
 	"C_NewItems",
 	"C_PetJournal",
+	-- The quest log (data/questitems.lua): C_QuestLog on every client; the Classic clients list it with these two.
+	"C_QuestLog",
+	"GetNumQuestLogEntries",
+	"GetQuestLogTitle",
+	-- Its UpdateQuestItem draws the guild bank buttons' quest outline on retail (next/guildbutton.lua).
+	"ContainerFrameItemButtonMixin",
 	"C_Spell",
 	"C_Timer",
 	"C_TooltipInfo",

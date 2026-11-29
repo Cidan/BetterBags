@@ -234,6 +234,7 @@ function itemFrame.itemProto:DrawInputChanged(decoration, data)
 	if s.isUpgrade ~= data.isUpgrade then return "isUpgrade" end
 	if s.itemContextMatchResult ~= data.itemContextMatchResult then return "itemContextMatchResult" end
 	if s.junkMarked ~= data.junkMarked then return "junkMarked" end
+	if s.questOutline ~= data.questOutline then return "questOutline" end
 	return nil
 end
 
@@ -273,6 +274,7 @@ local function recordItemDraw(item, decoration, data)
 	s.isUpgrade = data.isUpgrade
 	s.itemContextMatchResult = data.itemContextMatchResult
 	s.junkMarked = data.junkMarked
+	s.questOutline = data.questOutline
 	s.valid = true
 end
 
@@ -670,9 +672,15 @@ function itemFrame.itemProto:SetItemFromData(ctx, data)
 	local readable = info and info.isReadable
 	local isFiltered = info and info.isFiltered
 	local noValue = info and info.hasNoValue
-	local isQuestItem = questInfo.isQuestItem
+	-- An item the data phase outlines (Items:QuestOutlineOf, quest-items.md) is drawn as a quest item; the client's
+	-- quest data stays as it reported it.
+	local outlined = data.questOutline == true and not questInfo.isQuestItem
+	local isQuestItem = questInfo.isQuestItem or outlined
 	local questID = questInfo.questID
 	local isActive = questInfo.isActive
+	if outlined then
+		questInfo = { isQuestItem = true, questID = questID, isActive = isActive }
+	end
 
 	local bound = data.itemInfo.isBound
 

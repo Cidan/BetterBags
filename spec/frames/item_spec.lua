@@ -272,6 +272,36 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
       assert.are.equal(data.questInfo, got[2])
     end)
 
+    -- Quest Items in Quest Section (quest-items.md): an item the data phase outlines (Items:QuestOutlineOf) is drawn as
+    -- a quest item, by Blizzard (ContainerFrameItemButtonMixin:UpdateQuestItem shows TEXTURE_ITEM_QUEST_BORDER for
+    -- isQuestItem) and by the theme, with the quest and its state the client reported.
+    it("hands Blizzard and the theme a quest item for an item the data phase outlines", function()
+      local item = itemFrame:GetButton(btnCtx, "0_9")
+      local decoration = item:GetDecoration(btnCtx)
+      local original = rawget(decoration, "UpdateQuestItem")
+      finally(function() decoration.UpdateQuestItem = original end)
+      local blizzard, theme
+      decoration.UpdateQuestItem = function(_, isQuestItem, questID, isActive)
+        blizzard = { isQuestItem, questID, isActive }
+      end
+      elements.DrawItemQuest = function(_, _, questInfo) theme = questInfo end
+
+      item:SetItemFromData(btnCtx, potion({ questOutline = true }))
+      assert.are.same({ true, nil, false }, blizzard)
+      assert.are.same({ isQuestItem = true, isActive = false }, theme)
+
+      local started = potion({ questOutline = true, questInfo = { isQuestItem = false, questID = 7, isActive = true } })
+      item:SetItemFromData(btnCtx, started)
+      assert.are.same({ true, 7, true }, blizzard)
+      assert.are.same({ isQuestItem = true, questID = 7, isActive = true }, theme)
+      assert.is_false(started.questInfo.isQuestItem, "the client's quest data is left as it reported it")
+
+      local plain = potion({ questOutline = false })
+      item:SetItemFromData(btnCtx, plain)
+      assert.are.same({ false, nil, false }, blizzard)
+      assert.are.equal(plain.questInfo, theme)
+    end)
+
     -- A theme's quest art comes off a free or reset slot (SonataElements:DrawItemQuest with no quest data): the Classic
     -- clients' buttons have no UpdateQuestItem to hide it.
     it("hands the theme no quest data for a free slot, and for a slot reset", function()
@@ -1299,6 +1329,7 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
             { function(d) d.isUpgrade = true end, "isUpgrade" },
             { function(d) d.itemContextMatchResult = 2 end, "itemContextMatchResult" },
             { function(d) d.junkMarked = true end, "junkMarked" },
+            { function(d) d.questOutline = true end, "questOutline" },
             { function(d) d.drawGeneration = 2 end, "drawGeneration" },
             { function(d) d.isSearchResult = false end, "matches" },
             { function(d) d.itemHash = "hash-other" end, "itemHash" },

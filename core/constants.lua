@@ -846,6 +846,9 @@ const.DATABASE_DEFAULTS = {
     -- Whether the items in the backpack and bank can be found from the QuickFind addon (quickfind.md).
     quickFindEnabled = true,
     categorySell = false,
+    -- Items a quest in the log asks for go to the Quest section, and every item there is outlined, in every bag
+    -- (quest-items.md).
+    questItemsInQuestSection = true,
     showKeybindWarning = true,
     enterToMakeCategory = true,
     upgradeIconProvider = 'None',

@@ -50,6 +50,7 @@ describe("Core Init and Enable flow", function()
       "Async", "Context", "Debug", "Form", "Bucket", "TooltipScanner", "Groups",
       "EquipmentSets", "BagButton", "ItemRowFrame", "Perf", "PerfSessions", "RenderRecorder", "Simulator", "Render", "Window", "Sonata", "NextSettings", "NextSettingsHelp", "NextSettingsContent", "Tabs", "ChangelogWindow", "NextBag", "NextBank", "NextVendor",
       "GuildBank", "NextGuildBank", "Automation", "Seller", "ProfessionShoppingList", "Currencies", "FoodDrink",
+      "QuestItems",
       "NextShatter",
       "NextSmoke", "NextBats", "NextBeam", "NextPaper", "NextSheen"
     }
@@ -287,6 +288,22 @@ describe("Core Init and Enable flow", function()
     addon:OnEnable()
     assert.spy(s.Init).was.called(1)
     assert.spy(s.Enable).was.called(1)
+  end)
+
+  -- The quest log's item objectives (quest-items.md) are read, and listened to, from its OnEnable: before the bags'
+  -- first read, which files the items a quest asks for.
+  it("enables the quest log's item objectives before the bags are read", function()
+    local q = addon:GetModule("QuestItems")
+    local r = addon:GetModule("Refresh")
+    local order = {}
+    q.Enable = spy.new(function() table.insert(order, "quest") end)
+    local refreshEnable = r.Enable
+    r.Enable = function(...) table.insert(order, "refresh") return refreshEnable(...) end
+    finally(function() r.Enable = refreshEnable end)
+    addon:OnInitialize()
+    addon:OnEnable()
+    assert.spy(q.Enable).was.called(1)
+    assert.are.same({ "quest", "refresh" }, order)
   end)
 
   -- The Profession Shopping List integration listens to its list, or waits for it to load, from its

@@ -318,8 +318,15 @@ element (its styler guards the parts a plain item button lacks).
   BetterBags' glow by the guild bank's glow setting (`ItemFrame:DrawQualityGlowFor(GUILD, ...)`, the
   item buttons' own glow, item-drawing.md §5); item level as bag buttons (`NumberFontNormal`, bottom
   left, the guild kind's options); Blizzard's upgrade arrow (`bags-greenarrow`, as
-  `ContainerFrameItemButtonTemplate` defines it); the search with `SetMatchesSearch` where the item
-  button has it, else Classic's `searchOverlay`. An empty slot draws the bags' empty slot art
+  `ContainerFrameItemButtonTemplate` defines it); the quest outline the data phase marks
+  (`data.questOutline`, quest-items.md §4) on the template's `IconQuestTexture` (OVERLAY 2, 37 x 38 from the top,
+  sized with the button), drawn as a bag button draws it: Blizzard's `ContainerFrameItemButtonMixin.UpdateQuestItem` on
+  retail, then the theme's (`DrawItemQuest`), the theme's alone on Classic, whose bag buttons have no `UpdateQuestItem`;
+  a guild slot has no quest data of the client's; the search with `SetMatchesSearch` where the item
+  button has it, else Classic's `searchOverlay`. An empty slot clears the theme's quality
+  (`DrawItemQuality(button, nil, nil)`, as a bag button's reset does; found by the quest outline's second bug review:
+  a theme drawing quality on the button's edge, the classic ElvUI theme's Backdrop, left the last item's color on a
+  free slot, quest or epic) and draws the bags' empty slot art
   (retail's `UI-Bag-Components` slot background, Classic's `UI-Backpack-EmptySlot`).
 - **Clicks** are `GuildBankItemButtonMixin`'s on the item's own tab: a modified click Blizzard
   handles goes to it (`HandleModifiedItemClick`), Shift opens Blizzard's stack split (retail's

@@ -313,6 +313,9 @@ function debugWindow:CreateDumpFrame()
         -- WoW: Forever's gamepad interface: its style, Blizzard's window list and cursor, each bag window's state
         -- (integrations/gamepad.lua, which loads after this file).
         gamepad = addon:GetModule('Gamepad'):Dump(),
+        -- The quest log's objectives as the client answered them, and the item names read from them
+        -- (data/questitems.lua, quest-items.md).
+        questItems = addon:GetModule('QuestItems'):Dump(),
       }
       -- The bank's items exist only while it is open.
       local bankInfo = itemsModule.slotInfo[const.BAG_KIND.BANK]
