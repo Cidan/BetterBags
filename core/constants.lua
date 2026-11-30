@@ -818,7 +818,7 @@ const.DATABASE_DEFAULTS = {
     nextTheme = "Default",
     -- BetterBags Next's Animation switches (Appearance > Animation, next-themes.md §20): each effect on until the player
     -- turns it off, on any theme. These are the only names there are.
-    nextAnimation = { sparkles = true, shimmer = true, titleCloud = true, ornaments = true,
+    nextAnimation = { sparkles = true, titleCloud = true, ornaments = true,
       glitch = true, rain = true, shatter = true, snow = true, smoke = true, bats = true, beam = true, paper = true,
       stopMotion = true, glassRain = true, lightning = true, sheen = true },
     -- How dark a glass theme's bags are (Appearance > Theme > Glass Tint, next-themes-glass.md §26), in percent of the way

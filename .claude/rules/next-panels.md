@@ -9,7 +9,9 @@ Bags never chain. Asked (2026-11-29, after issue #1380 reported a vendor and the
 rails floating together in the middle of the screen): "i actually want to remove the whole chain bag mechanism. it was
 clever at first, but, dumb. remove the ability to chain windows entirely, including full sized windows/docked windows
 (this means removing the slide over part as well when docked + clicking the header)", and with it "ditch the 'spike'
-that comes out from the side" (the title ribbon). Kept, asked: the title's hover glow.
+that comes out from the side" (the title ribbon). Kept, asked: the title's hover glow. Then (the same day, with a
+screenshot): "get rid of the strong sparkles that spin off the titles (but keep the general side panel floaty sparkles)
+along with that point glow" (the title row's sparkles, the spark and the join puff, §12c).
 
 ### 12a. What `NextPanels` does
 
@@ -39,13 +41,19 @@ that comes out from the side" (the title ribbon). Kept, asked: the title's hover
   panel), then `TitleRightClickHint()`.
 - **Its glow** (`lightTitle`, `Header.TitleGlow`) lights while the pointer is over it, as before.
 
-### 12c. The shimmer without a ribbon
+### 12c. The title's row: the cloud alone
 
-`Header.Ribbon` is gone from every theme and from the code. The spark (`Header.Spark`, the Title Shimmer switch) is placed
-with the title's row (`placeTitleRow`): centered on the window's hard edge (the body's corner on the title's side) at the
-title's middle, as the unseen line it followed was. `playShimmer` fades it in there over `Time.Shimmer`, then grows and
-fades it over `Time.Absorb` while the cloud swells (it no longer glides in). The title row's sparkles (the `Sparkles.Ribbon`
-emitter, its theme key kept) are born up to `SparkSpreadBase` out past the hard edge, as before.
+What the title's row draws is its hover glow (`Header.TitleGlow`), the item drop's glow (`Header.ItemDrop.Highlight`) and
+the cloud's puffs breathing round the title (`Header.Cloud`, `applyCloud`: each puff's place and alpha by its own breath,
+nothing else brightening it). Sparkles come from two emitters: `cloudSparkles` (`Sparkles.Cloud`: born in the cloud above
+and below the title, slow, few) and `edgeSparkles` (`Sparkles.Edge`: the "side panel floaty sparkles", born up to `Reach`
+out of the inner side along the whole height). `EMITTERS` lists those two; `startEffects`, `OnHidden` and `ApplyStyle`
+start and stop them. Removed with the ribbon: the title row's emitter (`self.sparkles`, `Sparkles.Ribbon`: 8 a second,
+up to 28 alive, sizes 6 to 15, speeds 22 to 64, born up to 70 past the hard edge, 48 on a small panel), the spark that
+flared at the hard edge every `ShimmerEvery` seconds (`Header.Spark`, `playShimmer`, the Title Shimmer switch), the cloud's
+swell with it (`SetCloudSwell`, `cloud.swell`, `Cloud.Swell`) and the join puff, a gold glow fixed on the hard edge
+(`cloud.join`, `Cloud.Join`, `Cloud.JoinSwell`). With no spark tween always playing on an open panel, the tween driver
+runs only while something moves (specs that step it read its `OnUpdate`, nil at rest).
 
 ### 12d. What was removed
 
@@ -65,13 +73,17 @@ So that a stale mention in an older rules file can be read: every one of these i
   `BuildBraid`, `styleBraid`, `SetCoupling`, `applyBraid`, `growFeather`, `BurstKnot`, `knotSparkles`, `coupled`.
 - **The ribbon:** `ribbonLines`, `ribbonPool`, `ribbon`, `ribbonLength`, `RibbonBase`, `fitRibbon`, `style.RIBBON_LENGTH`,
   the morph's beam length.
+- **The spark, the join puff and the title row's sparkles** (§12c): `spark`, `sparkSize`, `playShimmer`, `SetCloudSwell`,
+  `cloud.swell`, `cloud.join`, `sparkles` (the emitter), `sparkSpread`, `SparkSpreadBase`.
 - **Theme keys:** `Chain` (every theme), `Header.Ribbon`, `Sparkles.Knot`, `Small.Ribbon`, `Small.SnapReach`,
   `Small.SnapRise`, `Small.MinGap`, `Motion.Time` and `Motion.Ease` `Fly`, `Enter`, `Couple`, `Uncouple`, the palette's
   `Bead` and Papercraft's `Twine`, `BeadColor` and `KnotColor` in `SonataNext`'s color keys; `style.Chain`. `outBackSoft`
-  stays (four themes' Cascade and Open eases).
+  stays (four themes' Cascade and Open eases). With the spark: `Header.Spark`, `Sparkles.Ribbon`, `Small.SparkSpread`,
+  `Cloud.Join`, `Cloud.Swell`, `Cloud.JoinSwell`, `Motion.Time.Shimmer`, `ShimmerEvery`, `Absorb` (every theme).
 - **Settings and saved data:** `nextChain`, `nextSmallChain` (`DB:Get/SetNextChain`, `DB:Get/SetNextSmallChain`), the
-  Animation switches Braid (`nextBraid`, `braid`) and Title Ribbon (`nextTitleRibbon`, `ribbon`). `DB:Migrate` clears the
-  saved `nextChain`, `nextSmallChain`, `nextAnimation.braid` and `nextAnimation.ribbon` (do not remove before Q3'27).
+  Animation switches Braid (`nextBraid`, `braid`), Title Ribbon (`nextTitleRibbon`, `ribbon`) and Title Shimmer
+  (`nextShimmer`, `shimmer`). `DB:Migrate` clears the saved `nextChain`, `nextSmallChain`, `nextAnimation.braid`,
+  `nextAnimation.ribbon` and `nextAnimation.shimmer` (do not remove before Q3'27).
 - **A companion's `interactions`** (`NextPanelOptions.interactions`), read only by the wait for the backpack.
 - **Help:** the "Chaining Bags" article (`next-chain`); its search queries in `spec/help/queries.tsv` point at
   `next-panels`, which says panels never attach (questions "How do I place my bank next to my backpack?", "How do I place
@@ -96,11 +108,12 @@ through its own edge; a left click on a title moving neither bag and raising no 
 the right click only; labels, never a secret title; the glow; a screen or UI scale change putting each open bag at its
 edge at once), `spec/next/small_spec.lua` ("leaves a bag dropped beside its partner where it was dropped, each moving
 alone", "locks only its own bag, never the bag beside it", "neither moves nor resizes while locked ... and says so"),
-`spec/next/theme_panel_spec.lua` ("draws no ribbon out of the window, whatever its theme sets"), `spec/next/bag_spec.lua`
+`spec/next/theme_panel_spec.lua` ("draws no ribbon out of the window, whatever its theme sets"; "draws no title-row
+sparkles, spark or join puff, whatever its theme sets", the edge's and the cloud's sparkles still running), `spec/next/bag_spec.lua`
 and `spec/next/bank_spec.lua` (the shimmer flaring at the hard edge), `spec/database_spec.lua`,
-`spec/database_migration_spec.lua` ("drops the chain layouts and the Braid and Title Ribbon switches saved, and keeps
-the other switches"), `spec/core/constants_spec.lua`, `spec/config/settings_effects_spec.lua` ("offers no Braid and no
-Title Ribbon switch"), `spec/next/style_theme_spec.lua` (v0.7.0's values, the removed keys absent). Each new test was
+`spec/database_migration_spec.lua` ("drops the chain layouts and the Braid, Title Ribbon and Title Shimmer switches
+saved, and keeps the others"), `spec/core/constants_spec.lua`, `spec/config/settings_effects_spec.lua` ("offers no Braid, Title
+Ribbon or Title Shimmer switch"), `spec/next/style_theme_spec.lua` (v0.7.0's values, the removed keys absent). Each new test was
 seen failing first: `panels_spec` run against the old `next/chain.lua` with a saved layout failed 7 of 11.
 
 ### 12g. Bug review (2026-11-29)
@@ -122,3 +135,11 @@ seen failing first: `panels_spec` run against the old `next/chain.lua` with a sa
   `StopMove`, `StopSizing`, `snapTo`, `FollowNames`, `FollowHeight`, `Held`, `Room` unchanged for bags that were never
   chained; stale saved keys harmless (`sonataNext:effective` iterates `ANIMATION_OFF`, never the saved table).
 - Not reviewed again: the fix restores what the code did before for every bag, on a path only `FollowTabs` uses.
+- **The title row's removal (§12c), its own review:** no behaviour bug. Checked: every shipped theme at both sizes, both
+  sides, through Alt+Z, a theme applied while open and a close; nothing left drawn at the hard edge but the two title glows
+  (alpha 0 at rest); the cloud's puffs within `1 ± Depth` of their alpha; NextTween's driver idle between tweens (Glitch
+  bursts run on `C_Timer`; themes without a spark already ran so); no reader of a removed name; stale saved
+  `nextAnimation.shimmer` unread. Fixed: a stale comment in `BuildSparkles`, Quiet's description ("no sparkles or
+  shimmer"), and "draws no title-row sparkles, spark or join puff" now checks what is drawn (no shown texture at the hard
+  edge or past it but the glows, and exactly the two emitters by any name), not only the removed field names; a texture
+  brought back at the edge under another name fails it.

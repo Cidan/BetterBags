@@ -256,8 +256,7 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "LcarsOrange", Alpha = 0.16, X = 24, Y = 14, BlendMode = "ADD" },
-    -- A fleck of the transporter's light at the window's edge; no cloud: LCARS' text stands on black.
-    Spark = { Texture = "Glint", Size = 22, Growth = 8, Color = "Transporter", BlendMode = "ADD" },
+    -- No cloud: LCARS' text stands on black.
     Cloud = false,
     -- The header's buttons down the side bar, each its LCARS block floating on the bar's glass; the close button pinned
     -- at the top outer corner, under the comm badge (Panel.Ornaments).

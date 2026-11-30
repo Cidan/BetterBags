@@ -111,15 +111,22 @@ describe("opening the bank on the whole addon", function()
     assert.is_true(bank.emptyText:IsShown())
     local tween = addon:GetModule("NextTween")
     local style = addon:GetModule("NextStyle")
+    -- A frame of the tween driver, which runs only while a tween plays.
+    local function step(seconds)
+      local update = tween.driver:GetScript("OnUpdate")
+      if update ~= nil then
+        update(tween.driver, seconds)
+      end
+    end
     local slid = 0
     while slid < style.Time.Open * 0.9 do
-      tween.driver:GetScript("OnUpdate")(tween.driver, 0.03)
+      step(0.03)
       slid = slid + 0.03
       frames()
       assert.equal(0, reads.n, "nothing reads the bank while it slides in")
     end
     for _ = 1, 4 do
-      tween.driver:GetScript("OnUpdate")(tween.driver, 0.03)
+      step(0.03)
     end
     frames()
     assert.equal(1, reads.n, "read once it has slid in")

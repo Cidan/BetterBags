@@ -258,10 +258,6 @@ sonataNext:RegisterTheme({
       -- The wash at the top of the panel fading to another color.
       Wash = 0.44,
       Hover = 0.15,
-      Shimmer = 1.4,
-      ShimmerEvery = 3.4,
-      -- How long the shimmer takes to settle into the title's cloud once it arrives.
-      Absorb = 0.7,
       -- Moving sections.
       Lift = 0.12,
       Land = 0.24,
@@ -345,21 +341,16 @@ sonataNext:RegisterTheme({
     -- an item is held over it, X past the title's text on each side and Y above and below it; the bag button lights its
     -- own Highlight.
     ItemDrop = { Target = "Title", Highlight = { Texture = "Glow", Color = "Gold", Alpha = 0.6, X = 32, Y = 16, BlendMode = "ADD" } },
-    -- What flares at the window's hard edge in the title's row every Motion.Time.ShimmerEvery seconds
-    -- and settles into the title's cloud.
-    Spark = { Texture = "Sparkle", Size = 26, Growth = 18, Color = "Gold", BlendMode = "ADD" },
     -- The cloud round the title: puffs of glow, no line anywhere. A puff sits a share F of the way
     -- across it from the window's hard edge, Y above the title's middle, W x H (W false:
     -- as wide as the cloud times Wide), in a palette color at alpha A. Each breathes, out of step:
-    -- its alpha by Depth and its height by Drift. The shimmer swells the cloud by Swell and the Join
-    -- puff (at the window's hard edge) by JoinSwell. SecretTitleWidth stands in for the title's width when
+    -- its alpha by Depth and its height by Drift. SecretTitleWidth stands in for the title's width when
     -- the client will not say it (a vendor's name in an instance is secret).
     Cloud = {
       Texture = "Glow",
       BlendMode = "ADD",
       SecretTitleWidth = 160,
-      Pad = 16, Swell = 0.6, JoinSwell = 0.45, Depth = 0.15, Drift = 1.5,
-      Join = { Size = 34, Color = "Gold", A = 0.35 },
+      Pad = 16, Depth = 0.15, Drift = 1.5,
       Puffs = {
         { F = 0.45, Y = 0, W = false, Wide = 1.15, H = 60, Color = "Lavender", A = 0.09 },
         { F = 0.10, Y = 5, W = 54, H = 50, Color = "Gold", A = 0.24 },
@@ -482,9 +473,8 @@ sonataNext:RegisterTheme({
 
   -- Sparkles: Texture and Colors (palette names) for every emitter; how a sparkle fades in and out
   -- (shares of its life), twinkles (speed, depth), shrinks and wobbles. Each emitter (false: none) is
-  -- Rate a second, Max alive, Life, Size, Speed, Rise ({ least, most }), Wobble, Spin, Alpha. Ribbon
-  -- sparkles (the title's row) are born up to Spread out past the window's hard edge; edge sparkles up
-  -- to Reach out of the inner side.
+  -- Rate a second, Max alive, Life, Size, Speed, Rise ({ least, most }), Wobble, Spin, Alpha. Cloud
+  -- sparkles are born in the title's cloud; edge sparkles up to Reach out of the inner side.
   Sparkles = {
     Texture = "Sparkle",
     BlendMode = "ADD",
@@ -497,8 +487,6 @@ sonataNext:RegisterTheme({
     WobbleSpeed = 2.3,
     Cloud = { Rate = 3, Max = 10, Life = { 1.4, 2.6 }, Size = { 4, 9 }, Speed = { 3, 12 }, Rise = { -3, 5 },
       Wobble = 2, Spin = 1.2, Alpha = 0.7 },
-    Ribbon = { Rate = 8, Max = 28, Life = { 2.0, 3.6 }, Size = { 6, 15 }, Speed = { 22, 64 }, Rise = { -8, 10 },
-      Wobble = 4, Spin = 1.5, Alpha = 0.9, Spread = 70 },
     Edge = { Rate = 2.5, Max = 12, Life = { 2.4, 4.2 }, Size = { 4, 9 }, Speed = { 14, 36 }, Rise = { -6, 6 },
       Wobble = 3, Spin = 1, Alpha = 0.6, Reach = 24 },
     -- A tracked currency's gain (a few, drifting up off its icon), and the tracker popping out of the backpack
@@ -509,9 +497,8 @@ sonataNext:RegisterTheme({
       Wobble = 2, Spin = 2.4, Alpha = 0.95, Burst = 14 },
   },
 
-  -- Small mode (docs/next-small-mode.md): the panel's height (a share of the screen's), how far out its
-  -- title row's sparkles are born, its slide in and out, and its margin from the screen edge until first
-  -- moved.
+  -- Small mode (docs/next-small-mode.md): the panel's height (a share of the screen's), its slide in and
+  -- out, and its margin from the screen edge until first moved.
   Small = {
     -- The grips on a small panel's bottom corners (next.md §14g): Blizzard's chat size grabber
     -- (FloatingChatFrame.xml's resize button), Size square, Inset in from the corner, mirrored on the
@@ -527,7 +514,6 @@ sonataNext:RegisterTheme({
     },
     MinTitle = 60,
     Height = 0.66,
-    SparkSpread = 48,
     Slide = 24,
     Margin = 40,
   },

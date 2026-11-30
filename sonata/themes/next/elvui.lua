@@ -337,7 +337,6 @@ local theme = {
     Title = { Font = "Title" },
     TitleGlow = false,
     ItemDrop = { Highlight = { Texture = "Highlight", Color = "Accent", Alpha = 0.5, X = 12, Y = 4, BlendMode = "ADD" } },
-    Spark = false,
     Cloud = false,
     -- Its bag buttons (Modules/Bags/Bags.lua:2512-2543): squares on the default template, the art inside its border,
     -- the edge in the value color under the pointer; BetterBags' glyphs in white inside. Its close button bare: its art

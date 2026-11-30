@@ -530,7 +530,7 @@ function DB:SetNextTheme(key)
   DB.data.profile.nextTheme = key
 end
 
----@alias NextAnimation "sparkles"|"shimmer"|"titleCloud"|"ornaments"|"glitch"|"rain"|"shatter"|"snow"|"smoke"|"bats"|"beam"|"paper"|"stopMotion"|"glassRain"|"lightning"|"sheen"
+---@alias NextAnimation "sparkles"|"titleCloud"|"ornaments"|"glitch"|"rain"|"shatter"|"snow"|"smoke"|"bats"|"beam"|"paper"|"stopMotion"|"glassRain"|"lightning"|"sheen"
 
 -- nextAnimationName checks an Animation switch's name: one of the defaults' (const.DATABASE_DEFAULTS), nothing else.
 ---@param name string
@@ -2805,8 +2805,9 @@ function DB:Migrate()
   DB:MigrateItemOrders()
 
   --[[
-    BetterBags Next's bags chained to each other, and each title drew a ribbon out of its window, until both were removed
-    (2026-11-29): the chain layouts saved and the Braid and Title Ribbon switches go.
+    BetterBags Next's bags chained to each other, each title drew a ribbon out of its window and a spark flared at its
+    edge, until all three were removed (2026-11-29): the chain layouts saved and the Braid, Title Ribbon and Title Shimmer
+    switches go.
     Do not remove before Q3'27.
   ]]--
   DB.data.profile.nextChain = nil
@@ -2814,6 +2815,7 @@ function DB:Migrate()
   if DB.data.profile.nextAnimation ~= nil then
     DB.data.profile.nextAnimation.braid = nil
     DB.data.profile.nextAnimation.ribbon = nil
+    DB.data.profile.nextAnimation.shimmer = nil
   end
 end
 

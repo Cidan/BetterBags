@@ -74,7 +74,7 @@ articles:Define({
     L:G("Where is the setting to disable animated theme effects?"),
     L:G("How do I keep a theme's colors without the extra particles?")
   },
-  settings = { "nextSparkles", "nextShimmer", "nextTitleCloud", "nextOrnamentMotion",
+  settings = { "nextSparkles", "nextTitleCloud", "nextOrnamentMotion",
     "nextGlitch", "nextRain", "nextShatter", "nextSnow", "nextSmoke", "nextBats", "nextBeam", "nextPaper",
     "nextStopMotion" },
   pages = { "appearance:animation" },
@@ -87,8 +87,6 @@ articles:Define({
     { text = L:G("These switches control effects shared across multiple themes.") },
     { setting = "nextSparkles" },
     { text = L:G("Sparkles disables all sparkle emitters for titles, feathered edges, currency gains, and tracker pops on Default, Ember, Frost, Glitch, Halloween, Make It So, and Papercraft. On Papercraft, burst sparkles are the only sparkle emitters to disable.") },
-    { setting = "nextShimmer" },
-    { text = L:G("Title Shimmer disables the spark, snowflake, bat, or light fleck flaring at the window edge next to the bag title on Default, Ember, Frost, Halloween, and Make It So.") },
     { setting = "nextTitleCloud" },
     { text = L:G("Title Cloud disables the breathing glow puffs behind the bag title on Default, Ember, Frost, and Halloween.") },
     { setting = "nextOrnamentMotion" },

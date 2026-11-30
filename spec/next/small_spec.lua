@@ -351,14 +351,11 @@ describe("BetterBags Next's small mode", function()
     end)
 
     -- Sparkles are born where the panel's parts are: the backpack's inner side is its left edge.
-    it("sends its edge sparkles out of its inner side, and its title row's sparkles out past its hard edge", function()
+    it("sends its edge sparkles out of its inner side", function()
       local bag = nextBag:Create(ctx())
       for _ = 1, 20 do
         local x = bag.edgeSparkles.options.Spawn()
         assert.is_true(x <= 0 and x >= -24, "edge sparkle at " .. x)
-        local rx = bag.sparkles.options.Spawn()
-        -- The hard edge is the body's left edge: the title is PAD + 4 in, the join PAD + 4 out.
-        assert.is_true(rx <= 0 and rx >= -bag.sparkSpread, "title row sparkle at " .. rx)
       end
       local bank = nextBank:Create(ctx())
       for _ = 1, 20 do
@@ -1568,8 +1565,12 @@ describe("BetterBags Next's small mode", function()
   -- but disable it on the side it's chained on"; "remember what the custom window sizing is"; a
   -- tooltip; "shift + left click the grip to reset to default size (animated, of course)").
   describe("resizing it", function()
+    -- A frame of the tween driver, which runs only while a tween plays.
     local function step(seconds)
-      tween.driver:GetScript("OnUpdate")(tween.driver, seconds)
+      local update = tween.driver:GetScript("OnUpdate")
+      if update ~= nil then
+        update(tween.driver, seconds)
+      end
     end
 
     local function opened(create)

@@ -271,7 +271,6 @@ sonataNext:RegisterTheme({
   Header = {
     Title = { Font = "Title", Justify = "CENTER" },
     TitleGlow = false,
-    Spark = false,
     Cloud = false,
     Buttons = {
       Color = "ButtonIcon", HoverColor = "White", ArtColor = "White", ArtHoverColor = "White", DisabledAlpha = 0.4,

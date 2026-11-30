@@ -182,13 +182,6 @@ local function isSecret(value)
   return issecretvalue ~= nil and issecretvalue(value)
 end
 
--- sparkSize is the spark's size (the theme's Header.Spark), 0 with none.
----@return number
-local function sparkSize()
-  local spark = style.Theme.Header.Spark
-  return spark and spark.Size or 0
-end
-
 ---@alias NextSide "RIGHT"|"LEFT"
 
 -- Where a panel is, part way between its sizes: its body's top left (in UIParent's units) and height,
@@ -216,10 +209,8 @@ end
 
 ---@class (exact) NextCloud
 ---@field puffs NextCloudPuff[]
----@field join Texture The puff at the window's hard edge in the title's row.
 ---@field driver Frame Runs the breathing while the panel shows.
 ---@field time number Seconds the cloud has breathed.
----@field swell number How brightly it swells with the shimmer, 0 to 1.
 
 ---@class (exact) NextPanelOptions
 ---@field kind BagKind
@@ -259,7 +250,6 @@ end
 ---@field titleButton Button Over the title: a right click runs OnTitleRightClick, a drag moves a small panel, and an item dropped on it opens the category picker, where the theme takes it there (Header.ItemDrop).
 ---@field titleGlow Texture Behind the title, lit while the pointer is over it.
 ---@field itemDropGlow Texture Behind the title, lit while an item it would take is held over it (Header.ItemDrop.Highlight).
----@field sparkSpread number How far out from the body the title row's sparkles are born.
 ---@field feather Texture
 ---@field wash Texture The faint color at the top of the body.
 ---@field dropGlow Texture Lit while a section from the other bag would drop here (next.md §7).
@@ -269,7 +259,6 @@ end
 ---@field title FontString
 ---@field label string What the bag is called ("Backpack", "Bank", "Vendor"): never secret, unlike a
 --- vendor's title in an instance, so tooltips name the bag by it.
----@field spark Texture Flares at the window's hard edge in the title's row, and swells the cloud.
 ---@field cloud NextCloud Round the title.
 ---@field headerButtons Button[] In order from the screen edge.
 ---@field searchBox SearchFrame
@@ -280,7 +269,7 @@ end
 ---@field moneyFrame? Money
 ---@field freeText FontString
 ---@field emptyText FontString Shown while the tab holds nothing.
----@field sparkles NextSparkleEmitter In the title's row, out past the window's hard edge.
+---@field cloudSparkles NextSparkleEmitter In the title's cloud, above and below the title.
 ---@field edgeSparkles NextSparkleEmitter Along the feathered edge.
 ---@field offset number How far the panel is from its place, outward being off the screen.
 ---@field closing boolean It is sliding out.
@@ -445,14 +434,14 @@ function nextPanel:Create(proto, opts)
 end
 
 -- MovingParts are the parts of a panel that move by nature, on the screen's pixels only by chance (next-pixel-
--- perfect.md): its sparkles and the spark fly, the cloud's puffs breathe every frame, its ornaments that sway,
+-- perfect.md): its sparkles fly, the cloud's puffs breathe every frame, its ornaments that sway,
 -- spin, pulse or bob (NextOrnaments), its data rain's glyphs (NextRain), its snow, its
 -- threads, its fluttering bats and its raindrops (NextSnow, NextThreads, NextBats, NextGlass). The pixel checks
 -- leave them out (PixelAudit, the specs).
 ---@return table<table, boolean>
 function panelProto:MovingParts()
   local skip = {}
-  for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
+  for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
     if self[key] ~= nil then
       skip[self[key].frame] = true
     end
@@ -460,7 +449,6 @@ function panelProto:MovingParts()
   for _, puff in ipairs(self.cloud.puffs) do
     skip[puff.texture] = true
   end
-  skip[self.spark] = true
   self.ornaments:MovingParts(skip)
   self.rain:MovingParts(skip)
   self.snow:MovingParts(skip)
@@ -2309,13 +2297,6 @@ function panelProto:BodyLeft()
   return 0
 end
 
--- SparkSpreadBase is how far out past the window's hard edge the title row's sparkles are born.
----@return number
-function panelProto:SparkSpreadBase()
-  local R = style.Theme.Sparkles and style.Theme.Sparkles.Ribbon
-  return self:IsSmall() and style.Small.SparkSpread or (R and R.Spread or 0)
-end
-
 -- TabReach is how far a small panel reaches past its body on its inner side, in its own units: a side rail standing outside the
 -- body (Header.Buttons.Rail.Outside), then its tabs while the rail shows, its widest tab and the hover slide. Groups off hide
 -- the rail and keep its tabs (RefreshTabs): the strip alone then.
@@ -2692,7 +2673,6 @@ function panelProto:ApplyGeometry()
     edge:SetShown(edgeShown)
   end
   controls:ShowOutlines(self.edgeOutlines, edgeShown)
-  self.sparkSpread = self:SparkSpreadBase()
   frame:SetMovable(small)
   frame:SetResizable(small)
   self:ApplyClamp()
@@ -4390,8 +4370,7 @@ function panelProto:LayoutCloud()
   self:applyCloud()
 end
 
--- applyCloud draws the cloud as it is now: each puff where it rests, risen and brightened by its
--- breath, the whole cloud and the join's puff brightened by the shimmer's swell.
+-- applyCloud draws the cloud as it is now: each puff where it rests, risen and brightened by its breath.
 ---@private
 function panelProto:applyCloud()
   local C, cloud = style.Cloud, self.cloud
@@ -4399,26 +4378,16 @@ function panelProto:applyCloud()
     return
   end
   local point = self:TitleJoin()
-  local swell = 1 + C.Swell * cloud.swell
   for _, puff in ipairs(cloud.puffs) do
     local breath = 2 * math.pi * cloud.time / puff.period + puff.phase
     local base = puff.base
     puff.texture:SetPoint("CENTER", self.title, point, base.x, base.y + C.Drift * math.sin(breath))
-    puff.texture:SetAlpha(base.a * (1 + C.Depth * math.sin(breath * 0.77 + 1)) * swell)
+    puff.texture:SetAlpha(base.a * (1 + C.Depth * math.sin(breath * 0.77 + 1)))
   end
-  cloud.join:SetAlpha(C.Join.A + C.JoinSwell * cloud.swell)
 end
 
--- SetCloudSwell brightens the cloud with the shimmer, 0 to 1.
----@param swell number
-function panelProto:SetCloudSwell(swell)
-  self.cloud.swell = swell
-  self:applyCloud()
-end
-
--- BuildHeader makes the title on the body's inner side, the cloud round it (soft puffs of glow,
--- warm at the window's hard edge, no line anywhere, breathing slowly), the spark that flares at
--- that edge, and the kind's buttons along the top from the screen edge.
+-- BuildHeader makes the title on the body's inner side, the cloud round it (soft puffs of glow, no line anywhere,
+-- breathing slowly), and the kind's buttons along the top from the screen edge.
 ---@param text string
 function panelProto:BuildHeader(text)
   local frame = self.frame
@@ -4432,9 +4401,7 @@ function panelProto:BuildHeader(text)
   self.ghosts = {}
   self.ghostPool = {}
 
-  local cloud = { puffs = {}, pool = {}, time = 0, swell = 0 }
-  cloud.join = frame:CreateTexture(nil, "ARTWORK", nil, 1)
-
+  local cloud = { puffs = {}, pool = {}, time = 0 }
   cloud.driver = CreateFrame("Frame", nil, frame)
   -- A child of the panel: it runs only while the panel shows.
   cloud.driver:SetScript("OnUpdate", function(_, elapsed)
@@ -4442,10 +4409,6 @@ function panelProto:BuildHeader(text)
     self:applyCloud()
   end)
   self.cloud = cloud
-
-  local spark = frame:CreateTexture(nil, "OVERLAY")
-  spark:SetAlpha(0)
-  self.spark = spark
 
   self:BuildTitleButton()
 
@@ -4469,7 +4432,7 @@ function panelProto:BuildHeader(text)
 end
 
 -- styleHeader draws the header from the theme (Header, Layout): the title in its role where it goes,
--- the cloud's puffs (as many as it lists, or none), the spark, the title's glow, and the buttons (their
+-- the cloud's puffs (as many as it lists, or none), the title's glow, and the buttons (their
 -- size, icons and tint), then lays the cloud and the buttons out.
 ---@private
 function panelProto:styleHeader()
@@ -4508,36 +4471,13 @@ function panelProto:styleHeader()
       t:Show()
       table.insert(cloud.puffs, { texture = t, period = 4 + (i % 4) * 0.9, phase = i * 1.7 })
     end
-    style:Paint(cloud.join, { Texture = C.Texture, Color = C.Join.Color, BlendMode = C.BlendMode })
-    pixel:Size(cloud.join, C.Join.Size, C.Join.Size)
-    cloud.join:Show()
-  else
-    cloud.join:Hide()
   end
   for i = #cloud.puffs + 1, #cloud.pool do
     cloud.pool[i]:Hide()
   end
 
-  -- Painted, the spark and the title's glow keep the alpha they show: a texture's alpha is its vertex
-  -- color's (paintEdges), and Paint colors them. Painting the glow left it lit until it was hovered
-  -- (reported in game). The spark is placed with the title's row (placeTitleRow).
-  local spark, S = self.spark, H.Spark
-  if S then
-    local alpha = spark:GetAlpha()
-    style:Paint(spark, { Texture = S.Texture, Color = S.Color, BlendMode = S.BlendMode or "ADD" })
-    spark:SetAlpha(alpha)
-    pixel:Size(spark, S.Size, S.Size)
-    spark:Show()
-  else
-    tween:Stop(spark)
-    spark:SetAlpha(0)
-    spark:Hide()
-    -- Its shimmer swelled the cloud; with no spark, nothing would settle it. Not drawn here: the cloud's puffs, made
-    -- again above, are laid out and drawn below (LayoutCloud). Drawn here they had no place yet, which failed, and
-    -- the cloud stayed at full strength, added as light (reported with the shimmer turned off, next-themes.md §20).
-    self.cloud.swell = 0
-  end
-
+  -- Painted, the title's glow keeps the alpha it shows: a texture's alpha is its vertex color's (paintEdges), and Paint
+  -- colors it. Painting the glow left it lit until it was hovered (reported in game).
   for _, part in ipairs({ { self.titleGlow, H.TitleGlow }, { self.itemDropGlow, self:itemDropGlowSpec() } }) do
     local glow, G = part[1], part[2]
     glow:ClearAllPoints()
@@ -4676,23 +4616,12 @@ end
 
 -- placeTitleRow puts what is drawn about the title on whole pixels (docs/next-pixel-perfect.md), from the
 -- body's corner on the title's side by whole-pixel offsets, never from the title text's middle or its far
--- edge (the client's measure of the text, between pixels): the spark and the cloud's join at the window's
--- hard edge, the glow behind the title. The title's middle is its top plus half its font's height (a whole
--- number of pixels), rounded down.
+-- edge (the client's measure of the text, between pixels): the glows behind the title and its button.
 function panelProto:placeTitleRow()
   local H = style.Theme.Header
   local body, left = self.body, self.side == "LEFT"
-  local corner = left and "TOPRIGHT" or "TOPLEFT"
   local _, fontHeight = self.title:GetFont()
   local top = pixel:Snap(body, style.TITLE_TOP)
-  local middle = top + pixel:Floor(body, (fontHeight or 0) / 2)
-  local spark = self.spark
-  spark:ClearAllPoints()
-  spark:SetPoint("CENTER", body, corner, 0, -middle)
-  local join = self.cloud.join
-  local half = pixel:Floor(body, join:GetWidth() / 2)
-  join:ClearAllPoints()
-  join:SetPoint("TOPLEFT", body, corner, -half, -(middle - pixel:Floor(body, join:GetHeight() / 2)))
   -- The title's glow and the item drop's, each X past the title's text on each side and Y above and below it.
   for _, part in ipairs({ { self.titleGlow, H.TitleGlow }, { self.itemDropGlow, self:itemDropGlowSpec() } }) do
     local glow, G = part[1], part[2]
@@ -5451,8 +5380,8 @@ function panelProto:styleFooter()
   end
 end
 
--- BuildSparkles makes the three emitters: one out of the title's cloud, one in the title's row past the
--- window's hard edge, and one along the feathered edge, drifting out of the window.
+-- BuildSparkles makes the two emitters: one out of the title's cloud, and one along the feathered edge, drifting out of
+-- the window.
 function panelProto:BuildSparkles()
   local fx = CreateFrame("Frame", nil, self.frame)
   fx:SetAllPoints(self.frame)
@@ -5484,7 +5413,7 @@ function panelProto:BuildSparkles()
   local function titleMiddle()
     return -(style.TITLE_TOP + 13)
   end
-  -- Born in the cloud above or below the title, never over it, most of them near the join.
+  -- Born in the cloud above or below the title, never over it, most of them near the window's hard edge.
   self.cloudSparkles = sparkles:Create(fx, {
     Direction = out,
     Spawn = function()
@@ -5494,13 +5423,6 @@ function panelProto:BuildSparkles()
         y = -y
       end
       return hardEdge() + inward * span * math.random() ^ 1.7, titleMiddle() + y
-    end,
-  })
-  self.sparkSpread = self:SparkSpreadBase()
-  self.sparkles = sparkles:Create(fx, {
-    Direction = out,
-    Spawn = function()
-      return hardEdge() + out * math.random() * self.sparkSpread, titleMiddle() + (math.random() * 2 - 1) * 8
     end,
   })
   -- Along the inner feathered edge.
@@ -5515,7 +5437,7 @@ function panelProto:BuildSparkles()
 end
 
 -- The emitters and the theme's Sparkles entry for each.
-local EMITTERS = { cloudSparkles = "Cloud", sparkles = "Ribbon", edgeSparkles = "Edge" }
+local EMITTERS = { cloudSparkles = "Cloud", edgeSparkles = "Edge" }
 
 -- styleSparkles gives each emitter the theme's rate, life, size, speed, rise, wobble, spin and alpha
 -- (the Sparkles entry of its name), or turns it off (none for its name, or no sparkles at all).
@@ -5534,7 +5456,6 @@ function panelProto:styleSparkles()
       emitter:SetEnabled(false)
     end
   end
-  self.sparkSpread = self:SparkSpreadBase()
 end
 
 -- StyleParts draws every part of the panel from the current theme: its body, header, search box,
@@ -5566,9 +5487,6 @@ function panelProto:ApplyStyle(ctx)
   if shown then
     for field in pairs(EMITTERS) do
       self[field]:Start()
-    end
-    if not tween:IsPlaying(self.spark) then
-      self:playShimmer()
     end
     -- Bursts by this theme's Panel.Glitch (none without one).
     self:scheduleBurst()
@@ -5830,11 +5748,9 @@ end
 function panelProto:WatchKind()
 end
 
--- startEffects starts what moves while the panel shows: its sparkles, ornaments, rain, snow, threads, bats, glass and
--- shimmer.
+-- startEffects starts what moves while the panel shows: its sparkles, ornaments, rain, snow, threads, bats and glass.
 ---@private
 function panelProto:startEffects()
-  self.sparkles:Start()
   self.edgeSparkles:Start()
   self.cloudSparkles:Start()
   self.ornaments:Start()
@@ -5843,7 +5759,6 @@ function panelProto:startEffects()
   self.threads:Start()
   self.bats:Start()
   self.glass:Start()
-  self:playShimmer()
 end
 
 -- OnFrameShown runs whenever the panel's frame shows, every way it does (its OnShow): what a kind draws only while it
@@ -5851,49 +5766,6 @@ end
 ---@param ctx Context
 function panelProto:OnFrameShown(ctx)
   local _ = ctx
-end
-
--- playShimmer fades the spark in at the window's hard edge in the title's row, then lets it grow and
--- fade there while the cloud swells and settles, every ShimmerEvery seconds. Everything eases in and
--- out: nothing jumps.
----@private
-function panelProto:playShimmer()
-  local spark, S = self.spark, style.Theme.Header.Spark
-  if not S then
-    return
-  end
-  local size = S.Size
-  tween:Play(spark, {
-    duration = style.Time.Shimmer,
-    delay = math.max(0, style.Time.ShimmerEvery - style.Time.Shimmer - style.Time.Absorb),
-    from = 0,
-    to = 1,
-    ease = "linear",
-    onUpdate = function(t)
-      spark:SetSize(size, size)
-      spark:SetAlpha(math.sin(math.pi * t / 2))
-      self:SetCloudSwell(t > 0.6 and ((t - 0.6) / 0.4) ^ 2 or 0)
-    end,
-    onDone = function()
-      tween:Play(spark, {
-        duration = style.Time.Absorb,
-        from = 0,
-        to = 1,
-        ease = "linear",
-        onUpdate = function(t)
-          local grown = size + S.Growth * (1 - (1 - t) ^ 2)
-          spark:SetSize(grown, grown)
-          spark:SetAlpha((1 - t) ^ 1.5)
-          self:SetCloudSwell((1 - t) ^ 2)
-        end,
-        onDone = function()
-          if self.frame:IsShown() and not self.closing then
-            self:playShimmer()
-          end
-        end,
-      })
-    end,
-  })
 end
 
 -- OnShowing runs as the panel starts to open, before it draws.
@@ -6090,8 +5962,7 @@ function panelProto:ShowTitle(text)
 end
 
 -- OnHidden runs on every way the panel hides (the slide's end, Escape hiding it at once): a drag from it
--- ends, what waits in its dock or came from it goes back (NextDock), the slide, the sparkles and the
--- spark stop, and OnClosed runs.
+-- ends, what waits in its dock or came from it goes back (NextDock), the slide and the sparkles stop, and OnClosed runs.
 ---@param ctx Context
 function panelProto:OnHidden(ctx)
   -- Its own flag still set: a parent hid it, and shows it again with it (its OnShow).
@@ -6109,11 +5980,6 @@ function panelProto:OnHidden(ctx)
   self:UpdateAnchor()
   self:stopBursts()
   tween:Stop(self)
-  tween:Stop(self.spark)
-  self.spark:SetAlpha(0)
-  self.spark:SetSize(sparkSize(), sparkSize())
-  self:SetCloudSwell(0)
-  self.sparkles:Stop()
   self.edgeSparkles:Stop()
   self.cloudSparkles:Stop()
   self.ornaments:Stop()

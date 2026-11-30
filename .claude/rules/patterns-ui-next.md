@@ -4,11 +4,14 @@ paths:
   - "render/texels.lua"
   - "spec/helpers/layout.lua"
 ---
-> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
+> §12).** A mention below of chained bags, a
 > partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
 > `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
 > (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
-> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
+> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
+> records removed behavior; next-panels.md §12d lists what was removed.
 
 ## Dragging a Real Frame Across Clipping Parents
 **Problem**: a section inside a scroll box is clipped by it and draws in its panel's strata, so it can neither leave its window nor show above the other bag while dragged; and the frame under the cursor hides what is below it from `OnEnter`.

@@ -4,11 +4,14 @@ paths:
   - "config/catalog.lua"
   - "spec/sonata/next_engine_spec.lua"
 ---
-> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
+> §12).** A mention below of chained bags, a
 > partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
 > `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
 > (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
-> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
+> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
+> records removed behavior; next-panels.md §12d lists what was removed.
 
 ## 20. The player's Animation switches (Appearance > Animation)
 
@@ -21,8 +24,7 @@ use, and back on.
 
   | Setting | Saved as | Takes out of the theme in use |
   |---|---|---|
-  | Sparkles (`nextSparkles`) | `sparkles` | `Sparkles`: every emitter (title cloud, the title's row, edge) |
-  | Title Shimmer (`nextShimmer`) | `shimmer` | `Header.Spark`: the spark flaring at the window's hard edge in the title's row |
+  | Sparkles (`nextSparkles`) | `sparkles` | `Sparkles`: every emitter (the title's cloud, the inner edge) |
   | Title Cloud (`nextTitleCloud`) | `titleCloud` | `Header.Cloud`: the puffs breathing behind the title, and the join |
   | Moving Ornaments (`nextOrnamentMotion`) | `ornaments` | each ornament's `Motion` (next-themes-ornaments.md §12): it stands still, its art kept |
   | Glitch Effects (`nextGlitch`) | `glitch` | `Panel.Glitch` (next-themes-glitch.md §21): no flicker, tears or bursts; the bags slide in and out as any theme's. Flicker can be hard on some players' eyes |
@@ -45,8 +47,8 @@ use, and back on.
   an error, the names being the defaults' in `const.DATABASE_DEFAULTS`). Each switch sends `next/AnimationChanged`.
 - **How:** `SonataNext:effective(key)` resolves a theme (a new table) and runs, for each switch turned off, what it
   takes out (`ANIMATION_OFF`, `sonata/next.lua`): a table set to nil, as resolution removes a table a theme sets to
-  `false`. The Title Ribbon and Braid switches went with the ribbon and chaining (next-panels.md §12d); `DB:Migrate`
-  clears their saved values. The theme in use is always the effective one: Next starting
+  `false`. The Title Ribbon and Braid switches went with the ribbon and chaining, Title Shimmer with the spark
+  (next-panels.md §12c, §12d); `DB:Migrate` clears their saved values. The theme in use is always the effective one: Next starting
   (`use`), a theme applied or previewed (`ApplyTheme`), the theme handed out (`GetCurrentTheme`). `Resolve` and `Check`
   keep a theme as it is written, for theme authors. No widget checks a switch: every part a switch removes is one a
   shipped theme already leaves out (Quiet, Parchment, Guild Wars 2, Plain), and `spec/next/shipped_themes_spec.lua`

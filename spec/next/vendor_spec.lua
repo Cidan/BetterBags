@@ -808,7 +808,6 @@ describe("NextVendor", function()
           v.cloud.driver:GetScript("OnUpdate")(v.cloud.driver, 0.1)
           for _ = 1, 5 do
             v.cloudSparkles.options.Spawn()
-            v.sparkles.options.Spawn()
           end
         end
         UseNextTheme(nil)
@@ -2887,8 +2886,8 @@ describe("NextVendor", function()
         render:Flush()
         motion:Step(10)
       end
-      local skip = { [v.spark] = true }
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
+      local skip = {}
+      for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
         if v[key] ~= nil then skip[v[key].frame] = true end
       end
       for _, puff in ipairs(v.cloud.puffs) do skip[puff.texture] = true end

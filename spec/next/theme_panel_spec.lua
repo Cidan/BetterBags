@@ -745,17 +745,6 @@ describe("BetterBags Next's panels and themes", function()
       assert.are.equal(0.35, bag.edges[1]:GetAlpha(), "the same after any number of switches")
     end)
 
-    it("keeps the spark dark through a theme applied while the shimmer waits", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      -- A shimmer starting over: it waits before the spark glides in, the spark dark meanwhile.
-      tween:Stop(bag.spark)
-      apply({ Header = { Spark = { Color = "Lavender" } } })
-      assert.is_true(tween:IsPlaying(bag.spark))
-      assert.are.equal(0, bag.spark:GetAlpha())
-      apply({ Header = { Spark = { Color = "White" } } })
-      assert.are.equal(0, bag.spark:GetAlpha())
-    end)
-
     it("keeps a hidden drop glow dark through a theme applied, and fades it in from nothing", function()
       local bag = nextBag:Create(ctx())
       apply({ Panel = { DropGlow = { Color = "White" } } })
@@ -765,12 +754,6 @@ describe("BetterBags Next's panels and themes", function()
       assert.is_true(bag.dropGlow:GetAlpha() < 0.12)
     end)
 
-    it("lets the cloud settle when a theme turns the spark off mid-shimmer", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      bag.cloud.swell = 0.8
-      apply({ Header = { Spark = false } })
-      assert.are.equal(0, bag.cloud.swell)
-    end)
   end)
 
   describe("the header", function()
@@ -825,14 +808,54 @@ describe("BetterBags Next's panels and themes", function()
       assert.are.equal(built - 2, hidden, "the puffs it no longer lists are hidden")
       apply({ Header = { Cloud = false } })
       for _, t in ipairs(bag.cloud.pool) do assert.is_false(t:IsShown()) end
-      assert.is_false(bag.cloud.join:IsShown())
       bag.cloud.driver:GetScript("OnUpdate")(bag.cloud.driver, 0.1)
       backToDefault()
       assert.are.equal(built, #bag.cloud.puffs)
-      assert.is_true(bag.cloud.join:IsShown())
     end)
 
     -- Asked: "ditch the 'spike' that comes out from the side": no ribbon out of the window, whatever a theme sets.
+    -- Asked: "get rid of the strong sparkles that spin off the titles (but keep the general side panel floaty sparkles) along
+    -- with that point glow": no title-row sparkles, no spark flaring at the window's edge, no join puff there.
+    it("draws no title-row sparkles, spark or join puff, whatever its theme sets", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      local function shown()
+        local n = 0
+        for _, t in ipairs(bag.frame._textures) do
+          if t:IsShown() then n = n + 1 end
+        end
+        return n
+      end
+      apply({ Header = { Spark = false } })
+      local without = shown()
+      apply({ Header = { Spark = { Texture = "Sparkle", Size = 26, Growth = 18, Color = "Gold", BlendMode = "ADD" },
+        Cloud = { Join = { Size = 34, Color = "Gold", A = 0.35 }, Swell = 0.6, JoinSwell = 0.45 } },
+        Sparkles = { Ribbon = { Rate = 8, Max = 28, Life = { 2, 3 }, Size = { 6, 15 }, Speed = { 22, 64 }, Rise = { -8, 10 },
+          Wobble = 4, Spin = 1.5, Alpha = 0.9, Spread = 70 } } })
+      assert.are.equal(without, shown(), "nothing more drawn for them")
+      -- Nothing shown at the window's hard edge (the body's left on the backpack) or past it, but the title's glows, which
+      -- reach past the title's text on each side, dark until it is hovered or an item is held over it.
+      for _, t in ipairs(bag.frame._textures) do
+        local _, to, relative, x = t:GetPoint(1)
+        if t:IsShown() and to == bag.body and relative == "TOPLEFT" and t ~= bag.titleGlow and t ~= bag.itemDropGlow then
+          assert.is_true(x > 0, "a texture at the hard edge or past it: " .. tostring(x))
+        end
+      end
+      -- Two emitters, whatever their names: the cloud's and the edge's.
+      local emitters = {}
+      for key, value in pairs(bag) do
+        if type(value) == "table" and type(value.options) == "table" and type(value.options.Spawn) == "function" then
+          table.insert(emitters, key)
+        end
+      end
+      table.sort(emitters)
+      assert.are.same({ "cloudSparkles", "edgeSparkles" }, emitters)
+      assert.is_nil(bag.spark)
+      assert.is_nil(bag.sparkles, "no title-row emitter")
+      assert.is_nil(bag.cloud.join)
+      assert.is_not_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"), "the side's sparkles go on")
+      assert.is_not_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"), "and the cloud's")
+    end)
+
     it("draws no ribbon out of the window, whatever its theme sets", function()
       local bag = nextBag:Create(ctx())
       local function shown()
@@ -850,18 +873,6 @@ describe("BetterBags Next's panels and themes", function()
       assert.is_nil(bag.ribbonLines)
       assert.is_nil(bag.ribbonPool)
       assert.is_nil(style.RIBBON_LENGTH)
-    end)
-
-    it("glides its spark in at its size and color, or never", function()
-      local bag = nextBag:Create(ctx())
-      apply({ Header = { Spark = { Texture = "Sparkle", Size = 40, Growth = 0, Color = "White", BlendMode = "ADD" } } })
-      assert.are.equal(40, bag.spark:GetWidth())
-      local r, g, b = bag.spark:GetVertexColor()
-      assert.are.same({ 1, 1, 1 }, { r, g, b })
-      apply({ Header = { Spark = false } })
-      bag:Show(ctx())
-      assert.is_false(tween:IsPlaying(bag.spark))
-      assert.is_false(bag.spark:IsShown())
     end)
 
     it("sizes, spaces and tints its buttons, with its own icons by key, and back", function()
@@ -1464,21 +1475,6 @@ describe("BetterBags Next's panels and themes", function()
       assert.are.equal(span + 40, bag:CloudSpan(), "from the window's edge, past the strip")
     end)
 
-    -- The ribbon starts at the window's hard edge, the strip or not, a theme applied after the panel was made too.
-    it("starts its sparkles where the ribbon starts, at the window's edge", function()
-      local bag, bank = nextBag:Create(ctx()), nextBank:Create(ctx())
-      override(math, "random", function() return 0 end)
-      local function starts(panel)
-        local x = panel.sparkles.options.Spawn()
-        return x
-      end
-      assert.are.equal(bag:BodyLeft(), starts(bag))
-      assert.are.equal(bank:BodyLeft() + bank:BodyWidth(), starts(bank))
-      apply({ Header = { Buttons = { Rail = RAIL } } })
-      assert.are.equal(bag:BodyLeft(), starts(bag))
-      assert.are.equal(bank:BodyLeft() + bank:BodyWidth(), starts(bank))
-    end)
-
     -- GW2_UI's side panel stands beside its windows, outside them (docs/next-gw2-theme.md, round two).
     describe("outside the body (Outside)", function()
       local OUTSIDE = { Width = 40, Top = 64, Gap = 6, Outside = true, Fill = RAIL.Fill }
@@ -1820,14 +1816,13 @@ describe("BetterBags Next's panels and themes", function()
   describe("sparkles", function()
     it("gives each emitter its rate, life, size and look, or turns it off", function()
       local bag = nextBag:Create(ctx())
-      apply({ Sparkles = { Colors = { "White" }, Ribbon = { Rate = 1, Max = 2, Life = { 1, 2 }, Size = { 3, 4 },
-        Speed = { 5, 6 }, Rise = { 0, 1 }, Wobble = 0, Spin = 0, Alpha = 0.5, Spread = 30 }, Edge = false } })
-      local o = bag.sparkles.options
+      apply({ Sparkles = { Colors = { "White" }, Cloud = { Rate = 1, Max = 2, Life = { 1, 2 }, Size = { 3, 4 },
+        Speed = { 5, 6 }, Rise = { 0, 1 }, Wobble = 0, Spin = 0, Alpha = 0.5 }, Edge = false } })
+      local o = bag.cloudSparkles.options
       assert.are.same({ 1, 2, { 1, 2 }, { 3, 4 }, 0.5 }, { o.Rate, o.Max, o.Life, o.Size, o.Alpha })
-      assert.are.equal(30, bag.sparkSpread)
       bag:Show(ctx())
       assert.is_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"), "its edge sparkles are off")
-      assert.is_not_nil(bag.sparkles.frame:GetScript("OnUpdate"))
+      assert.is_not_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"))
       backToDefault()
       assert.is_not_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"), "back on while it shows")
     end)
@@ -3589,15 +3584,15 @@ describe("BetterBags Next's panels and themes", function()
     it("stops every sparkle on an open bag, and starts them again", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       local font = bag.title:GetFontObject()
-      assert.is_not_nil(bag.sparkles.frame:GetScript("OnUpdate"))
+      assert.is_not_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"))
       switch("sparkles", false)
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
+      for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
         assert.is_nil(bag[key].frame:GetScript("OnUpdate"), key)
         assert.are.equal(0, #bag[key].alive, key)
       end
       assert.are.equal(font, bag.title:GetFontObject(), "the same font objects")
       switch("sparkles", true)
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
+      for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
         assert.is_not_nil(bag[key].frame:GetScript("OnUpdate"), key .. " again")
       end
     end)
@@ -3606,44 +3601,8 @@ describe("BetterBags Next's panels and themes", function()
       switch("sparkles", false)
       apply({ Palette = { Gold = { 1, 0.5, 0, 1 } } })
       local bag = opened(function(c) return nextBag:Create(c) end)
-      assert.is_nil(bag.sparkles.frame:GetScript("OnUpdate"))
-    end)
-
-    it("stops the title's shimmer and brings it back", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      assert.is_true(bag.spark:IsShown())
-      switch("shimmer", false)
-      assert.is_false(bag.spark:IsShown())
-      assert.is_false(tween:IsPlaying(bag.spark))
-      switch("shimmer", true)
-      assert.is_true(bag.spark:IsShown())
-      assert.is_true(tween:IsPlaying(bag.spark), "gliding again")
-    end)
-
-    -- Reported: "turning off title shimmer causes the background behind the word Backpack to BLIND ME". Turned off,
-    -- the shimmer settled the cloud's swell before the cloud's new puffs were laid out: drawing them failed (each
-    -- widget restyles in a protected call, so silently), and the cloud's driver failed every frame after, leaving the
-    -- puffs at full strength, added as light. No shipped theme has a cloud without a spark.
-    it("leaves the title's cloud breathing at its own strength when the shimmer is turned off", function()
-      local errors = {}
-      override(_G, "geterrorhandler", function() return function(e) table.insert(errors, tostring(e)) end end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      switch("shimmer", false)
-      bag.cloud.driver:GetScript("OnUpdate")(bag.cloud.driver, 0.1)
-      assert.are.same({}, errors)
-      local C = style.Cloud
-      assert.is_true(#bag.cloud.puffs > 0)
-      for i, puff in ipairs(bag.cloud.puffs) do
-        assert.is_true(puff.texture:GetAlpha() <= C.Puffs[i].A * (1 + C.Depth) + 1e-6, "puff " .. i .. " as it breathes")
-      end
-    end)
-
-    it("settles a cloud the shimmer was swelling when the shimmer is turned off", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      bag:SetCloudSwell(1)
-      switch("shimmer", false)
-      assert.are.equal(0, bag.cloud.swell)
-      assert.are.equal(style.Cloud.Join.A, bag.cloud.join:GetAlpha(), "the join's puff at its own strength")
+      assert.is_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"))
+      assert.is_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"))
     end)
 
     -- Every combination of the switches on an open bag draws without an error, every frame: each switch takes a
@@ -3652,7 +3611,7 @@ describe("BetterBags Next's panels and themes", function()
       local errors = {}
       override(_G, "geterrorhandler", function() return function(e) table.insert(errors, tostring(e)) end end)
       local bag = opened(function(c) return nextBag:Create(c) end)
-      local names = { "sparkles", "shimmer", "titleCloud", "ornaments" }
+      local names = { "sparkles", "titleCloud", "ornaments" }
       for mask = 0, 2 ^ #names - 1 do
         for i, name in ipairs(names) do
           db.animation[name] = math.floor(mask / 2 ^ (i - 1)) % 2 == 0
@@ -3669,7 +3628,6 @@ describe("BetterBags Next's panels and themes", function()
       switch("titleCloud", false)
       assert.are.equal(0, #bag.cloud.puffs)
       for _, puff in ipairs(bag.cloud.pool) do assert.is_false(puff:IsShown()) end
-      assert.is_false(bag.cloud.join:IsShown())
       switch("titleCloud", true)
       assert.is_true(#bag.cloud.puffs > 0)
     end)
@@ -3921,11 +3879,11 @@ describe("BetterBags Next's panels and themes", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       bag.frame:GetScript("OnHide")(bag.frame)
       assert.is_false(bag.rain.running)
-      assert.is_nil(bag.sparkles.frame:GetScript("OnUpdate"))
+      assert.is_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"))
       timers = {}
       bag.frame:GetScript("OnShow")(bag.frame)
       assert.is_true(bag.rain.running, "raining")
-      assert.is_not_nil(bag.sparkles.frame:GetScript("OnUpdate"), "sparkling")
+      assert.is_not_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"), "sparkling")
       assert.is_not_nil(timers[#timers], "a burst scheduled")
     end)
 

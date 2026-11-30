@@ -265,7 +265,7 @@ describe("Constants Module Offsets", function()
     loadfile("core/constants.lua")("BetterBags")
     local const = addon:GetModule("Constants")
     local on = const.DATABASE_DEFAULTS.profile.nextAnimation
-    local names = { "sparkles", "shimmer", "titleCloud", "ornaments", "glitch", "rain", "shatter",
+    local names = { "sparkles", "titleCloud", "ornaments", "glitch", "rain", "shatter",
       "snow", "smoke", "bats", "beam", "paper", "stopMotion", "glassRain", "lightning", "sheen" }
     local count = 0
     for _ in pairs(on) do count = count + 1 end

@@ -124,7 +124,7 @@ const.DATABASE_DEFAULTS = {
     nextAnchorStates = {},
     nextSmallSizes = {},
     nextTheme = "Default",
-    nextAnimation = { sparkles = true, shimmer = true, titleCloud = true, ornaments = true,
+    nextAnimation = { sparkles = true, titleCloud = true, ornaments = true,
       glitch = true, rain = true, shatter = true, snow = true, smoke = true, bats = true, beam = true, glassRain = true,
       lightning = true, sheen = true },
     nextGlassTint = 60,
@@ -558,7 +558,7 @@ describe("Database", function()
     -- BetterBags Next's Animation switches (Appearance > Animation, next-themes.md §20): every effect on until the
     -- player turns it off, on any theme; nothing but an effect.
     it("GetNextAnimation / SetNextAnimation, every effect on until turned off, and nothing but an effect", function()
-      for _, name in ipairs({ "sparkles", "shimmer", "titleCloud", "ornaments", "glitch", "rain",
+      for _, name in ipairs({ "sparkles", "titleCloud", "ornaments", "glitch", "rain",
         "shatter", "snow", "smoke", "bats", "beam", "glassRain", "lightning", "sheen" }) do
         assert.is_true(DB:GetNextAnimation(name), name)
         DB:SetNextAnimation(name, false)
@@ -566,8 +566,8 @@ describe("Database", function()
         DB:SetNextAnimation(name, true)
         assert.is_true(DB:GetNextAnimation(name), name)
       end
-      -- The braid and the title ribbon are gone with chaining: no switch for either.
-      for _, name in ipairs({ "cascade", "braid", "ribbon" }) do
+      -- The braid, the title ribbon and the shimmer are gone: no switch for any.
+      for _, name in ipairs({ "cascade", "braid", "ribbon", "shimmer" }) do
         assert.has_error(function() DB:GetNextAnimation(name) end, nil, name)
         assert.has_error(function() DB:SetNextAnimation(name, false) end, nil, name)
       end

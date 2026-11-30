@@ -337,7 +337,6 @@ end
 -- theme without them". An ornament stilled keeps its art.
 local ANIMATION_OFF = {
   sparkles = function(theme) theme.Sparkles = nil end,
-  shimmer = function(theme) theme.Header.Spark = nil end,
   titleCloud = function(theme) theme.Header.Cloud = nil end,
   -- A thread of light's sway and glint (Panel.Threads, next-themes.md §22) are a theme's moving ornaments too: it stands
   -- still, its art and its draw-in as the panel opens kept.

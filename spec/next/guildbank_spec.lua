@@ -1555,8 +1555,8 @@ describe("NextGuildBank", function()
         render:Flush()
         motion:Step(10)
       end
-      local skip = { [g.spark] = true }
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
+      local skip = {}
+      for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
         if g[key] ~= nil then skip[g[key].frame] = true end
       end
       for _, puff in ipairs(g.cloud.puffs) do skip[puff.texture] = true end

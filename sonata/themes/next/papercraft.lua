@@ -379,7 +379,6 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Swash", Color = "Highlighter", Alpha = 0.7, X = 16, Y = 2, BlendMode = "BLEND" },
-    Spark = false,
     Cloud = false,
     Buttons = { Color = "Ink", HoverColor = "PencilRed", ArtColor = "White", ArtHoverColor = "White", DisabledAlpha = 0.3 },
   },
@@ -427,7 +426,6 @@ sonataNext:RegisterTheme({
     Colors = { "TapeTan", "TapeBlue", "TapePink", "PencilRed" },
     TwinkleDepth = 0,
     Cloud = false,
-    Ribbon = false,
     Edge = false,
   },
 

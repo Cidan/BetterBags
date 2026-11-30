@@ -242,7 +242,6 @@ sonataNext:RegisterTheme({
       { Font = "TitleMagenta", X = 2, Alpha = 0.45 },
     } },
     TitleGlow = { Texture = "Glow", Color = "Gold", Alpha = 0.18, X = 24, Y = 14, BlendMode = "ADD" },
-    Spark = false,
     Cloud = false,
   },
 
@@ -284,8 +283,6 @@ sonataNext:RegisterTheme({
     Shrink = 0,
     WobbleSpeed = 9,
     Cloud = false,
-    Ribbon = { Rate = 5, Max = 18, Life = { 0.8, 1.8 }, Size = { 2, 4 }, Speed = { 30, 80 }, Rise = { -2, 2 },
-      Wobble = 1, Spin = 0, Alpha = 0.9, Spread = 70 },
     Edge = { Rate = 2, Max = 10, Life = { 1.2, 2.6 }, Size = { 2, 3 }, Speed = { 10, 30 }, Rise = { -2, 2 },
       Wobble = 1, Spin = 0, Alpha = 0.6, Reach = 24 },
   },

@@ -393,43 +393,18 @@ describe("NextBank", function()
       assert.are.same({ "TOPRIGHT", bank.body, "TOPRIGHT", -(style.PAD + 4) + TEXT, -style.TITLE_TOP + TEXT }, { bank.title:GetPoint(1) })
     end)
 
-    -- The cloud mirrored (next.md §3): warm on its right, at the window's hard edge, where the shimmer
-    -- flares, and its sparkles are born near the join.
-    it("warms the right of the title's cloud, at the window's hard edge", function()
+    -- The cloud mirrored (next.md §3): from the window's hard edge on its right, its sparkles born near that edge.
+    it("spreads the title's cloud from the window's hard edge on its right", function()
       local C = style.Cloud
       local bank = nextBank:Create(ctx())
       local edge = style.PAD + 4
       local span = bank.title:GetStringWidth() + edge + C.Pad
       assert.is_nil(bank.cloud.tail)
-      local _, fontHeight = bank.title:GetFont()
-      local join = bank.cloud.join
-      local middle = style.TITLE_TOP + math.floor(fontHeight / 2)
-      assert.are.same({ "TOPLEFT", bank.body, "TOPRIGHT", -math.floor(join:GetWidth() / 2),
-        -(middle - math.floor(join:GetHeight() / 2)) }, { join:GetPoint(1) })
       for i, puff in ipairs(bank.cloud.puffs) do
         assert.are.equal(edge - C.Puffs[i].F * span, puff.base.x)
         local p, rel, relPoint, px = puff.texture:GetPoint(1)
         assert.are.same({ "CENTER", bank.title, "RIGHT", puff.base.x }, { p, rel, relPoint, px })
       end
-    end)
-
-    it("flares its shimmer at the window's hard edge, on its right", function()
-      local bank = opened()
-      tween:Stop(bank.spark)
-      bank:playShimmer()
-      local driver, lit = tween.driver, 0
-      -- At the title's middle (placeTitleRow).
-      local _, fontHeight = bank.title:GetFont()
-      local middle = style.TITLE_TOP + math.floor(fontHeight / 2)
-      for _ = 1, math.ceil((style.Time.ShimmerEvery - style.Time.Absorb) / 0.02) do
-        driver:GetScript("OnUpdate")(driver, 0.02)
-        local point, to, relative, x, y = bank.spark:GetPoint(1)
-        if bank.spark:GetAlpha() > 0 then
-          lit = lit + 1
-          assert.are.same({ "CENTER", bank.body, "TOPRIGHT", 0, -middle }, { point, to, relative, x, y })
-        end
-      end
-      assert.is_true(lit > 20)
     end)
 
     -- The fill mirrored (next.md §3): the bank bounces open from the left edge.
@@ -452,12 +427,9 @@ describe("NextBank", function()
       local bank = nextBank:Create(ctx())
       assert.are.equal("LEFT", bank.tabs.side)
       assert.are.same({ "TOPLEFT", bank.body, "TOPRIGHT", 0, -style.CONTENT_TOP }, { bank.tabs.frame:GetPoint(1) })
-      assert.are.equal(1, bank.sparkles.options.Direction)
       assert.are.equal(1, bank.edgeSparkles.options.Direction)
       local C = style.Cloud
       local join = style.BODY_WIDTH
-      local x = bank.sparkles.options.Spawn()
-      assert.is_true(x >= join, "born at the ribbon's start or past it")
       assert.are.equal(1, bank.cloudSparkles.options.Direction)
       local near = 0
       math.randomseed(7)

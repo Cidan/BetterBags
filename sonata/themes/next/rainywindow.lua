@@ -129,7 +129,6 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "Rain", Alpha = 0.12, X = 24, Y = 14, BlendMode = "ADD" },
-    Spark = false,
     Cloud = false,
     Buttons = { HoverColor = "Gold" },
   },

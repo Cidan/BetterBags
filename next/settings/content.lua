@@ -474,7 +474,7 @@ function content:Init()
         } } },
     } }, { id = "animation", title = L:G("Animation"), design = "next", sections = {
       -- Each effect on or off on any theme (next-themes.md §20); the classic bags have none of them.
-      { title = L:G("Effects"), rows = { { setting = 'nextSparkles' }, { setting = 'nextShimmer' },
+      { title = L:G("Effects"), rows = { { setting = 'nextSparkles' },
         { setting = 'nextTitleCloud' }, { setting = 'nextOrnamentMotion' }, { setting = 'nextGlitch' }, { setting = 'nextRain' },
         { setting = 'nextShatter' }, { setting = 'nextSnow' }, { setting = 'nextSmoke' }, { setting = 'nextBats' },
         { setting = 'nextBeam' }, { setting = 'nextPaper' }, { setting = 'nextStopMotion' },

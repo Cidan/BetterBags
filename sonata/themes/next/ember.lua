@@ -41,7 +41,6 @@ sonataNext:RegisterTheme({
   -- Embers drift slowly and rise as they go.
   Sparkles = {
     Colors = { "Gold", "Ember", "White" },
-    Ribbon = { Speed = { 12, 40 }, Rise = { 4, 18 } },
     Edge = { Rate = 3.5, Speed = { 8, 24 }, Rise = { 6, 16 } },
     Cloud = { Rise = { 2, 8 } },
   },

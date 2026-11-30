@@ -25,7 +25,7 @@ local sonataNext = addon:GetModule('SonataNext')
 --     its normal family, SystemFont_Shadow_Large in its header family), so the player's locale and GW2 font settings
 --     are followed; its colors (Core/color.lua): LightHeader titles, its wine accent, its skin colors.
 --   Item buttons: GW2_UI's skin (Inventory/inventory.lua, reskinItemButton).
--- No sparkles, shimmer or cloud: GW2_UI's look is painted, not starry. Painted rows and columns below were
+-- No sparkles or cloud: GW2_UI's look is painted, not starry. Painted rows and columns below were
 -- measured from the files.
 local GW = "Interface\\AddOns\\GW2_UI\\Textures\\"
 
@@ -237,7 +237,6 @@ sonataNext:RegisterTheme({
   Header = {
     Title = { Font = "Title" },
     TitleGlow = { Color = "LightHeader", Alpha = 0.15 },
-    Spark = false,
     Cloud = false,
     -- Down GW2_UI's side panel, standing outside the window along its inner side from the window's top line (its art's
     -- painted rows 0 to 481 of 512), below the emblem; the close and size buttons side by side at the top outer corner,

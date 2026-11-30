@@ -88,8 +88,8 @@ describe("SonataNext", function()
   describe("the player's Animation switches", function()
     local function full()
       local t = default()
-      t.Header = { Spark = { Size = 26 }, Cloud = { Join = 4 }, TitleGlow = { Alpha = 0.6 } }
-      t.Sparkles = { Ribbon = { Rate = 8 } }
+      t.Header = { Cloud = { Pad = 4 }, TitleGlow = { Alpha = 0.6 } }
+      t.Sparkles = { Edge = { Rate = 8 } }
       t.Motion = { StopMotion = { FPS = 12 } }
       t.Panel = { Ornaments = {
         { Texture = "Roots", Point = "INNER", Width = 20, Motion = { Sway = 4, Period = 6 } },
@@ -115,7 +115,6 @@ describe("SonataNext", function()
     -- What each switch takes out, read from a resolved theme.
     local PARTS = {
       sparkles = function(t) return t.Sparkles end,
-      shimmer = function(t) return t.Header.Spark end,
       titleCloud = function(t) return t.Header.Cloud end,
       ornaments = function(t) return t.Panel.Ornaments[1].Motion end,
       -- The Glitch theme's (next-themes.md §21): glitching in, out and now and then; the data rain.
@@ -215,10 +214,10 @@ describe("SonataNext", function()
 
     it("lays them over every theme applied, previews included, saving nothing more", function()
       sonataNext:RegisterTheme({ Name = "Ember", Palette = { Gold = { 1, 0.5, 0, 1 } } })
-      animation = { sparkles = false, shimmer = false }
+      animation = { sparkles = false, titleCloud = false }
       sonataNext:ApplyTheme(ctx(), "Ember", false)
       assert.is_nil(used[#used].Sparkles)
-      assert.is_nil(used[#used].Header.Spark)
+      assert.is_nil(used[#used].Header.Cloud)
       assert.are.equal("Default", saved, "a preview")
       sonataNext:ApplyTheme(ctx(), "Ember")
       assert.is_nil(used[#used].Sparkles)
@@ -226,7 +225,7 @@ describe("SonataNext", function()
     end)
 
     it("keeps a theme as it is written for its authors (Resolve, Check)", function()
-      animation = { sparkles = false, shimmer = false, titleCloud = false, ornaments = false,
+      animation = { sparkles = false, titleCloud = false, ornaments = false,
         glitch = false, rain = false }
       sonataNext:Init()
       local raw = sonataNext:Resolve("Default")
@@ -241,10 +240,10 @@ describe("SonataNext", function()
       local widget = { ApplyStyle = function() restyled = restyled + 1 end }
       sonataNext:RegisterWidget(widget)
       local before = #used
-      animation = { shimmer = false }
+      animation = { titleCloud = false }
       assert.is_true(sonataNext:ApplyAnimation(ctx()))
       assert.are.equal(before + 1, #used)
-      assert.is_nil(used[#used].Header.Spark)
+      assert.is_nil(used[#used].Header.Cloud)
       assert.is_not_nil(used[#used].Sparkles)
       assert.is_true(keeps[#used], "no new font objects: the switches touch no font, and font objects are never freed")
       assert.is_false(keeps[before], "a theme applied makes new ones")
@@ -264,7 +263,7 @@ describe("SonataNext", function()
       animation = { sparkles = false }
       local theme = sonataNext:GetCurrentTheme()
       assert.is_nil(theme.Sparkles)
-      assert.is_not_nil(theme.Header.Spark)
+      assert.is_not_nil(theme.Header.Cloud)
     end)
 
     -- Each switch sends next/AnimationChanged (the settings catalog); SonataNext follows it, registered once.

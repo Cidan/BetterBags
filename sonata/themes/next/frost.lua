@@ -111,7 +111,7 @@ sonataNext:RegisterTheme({
 
   Motion = {
     -- Sections settle into place like snow, a touch past and back.
-    Time = { Cascade = 0.4, Stagger = 0.05, Hover = 0.2, ShimmerEvery = 5 },
+    Time = { Cascade = 0.4, Stagger = 0.05, Hover = 0.2 },
     Ease = { Cascade = "outBackSoft" },
     Rise = 10,
   },
@@ -205,10 +205,8 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "Ice", Alpha = 0.25, X = 24, Y = 14, BlendMode = "ADD" },
-    -- A snowflake flaring at the window's edge in the frosty mist round the title.
-    Spark = { Texture = "Flake", Size = 24, Growth = 16, Color = "White", BlendMode = "ADD" },
+    -- A frosty mist round the title.
     Cloud = {
-      Join = { Size = 34, Color = "Gold", A = 0.3 },
       Puffs = {
         { F = 0.45, Y = 0, W = false, Wide = 1.15, H = 60, Color = "Ice", A = 0.08 },
         { F = 0.10, Y = 5, W = 54, H = 50, Color = "Frost", A = 0.16 },

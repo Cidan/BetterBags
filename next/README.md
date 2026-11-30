@@ -2,7 +2,7 @@
 
 BetterBags Next is an experimental bag design displaying full-height panels that slide in from the screen edges (the
 backpack from the right and the bank from the left), each with tabs along its inner side, categories in one column of
-large icons, and a title with sparkles drifting out of the window. It replaces only how the bags are drawn: the item data, the item buttons and the
+large icons, and sparkles drifting from the feathered edge, along with a title inside a soft glow. It replaces only how the bags are drawn: the item data, the item buttons and the
 settings that feed the data are the classic bags'. Off unless the player turns it on (**BetterBags
 Next (experimental)** in the settings, or `/bb next`), which applies after a reload.
 
