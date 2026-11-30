@@ -2,7 +2,7 @@
 -- the Friends list...) open beside BetterBags Next's panels docked at the left edge of the screen, never under them.
 -- Reported: the Character pane moved over by the width of Blizzard's merchant frame, not the vendor's (#1247); the
 -- Dressing Room opened behind the vendor (#1282). Run against each client's own panel manager, from Blizzard's UI
--- source (spec/helpers/uipanels.lua), with stand-in panels in the real chain (next/chain.lua).
+-- source (spec/helpers/uipanels.lua), with stand-in panels in the real NextPanels (next/panels.lua).
 local addon = LibStub("AceAddon-3.0"):GetAddon("BetterBags")
 local uiSource = dofile("spec/helpers/ui_source.lua")
 local blizzard = dofile("spec/helpers/uipanels.lua")
@@ -32,7 +32,7 @@ local function restore()
   replaced = {}
 end
 
-local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" }, { "NextChain", "next/chain.lua" },
+local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" }, { "NextPanels", "next/panels.lua" },
   { "NextUIPanels", "next/uipanels.lua" } }
 for _, m in ipairs(modules) do
   ResetModuleStub(m[1], m[2])
@@ -40,7 +40,7 @@ for _, m in ipairs(modules) do
 end
 
 local style = addon:GetModule("NextStyle")
-local chain = addon:GetModule("NextChain")
+local panels = addon:GetModule("NextPanels")
 local uiPanels = addon:GetModule("NextUIPanels")
 
 local SCREEN = 1920
@@ -72,17 +72,17 @@ local CHARACTER = {
 }
 
 describe("NextUIPanels", function()
-  local layout, tabWidth, backpack, vendor, bank, guild, putBack
+  local tabWidth, backpack, vendor, bank, guild, putBack
 
-  -- A panel as the chain sees it: its frame shown while open, its size, its tab rail's width, the edge it faces from,
+  -- A panel as NextPanels sees it: its frame shown while open, its size, its tab rail's width, the edge it faces from,
   -- and the frame of Blizzard's it stands in for.
   local function panel(role, side, standIn)
-    local p = { frame = CreateFrame("Frame"), size = "full", closing = false, waiting = false, side = side,
+    local p = { frame = CreateFrame("Frame"), size = "full", closing = false, side = side,
       standIn = standIn, tabs = { Width = function() return tabWidth end } }
     p.frame:Hide()
     function p:Outward() return self.side == "LEFT" and 1 or -1 end
     function p:IsSmall() return self.size == "small" end
-    chain:Register(p, role)
+    panels:Register(p, role)
     return p
   end
 
@@ -145,7 +145,7 @@ describe("NextUIPanels", function()
     for name in pairs(SIZES) do
       blizzardFrame(name)
     end
-    chain:Init()
+    panels:Init()
     uiPanels:Init()
     backpack = panel("backpack", "RIGHT")
     vendor = panel("companion", "LEFT", "MerchantFrame")
@@ -155,9 +155,8 @@ describe("NextUIPanels", function()
 
   before_each(function()
     -- Tabs that reach past the feather (96 in the Default theme, with a hover slide of 6).
-    layout, tabWidth = "apart", 120
+    tabWidth = 120
     override(stubs.L, "G", function(_, key) return key end)
-    override(stubs.database, "GetNextChain", function() return layout end)
     override(stubs.events, "RegisterEvent", function() end)
     override(stubs.events, "RegisterMessage", function() end)
   end)
@@ -335,52 +334,6 @@ describe("NextUIPanels", function()
       assert.are.equal(style.BODY_WIDTH + reach() + 16, blizzard.Left(CharacterFrame))
     end)
 
-    it("opens panels past the backpack chained beside the vendor, and its far feather", function()
-      layout = "left"
-      ShowUIPanel(MerchantFrame)
-      open(backpack)
-      open(vendor)
-      ShowUIPanel(CharacterFrame)
-      local room = 2 * style.BODY_WIDTH + chain:Gap(vendor, backpack) + style.Chain.OuterFeather
-      assert.are.equal(room + 16, blizzard.Left(CharacterFrame))
-    end)
-
-    it("leaves the left edge to Blizzard's panels when the vendor is chained beside the backpack on the right", function()
-      layout = "right"
-      ShowUIPanel(MerchantFrame)
-      open(backpack)
-      open(vendor)
-      ShowUIPanel(CharacterFrame)
-      assert.are.equal(16, blizzard.Left(CharacterFrame))
-      assert.are.equal(16, leftOffset())
-    end)
-
-    -- Found by the second bug review: with no room, nothing placed the panels again, so nothing took the merchant frame
-    -- again after another addon (TradeSkillMaster) gave it its width back, and the Character pane opened past it.
-    it("takes the merchant frame again after another addon's width while the vendor is chained on the right", function()
-      layout = "right"
-      ShowUIPanel(MerchantFrame)
-      open(backpack)
-      open(vendor)
-      SetUIPanelAttribute(MerchantFrame, "xoffset", 0)
-      SetUIPanelAttribute(MerchantFrame, "width", 336)
-      UpdateUIPanelPositions(MerchantFrame)
-      nextFrame()
-      ShowUIPanel(CharacterFrame)
-      assert.are.equal(16, blizzard.Left(CharacterFrame))
-      close(vendor)
-      assert.are.equal(336, MerchantFrame:GetAttribute("UIPanelLayout-width"))
-    end)
-
-    it("leaves the left edge to them while a vendor chained on the right waits for the backpack", function()
-      layout = "right"
-      ShowUIPanel(MerchantFrame)
-      vendor.waiting = true
-      open(vendor)
-      ShowUIPanel(CharacterFrame)
-      assert.are.equal(16, blizzard.Left(CharacterFrame))
-    end)
-
     it("lays them out as beside Blizzard's merchant frame while the vendor is small", function()
       vendor.size = "small"
       ShowUIPanel(MerchantFrame)
@@ -472,18 +425,6 @@ describe("NextUIPanels", function()
       UIParent:_SetRect(0, 0, WIDE, 768)
     end)
 
-    it("keeps the vendor chained left open as the Character pane opens, the pane as far right as the screen allows", function()
-      layout = "left"
-      ShowUIPanel(MerchantFrame)
-      open(backpack)
-      open(vendor)
-      ShowUIPanel(CharacterFrame)
-      nextFrame()
-      assert.is_true(MerchantFrame:IsShown(), "the visit goes on")
-      assert.are.equal(MerchantFrame, GetUIPanel("left"))
-      assert.are.equal(WIDE - 16 - 338, blizzard.Left(CharacterFrame))
-    end)
-
     it("keeps the vendor open as the landing page opens, past it as far as the screen allows", function()
       ShowUIPanel(MerchantFrame)
       open(vendor)
@@ -526,7 +467,7 @@ describe("NextUIPanels", function()
     end)
 
     -- Found by the second bug review: how far they move depends on the screen's width, and a screen that changed moved
-    -- nothing (the room, in UIParent's units, and the stand-in stay the same; NextChain:Update runs on UI_SCALE_CHANGED
+    -- nothing (the room, in UIParent's units, and the stand-in stay the same; NextPanels:Update runs on UI_SCALE_CHANGED
     -- and DISPLAY_SIZE_CHANGED).
     it("moves them again as the screen narrows, and back as it widens", function()
       UIParent:_SetRect(0, 0, 1920, 768)

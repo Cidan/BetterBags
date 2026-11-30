@@ -111,7 +111,6 @@ const.DATABASE_DEFAULTS = {
     nextVendorHideKnown = false,
     nextGuildBankEnabled = true,
     quickFindEnabled = true,
-    nextChain = "apart",
     nextTabOrder = {},
     nextSizeOptions = {
       [0] = { iconScale = 100, bagScale = 100, fitNamesWhileOpen = false, autosize = true },
@@ -124,9 +123,8 @@ const.DATABASE_DEFAULTS = {
     nextSmallCorners = {},
     nextAnchorStates = {},
     nextSmallSizes = {},
-    nextSmallChain = "apart",
     nextTheme = "Default",
-    nextAnimation = { sparkles = true, shimmer = true, titleCloud = true, ribbon = true, braid = true, ornaments = true,
+    nextAnimation = { sparkles = true, titleCloud = true, ornaments = true,
       glitch = true, rain = true, shatter = true, snow = true, smoke = true, bats = true, beam = true, glassRain = true,
       lightning = true, sheen = true },
     nextGlassTint = 60,
@@ -395,15 +393,11 @@ describe("Database", function()
       end)
     end)
 
-    -- How BetterBags Next's bags sit (next.md §12): apart on opposite edges, or chained on one.
-    it("GetNextChain / SetNextChain, apart until chained, and nothing but a layout", function()
-      assert.are.equal("apart", DB:GetNextChain())
-      for _, layout in ipairs({ "left", "right", "apart" }) do
-        DB:SetNextChain(layout)
-        assert.are.equal(layout, DB:GetNextChain())
+    -- BetterBags Next's bags never chain (asked: "remove the ability to chain windows entirely"): no layout is saved.
+    it("saves no chain layout for full size or small bags", function()
+      for _, name in ipairs({ "GetNextChain", "SetNextChain", "GetNextSmallChain", "SetNextSmallChain" }) do
+        assert.is_nil(DB[name], name)
       end
-      assert.has_error(function() DB:SetNextChain("middle") end)
-      assert.are.equal("apart", DB:GetNextChain())
     end)
 
     -- BetterBags Next's size (docs/next-small-mode.md): full-height panels until switched to small,
@@ -554,18 +548,6 @@ describe("Database", function()
       assert.are.same({ 380, 720 }, { DB:GetNextSmallSize(1) })
     end)
 
-    -- Which small bag is the anchor of a chained pair (docs/next-small-mode.md): the one the other
-    -- was dropped beside.
-    it("GetNextSmallChain / SetNextSmallChain, apart until chained, and nothing but a layout", function()
-      assert.are.equal("apart", DB:GetNextSmallChain())
-      for _, layout in ipairs({ "backpack", "companion", "apart" }) do
-        DB:SetNextSmallChain(layout)
-        assert.are.equal(layout, DB:GetNextSmallChain())
-      end
-      assert.has_error(function() DB:SetNextSmallChain("left") end)
-      assert.are.equal("apart", DB:GetNextSmallChain())
-    end)
-
     -- BetterBags Next's theme (next-themes.md): the Default theme until another is picked.
     it("GetNextTheme / SetNextTheme, Default until another is picked", function()
       assert.are.equal("Default", DB:GetNextTheme())
@@ -576,7 +558,7 @@ describe("Database", function()
     -- BetterBags Next's Animation switches (Appearance > Animation, next-themes.md §20): every effect on until the
     -- player turns it off, on any theme; nothing but an effect.
     it("GetNextAnimation / SetNextAnimation, every effect on until turned off, and nothing but an effect", function()
-      for _, name in ipairs({ "sparkles", "shimmer", "titleCloud", "ribbon", "braid", "ornaments", "glitch", "rain",
+      for _, name in ipairs({ "sparkles", "titleCloud", "ornaments", "glitch", "rain",
         "shatter", "snow", "smoke", "bats", "beam", "glassRain", "lightning", "sheen" }) do
         assert.is_true(DB:GetNextAnimation(name), name)
         DB:SetNextAnimation(name, false)
@@ -584,8 +566,11 @@ describe("Database", function()
         DB:SetNextAnimation(name, true)
         assert.is_true(DB:GetNextAnimation(name), name)
       end
-      assert.has_error(function() DB:GetNextAnimation("cascade") end)
-      assert.has_error(function() DB:SetNextAnimation("cascade", false) end)
+      -- The braid, the title ribbon and the shimmer are gone: no switch for any.
+      for _, name in ipairs({ "cascade", "braid", "ribbon", "shimmer" }) do
+        assert.has_error(function() DB:GetNextAnimation(name) end, nil, name)
+        assert.has_error(function() DB:SetNextAnimation(name, false) end, nil, name)
+      end
     end)
 
     -- A glass theme's tint (Appearance > Theme > Glass Tint, next-themes-glass.md §26), in percent: 60 until the player

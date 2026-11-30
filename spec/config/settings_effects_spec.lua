@@ -339,8 +339,16 @@ describe("What each setting asks the bags for", function()
 
   -- BetterBags Next's Animation tab (next-themes.md §20): each switch saves its effect on or off and tells BetterBags
   -- Next, which lays the switches over the theme in use again; the bags' items are neither read nor recalculated.
-  for _, case in ipairs({ { "Sparkles", "sparkles" }, { "Title Shimmer", "shimmer" }, { "Title Cloud", "titleCloud" },
-    { "Title Ribbon", "ribbon" }, { "Braid", "braid" }, { "Moving Ornaments", "ornaments" },
+  -- The braid and the title ribbon are gone with chaining (asked: "ditch the 'spike' that comes out from the side").
+  -- And the shimmer with the point glow it flared in (asked: "along with that point glow").
+  it("offers no Braid, Title Ribbon or Title Shimmer switch", function()
+    for _, id in ipairs(catalog:Ids()) do
+      assert.is_false(id == "nextBraid" or id == "nextTitleRibbon" or id == "nextShimmer", id)
+    end
+  end)
+
+  for _, case in ipairs({ { "Sparkles", "sparkles" }, { "Title Cloud", "titleCloud" },
+    { "Moving Ornaments", "ornaments" },
     { "Glitch Effects", "glitch" }, { "Data Rain", "rain" }, { "Ice Shatter", "shatter" }, { "Snow, Leaves and Stars", "snow" },
     { "Smoke Puff", "smoke" }, { "Bats", "bats" }, { "Transporter", "beam" }, { "Paper Folding", "paper" },
     { "Stop Motion", "stopMotion" }, { "Rain on Glass", "glassRain" }, { "Lightning", "lightning" },

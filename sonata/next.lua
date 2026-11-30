@@ -333,14 +333,11 @@ end
 
 -- The player's Animation switches (Appearance > Animation, next-themes.md §20): what each one turned off takes out of
 -- the theme in use once it is resolved, as a theme without it leaves it out (resolution removes a table a theme sets to
--- false; Chain.Braid is a boolean). Asked: "we need a way to disable sparkles etc on any theme, not just switching to a
+-- false). Asked: "we need a way to disable sparkles etc on any theme, not just switching to a
 -- theme without them". An ornament stilled keeps its art.
 local ANIMATION_OFF = {
   sparkles = function(theme) theme.Sparkles = nil end,
-  shimmer = function(theme) theme.Header.Spark = nil end,
   titleCloud = function(theme) theme.Header.Cloud = nil end,
-  ribbon = function(theme) theme.Header.Ribbon = nil end,
-  braid = function(theme) theme.Chain.Braid = false end,
   -- A thread of light's sway and glint (Panel.Threads, next-themes.md §22) are a theme's moving ornaments too: it stands
   -- still, its art and its draw-in as the panel opens kept.
   -- A piece that only flashes (the Make It So theme's glint on its comm badge, next-themes.md §24) is light, not art at
@@ -754,7 +751,7 @@ end
 -- Keys whose value names a palette color (or gives one as { r, g, b, a }, or is a texture spec).
 local COLOR_KEYS = {
   Color = true, Fill = true, SelectedFill = true, FocusFill = true, HoverColor = true, FocusColor = true,
-  BeadColor = true, KnotColor = true, Unusable = true, SoldOut = true, SoldOutUnusable = true,
+  Unusable = true, SoldOut = true, SoldOutUnusable = true,
   ArtColor = true, ArtHoverColor = true, IconColor = true, DestroyColor = true, BuyColor = true, MatchColor = true,
 }
 -- The controls' fills and edges are texture specs whose Color is checked as any Color is.

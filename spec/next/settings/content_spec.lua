@@ -635,8 +635,7 @@ describe("NextSettingsContent", function()
         resizableWindow = true, snapToContent = true, itemsPerRow = true, columns = true, opacity = true, scale = true }
       local nextOnly = { nextIconScale = true, nextBagScale = true, nextAutosize = true, nextFitNamesWhileOpen = true,
         nextSparkles = true,
-        nextShimmer = true,
-        nextTitleCloud = true, nextTitleRibbon = true, nextBraid = true, nextOrnamentMotion = true, nextGlitch = true,
+        nextTitleCloud = true, nextOrnamentMotion = true, nextGlitch = true,
         nextRain = true, nextShatter = true, nextSnow = true, nextSmoke = true, nextBats = true, nextBeam = true,
         nextPaper = true, nextStopMotion = true, nextGlassRain = true, nextLightning = true, nextSheen = true,
         nextGlassTint = true, nextVendor = true, nextGuildBank = true,
@@ -678,7 +677,8 @@ describe("NextSettingsContent", function()
           end
         end
       end
-      -- The general pages' 42 (Quest Items in Quest Section the latest, quest-items.md; the ten Interactions before it,
+      -- The general pages' 39 (the Animation tab's Title Shimmer gone with the point glow, Braid and Title Ribbon with chaining;
+      -- Quest Items in Quest Section the latest before, quest-items.md; the ten Interactions before it,
       -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
       -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 8 (Conjured Items First the latest,
@@ -688,7 +688,7 @@ describe("NextSettingsContent", function()
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 6 (its switch, Hide Known Items beside it, #1387, and its Size tab).
-      assert.are.equal(42 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
+      assert.are.equal(39 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -851,7 +851,7 @@ describe("NextSettingsContent", function()
     -- Asked: "we need a way to disable sparkles etc on any theme ... a new option under appearance with a new tab",
     -- then: "title it 'Animation'". A switch per effect, each on until turned off (next-themes.md §20).
     it("has an Animation tab with BetterBags Next, a switch per effect showing whether it is on", function()
-      local on = { sparkles = true, shimmer = false, titleCloud = true, ribbon = false, braid = true, ornaments = false,
+      local on = { sparkles = true, titleCloud = true, ornaments = false,
         glitch = true, rain = false, shatter = true, snow = false, smoke = true, bats = false, beam = true,
         paper = true, stopMotion = false, glassRain = true, lightning = false, sheen = true }
       override(db, "GetNextAnimation", function(_, name) return on[name] end)
@@ -860,7 +860,7 @@ describe("NextSettingsContent", function()
       assert.are.equal("Effects", settings.page.sections[1].title)
       local titles = {}
       for _, row in ipairs(rowsShown()) do table.insert(titles, row.label:GetText()) end
-      assert.are.same({ "Sparkles", "Title Shimmer", "Title Cloud", "Title Ribbon", "Braid", "Moving Ornaments",
+      assert.are.same({ "Sparkles", "Title Cloud", "Moving Ornaments",
         "Glitch Effects", "Data Rain", "Ice Shatter", "Snow, Leaves and Stars", "Smoke Puff", "Bats", "Transporter",
         "Paper Folding", "Stop Motion", "Rain on Glass", "Lightning", "Glass Sheen" },
         titles)
@@ -868,8 +868,6 @@ describe("NextSettingsContent", function()
       assert.is_false(rowTitled("Lightning").control:GetChecked())
       assert.is_true(rowTitled("Glass Sheen").control:GetChecked())
       assert.is_true(rowTitled("Sparkles").control:GetChecked())
-      assert.is_false(rowTitled("Title Shimmer").control:GetChecked())
-      assert.is_false(rowTitled("Title Ribbon").control:GetChecked())
       assert.is_false(rowTitled("Moving Ornaments").control:GetChecked())
       assert.is_true(rowTitled("Glitch Effects").control:GetChecked())
       assert.is_false(rowTitled("Data Rain").control:GetChecked())

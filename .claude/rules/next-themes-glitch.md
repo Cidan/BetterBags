@@ -6,6 +6,15 @@ paths:
   - "spec/next/rain_spec.lua"
   - "tools/textures/next_glitch.py"
 ---
+> **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
+> §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
+> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
+> records removed behavior; next-panels.md §12d lists what was removed.
+
 ## 21. The Glitch theme's engine (`next/glitch.lua`, `next/rain.lua`, and smaller pieces)
 
 Asked: "a 'glitch' theme, where the bag sort of 'glitches' into existance when opening, glitches out when closing. think

@@ -57,7 +57,7 @@ LoadBetterBagsModule("render/scrollbox.lua")
 local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "NextVendorButton", "next/vendorbutton.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "NextVendorButton", "next/vendorbutton.lua" },
   { "NextVendor", "next/vendor.lua" }, { "TradeSkillMaster", "integrations/tradeskillmaster.lua" } }
 for _, m in ipairs(modules) do
   ResetModuleStub(m[1], m[2])
@@ -75,7 +75,7 @@ local motion = addon:GetModule("Motion")
 local context = addon:GetModule("Context")
 local nextDock = addon:GetModule("NextDock")
 local nextContent = addon:GetModule("NextContent")
-local chain = addon:GetModule("NextChain")
+local panels = addon:GetModule("NextPanels")
 local uiPanels = addon:GetModule("NextUIPanels")
 
 describe("NextVendor", function()
@@ -181,7 +181,6 @@ describe("NextVendor", function()
     MerchantFrame:Hide()
     override(stubs.L, "G", function(_, key) return key end)
     override(stubs.items, "ExpireRecentItems", function() return false end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- The vendor's Size tab (its settings page), asked by its kind, UNDEFINED (no bag the data engine reads).
     iconScale = 100
@@ -196,7 +195,6 @@ describe("NextVendor", function()
       return false
     end)
     -- What a small panel reads, whichever test runs first (patterns-specs.md: shuffled, a test had found them missing).
-    override(stubs.database, "GetNextSmallChain", function() return "apart" end)
     override(stubs.database, "GetNextSmallPlace", function() return nil end)
     override(stubs.database, "GetNextSmallCorner", function() return nil end)
     override(stubs.database, "SetNextSmallCorner", function() end)
@@ -347,19 +345,10 @@ describe("NextVendor", function()
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
   end)
 
-  -- Vendors, banks and the backpack chain alike (next.md §12): the vendor is the backpack's
-  -- companion, like the bank, and its name chains it.
-  describe("chaining", function()
-    it("is the backpack's companion, and its name goes to the chain", function()
-      local v = nextVendor:Create(ctx())
-      assert.are.equal("companion", v.chainRole)
-      -- Whether the backpack opens with it is the vendor interaction's (interaction-bags.md).
-      assert.are.same({ "Merchant" }, v.interactions)
-      local clicked
-      override(chain, "Click", function(_, _, panel) clicked = panel return "alone" end)
-      v.titleButton:GetScript("OnClick")(v.titleButton, "LeftButton")
-      assert.are.equal(v, clicked)
-    end)
+  -- The vendor is the backpack's companion, like the bank (NextPanels).
+  it("is the backpack's companion", function()
+    local v = nextVendor:Create(ctx())
+    assert.are.equal("companion", v.role)
   end)
 
   it("lays out one column, whatever a bag's columns are", function()
@@ -800,7 +789,6 @@ describe("NextVendor", function()
         override(stubs.database, "GetNextSectionSpan", function() return false end)
         override(stubs.database, "GetNextSectionWideRows", function() return 2 end)
         override(stubs.database, "GetNextBagScale", function() return 100 end)
-        override(stubs.database, "GetNextSmallChain", function() return "apart" end)
         override(stubs.database, "GetNextSmallPlace", function() return nil end)
         override(stubs.database, "GetNextSmallSize", function() return nil end)
         override(stubs.database, "GetClampBagsToScreen", function() return true end)
@@ -820,13 +808,12 @@ describe("NextVendor", function()
           v.cloud.driver:GetScript("OnUpdate")(v.cloud.driver, 0.1)
           for _ = 1, 5 do
             v.cloudSparkles.options.Spawn()
-            v.sparkles.options.Spawn()
           end
         end
         UseNextTheme(nil)
         v:ApplyStyle(ctx())
-        -- The chain keeps the panels it is given; later tests chain their own vendor, at full size.
-        addon:GetModule("NextChain"):Init()
+        -- NextPanels keeps the panels it is given; later tests register their own vendor, at full size.
+        addon:GetModule("NextPanels"):Init()
       end)
     end
 
@@ -851,7 +838,6 @@ describe("NextVendor", function()
       override(stubs.database, "GetNextSectionSpan", function() return false end)
       override(stubs.database, "GetNextSectionWideRows", function() return 2 end)
       override(stubs.database, "GetNextBagScale", function() return 100 end)
-      override(stubs.database, "GetNextSmallChain", function() return "apart" end)
       override(stubs.database, "GetNextSmallPlace", function() return nil end)
       override(stubs.database, "GetNextSmallSize", function() return 1, 500 end)
       override(stubs.database, "GetClampBagsToScreen", function() return true end)
@@ -869,7 +855,7 @@ describe("NextVendor", function()
       v:SetTitle(long)
       assert.are.equal(#long * 6, v.titleWhole)
       assert.is_true(v:MinWidth() >= start + #long * 6)
-      addon:GetModule("NextChain"):Init()
+      addon:GetModule("NextPanels"):Init()
     end)
 
     -- Autosize Bags (next-small-autosize.md). Asked: "yes vendor bag too".
@@ -905,7 +891,7 @@ describe("NextVendor", function()
       settle()
       assert.is_true(v.frame:GetHeight() < tall)
       assert.are.equal(fitted(v), v.frame:GetHeight())
-      addon:GetModule("NextChain"):Init()
+      addon:GetModule("NextPanels"):Init()
     end)
 
     it("calls itself Vendor in its title's tooltip, never by the secret name", function()
@@ -2469,7 +2455,7 @@ describe("NextVendor", function()
     before_each(function()
       putBack = blizzard.Load("Retail")
       -- A manager of its own for each test: the vendors earlier tests left open, and what they told the last one, go.
-      chain:Init()
+      panels:Init()
       uiPanels:Init()
       UIParent:_SetRect(0, 0, 1920, 1200)
       -- The sizes their XML gives them: MerchantFrame.xml; ButtonFrameTemplate at PANEL_DEFAULT_WIDTH (Constants.lua);
@@ -2900,8 +2886,8 @@ describe("NextVendor", function()
         render:Flush()
         motion:Step(10)
       end
-      local skip = { [v.spark] = true, [v.braid.layer] = true }
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles", "knotSparkles" }) do
+      local skip = {}
+      for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
         if v[key] ~= nil then skip[v[key].frame] = true end
       end
       for _, puff in ipairs(v.cloud.puffs) do skip[puff.texture] = true end
@@ -2919,7 +2905,6 @@ describe("NextVendor", function()
             override(stubs.database, "GetNextSectionSpan", function() return false end)
             override(stubs.database, "GetNextSectionWideRows", function() return 2 end)
             override(stubs.database, "GetNextBagScale", function() return 100 end)
-            override(stubs.database, "GetNextSmallChain", function() return "apart" end)
             override(stubs.database, "GetNextSmallPlace", function() return nil end)
             override(stubs.database, "GetNextSmallSize", function() return nil end)
             override(stubs.database, "GetClampBagsToScreen", function() return true end)
@@ -2939,9 +2924,8 @@ describe("NextVendor", function()
           override(stubs.database, "GetNextSectionFill", function() return "across" end)
           override(stubs.database, "GetNextSectionSpan", function() return false end)
           override(stubs.database, "GetNextSectionWideRows", function() return 2 end)
-          -- A small vendor's place, size and chain (docs/next-small-mode.md): the defaults.
+          -- A small vendor's place and size (docs/next-small-mode.md): the defaults.
           override(stubs.database, "GetNextBagScale", function() return 100 end)
-          override(stubs.database, "GetNextSmallChain", function() return "apart" end)
           override(stubs.database, "GetNextSmallPlace", function() return nil end)
           override(stubs.database, "GetNextSmallSize", function() return nil end)
           override(stubs.database, "GetClampBagsToScreen", function() return true end)

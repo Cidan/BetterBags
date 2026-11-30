@@ -789,10 +789,6 @@ const.DATABASE_DEFAULTS = {
     -- Whether BetterBags Next's vendor leaves items already known out of its Buy tab (Hide Known Items, next-vendor.md
     -- §10b).
     nextVendorHideKnown = false,
-    -- How BetterBags Next's backpack and its companion (the bank or a vendor) sit: "apart" on
-    -- opposite edges, chained "left" (the companion at the left edge, the backpack beside it) or
-    -- "right" (the backpack at the right edge, the companion beside it). next.md §12.
-    nextChain = "apart",
     -- The order the player moved each BetterBags Next tab rail's tabs to, by rail ("backpack", "bank",
     -- "bankTabs", "guild", "vendor"): tab ids, those not in it after them (docs/next-batch-2.md §5).
     nextTabOrder = {},
@@ -818,14 +814,11 @@ const.DATABASE_DEFAULTS = {
     nextSmallCorners = {},
     nextAnchorStates = {},
     nextSmallSizes = {},
-    -- Which small panel anchors a chained pair: "apart", "backpack" or "companion" (the one the
-    -- other was dropped beside).
-    nextSmallChain = "apart",
     -- BetterBags Next's theme (SonataNext, .claude/rules/next-themes.md).
     nextTheme = "Default",
     -- BetterBags Next's Animation switches (Appearance > Animation, next-themes.md §20): each effect on until the player
     -- turns it off, on any theme. These are the only names there are.
-    nextAnimation = { sparkles = true, shimmer = true, titleCloud = true, ribbon = true, braid = true, ornaments = true,
+    nextAnimation = { sparkles = true, titleCloud = true, ornaments = true,
       glitch = true, rain = true, shatter = true, snow = true, smoke = true, bats = true, beam = true, paper = true,
       stopMotion = true, glassRain = true, lightning = true, sheen = true },
     -- How dark a glass theme's bags are (Appearance > Theme > Glass Tint, next-themes-glass.md §26), in percent of the way

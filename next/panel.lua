@@ -126,8 +126,8 @@ local nextDrag = addon:GetModule('NextDrag')
 ---@class NextDock: AceModule
 local nextDock = addon:GetModule('NextDock')
 
----@class NextChain: AceModule
-local chain = addon:GetModule('NextChain')
+---@class NextPanels: AceModule
+local panels = addon:GetModule('NextPanels')
 
 ---@class NextUIPanels: AceModule
 local uiPanels = addon:GetModule('NextUIPanels')
@@ -148,18 +148,17 @@ local motion = addon:GetModule('Motion')
 -- side of the screen that slides in from that edge, its inner edge feathered out to nothing, with
 -- the title and its sparkles, a search box, the tabs down its inner side, the content in one
 -- column and a footer. Everything mirrors with the side: the backpack is on the right, the bank on
--- the left. Where a panel rests, at its edge or chained beside its partner, is NextChain's
--- (next/chain.lua). A kind (next/bag.lua, next/bank.lua) makes its prototype with Extend and supplies its
+-- the left. NextPanels (next/panels.lua) lists the panels and places them again as the screen
+-- changes. A kind (next/bag.lua, next/bank.lua) makes its prototype with Extend and supplies its
 -- header buttons, its tabs and what they do, what opening and closing do, sorting and refreshing.
 ---@class NextPanel: AceModule
 ---@field proto NextPanelFrame The panel's prototype every kind's chains to.
 local nextPanel = addon:NewModule('NextPanel')
 
--- The panel's frame level in the HIGH strata; a chained bag coming in from beneath its anchor is
--- lowered below it for the way, and put back here once in place.
+-- The panel's frame level in the HIGH strata, set again as it comes to rest and as it hides.
 local PANEL_LEVEL = 500
 -- The overlay's place over the panel's frame: above the content and its sections and item buttons (about 10 levels
--- deep), below the braid and the sparkles.
+-- deep), below the sparkles.
 local OVERLAY_LEVEL = 20
 -- How far the footer's line sits below the bottom of the scroll area (styleFooter).
 local FOOTER_LINE = 4
@@ -183,25 +182,15 @@ local function isSecret(value)
   return issecretvalue ~= nil and issecretvalue(value)
 end
 
--- sparkSize is the spark's size (the theme's Header.Spark), 0 with none.
----@return number
-local function sparkSize()
-  local spark = style.Theme.Header.Spark
-  return spark and spark.Size or 0
-end
-
 ---@alias NextSide "RIGHT"|"LEFT"
 
 -- Where a panel is, part way between its sizes: its body's top left (in UIParent's units) and height,
--- its beam's length, its feathers' alpha (full: the inner one; outer: the far one, away from its
--- screen edge) and its small border's.
+-- its feather's alpha (full) and its small border's.
 ---@class (exact) NextMorphPoint
 ---@field x number
 ---@field y number
 ---@field h number
----@field ribbon number
 ---@field full number
----@field outer number
 ---@field edge number
 
 -- A switch between sizes (panelProto:Morph): the tween's key, where the panel is now, and what puts
@@ -210,23 +199,8 @@ end
 ---@field at NextMorphPoint
 ---@field finish fun()
 
--- A bag's half of the braid two coupled bags' ribbons twist into (next.md §12): two strands of
--- lines from its body edge to the middle of the gap, lights running along them, and the knot in the
--- middle (shown by the chained bag).
----@class (exact) NextBraid
----@field layer Frame Above the panel, where the braid is drawn.
----@field strands Line[][]
----@field beads Texture[]
----@field knot Texture
----@field amount number 0 (straight ribbon) to 1 (braided).
----@field half number From the body edge to the middle of the gap.
----@field chained boolean It is the chained bag (it shows the knot).
----@field phase number
----@field time number
----@field swell number The knot's swell as the pair couples.
-
 -- A puff of the title's cloud and where it rests: x along and y above the title's middle, from the
--- title's point the ribbon joins (TitleJoin), its size and alpha before it breathes.
+-- window's hard edge in the title's row (TitleJoin), its size and alpha before it breathes.
 ---@class (exact) NextCloudPuff
 ---@field texture Texture
 ---@field base {x: number, y: number, w: number, h: number, a: number}
@@ -235,10 +209,8 @@ end
 
 ---@class (exact) NextCloud
 ---@field puffs NextCloudPuff[]
----@field join Texture The puff on the ribbon's end.
 ---@field driver Frame Runs the breathing while the panel shows.
 ---@field time number Seconds the cloud has breathed.
----@field swell number How brightly it swells with the shimmer, 0 to 1.
 
 ---@class (exact) NextPanelOptions
 ---@field kind BagKind
@@ -249,9 +221,8 @@ end
 ---@field openSound number
 ---@field closeSound number
 ---@field noDrag? boolean Its sections are not dragged, and nothing is dropped on it (the vendor).
----@field chainRole "backpack"|"companion" What it is in the chain (next.md §12).
+---@field role "backpack"|"companion" The backpack, or one of its companions (NextPanels).
 ---@field standIn? string The global name of the frame of Blizzard's it stands in for, shown and never seen (next-uipanels.md).
----@field interactions? string[] A companion's: the interactions it opens at, by their names in Enum.PlayerInteractionType (interaction-bags.md).
 
 ---@class (exact) NextHeaderButton
 ---@field key string The field the button is kept in on the panel, and its icon's key in the theme (Header.Buttons.Icons).
@@ -268,39 +239,27 @@ end
 ---@field kind BagKind
 ---@field side NextSide
 ---@field standIn? string The global name of the frame of Blizzard's it stands in for (NextPanelOptions).
----@field interactions? string[] A companion's: the interactions it opens at (NextPanelOptions).
 ---@field openSound number
 ---@field closeSound number
 ---@field frame Frame The panel.
 ---@field body Frame The opaque part, inside the feathered edge.
 ---@field fill Texture The body's color, reaching OVERREACH past the screen edge while docked.
----@field outerFeather Texture The body's far edge feathered out, while it is not at its screen edge.
----@field docked boolean It is at its screen edge (not beside its anchor, nor flying).
----@field waiting boolean Out of sight beyond its anchor's edge, waiting for the anchor to open.
----@field chainRole "backpack"|"companion"
+---@field docked boolean A full panel at its screen edge, its fill and wash reaching past it (SetDocked); false while it switches size.
+---@field role "backpack"|"companion"
 ---@field target? number The offset it is headed to (or rests at).
----@field ribbonLines Texture[] The ribbon and its glow lines.
----@field ribbonLength number How far the ribbon reaches from the body: full length, or the middle of
---- the gap while coupled.
----@field titleButton Button Over the title: a click chains (next.md §12); an item dropped on it opens the category picker, where the theme takes it there (Header.ItemDrop).
+---@field titleButton Button Over the title: a right click runs OnTitleRightClick, a drag moves a small panel, and an item dropped on it opens the category picker, where the theme takes it there (Header.ItemDrop).
 ---@field titleGlow Texture Behind the title, lit while the pointer is over it.
 ---@field itemDropGlow Texture Behind the title, lit while an item it would take is held over it (Header.ItemDrop.Highlight).
----@field braid NextBraid This bag's half of the braid while coupled.
----@field knotSparkles NextSparkleEmitter Bursts from the knot as the pair couples.
----@field sparkSpread number How far out from the body the ribbon's sparkles are born.
 ---@field feather Texture
 ---@field wash Texture The faint color at the top of the body.
 ---@field dropGlow Texture Lit while a section from the other bag would drop here (next.md §7).
 ---@field washColor number[] The wash's color now.
 ---@field washKey string What the wash is the color of (the theme's Panel.Washes: Default, Warbank, Guild).
----@field ribbonPool Texture[] Every ribbon line made; ribbonLines are the ones the theme draws.
 ---@field footerLine Texture The line above the footer.
 ---@field title FontString
 ---@field label string What the bag is called ("Backpack", "Bank", "Vendor"): never secret, unlike a
 --- vendor's title in an instance, so tooltips name the bag by it.
----@field ribbon Texture The ribbon's brightest line.
----@field spark Texture What glides in along the ribbon and settles into the cloud.
----@field cloud NextCloud Round the title, the ribbon flowing into it.
+---@field cloud NextCloud Round the title.
 ---@field headerButtons Button[] In order from the screen edge.
 ---@field searchBox SearchFrame
 ---@field scroll ScrollboxDrawable
@@ -310,7 +269,7 @@ end
 ---@field moneyFrame? Money
 ---@field freeText FontString
 ---@field emptyText FontString Shown while the tab holds nothing.
----@field sparkles NextSparkleEmitter Around the title's ribbon.
+---@field cloudSparkles NextSparkleEmitter In the title's cloud, above and below the title.
 ---@field edgeSparkles NextSparkleEmitter Along the feathered edge.
 ---@field offset number How far the panel is from its place, outward being off the screen.
 ---@field closing boolean It is sliding out.
@@ -356,11 +315,7 @@ end
 ---@field dockTop number How far it stands in from the screen's top docked, before whole pixels (styleBody, DockInsets).
 ---@field dockBottom number How far it stands in from the screen's bottom docked (styleBody, DockInsets).
 ---@field tabsKey table The tween key that places it for its tabs a frame after they changed, and each frame it waits (tabsLater).
----@field released? boolean Its close (Hide) has saved the place of the backpack beside it (chain:Released): its slide's end does not again. Cleared as it hides and as it opens.
 ---@field contentHeight? number How tall what it shows was laid out last, in its own units: its scroll box's FitHeight (Autosize Bags, FittedHeight).
----@field glideCut? boolean Its size glide is being ended early (endSizeGlide): its end settles no chain.
----@field spotGlide? fun() While it glides into its spot (GlideTo): puts it where that glide has it now, toward the spot as it is now.
----@field spotMoved? boolean Its anchor's size glide moved its spot while it was busy, and left it there (snapTo): its own snap settles the chain as it ends; settling it (chain:Settle) clears it, and so does anything else that puts it on its spot (FitSmall, the anchor's glide placing it, the anchor dragged and dropped).
 ---@field titleWhole? number How wide its title's whole text is, in its own units; nil while it shows a secret (measureTitle).
 ---@field fitsTitle? boolean Its title is cut short to the room its header buttons leave at full size too (the vendor's).
 local panelProto = {}
@@ -433,7 +388,6 @@ function nextPanel:Create(proto, opts)
   p.label = opts.title
   p.side = opts.side
   p.standIn = opts.standIn
-  p.interactions = opts.interactions
   p.openSound = opts.openSound
   p.closeSound = opts.closeSound
   p.offset = 0
@@ -448,7 +402,6 @@ function nextPanel:Create(proto, opts)
   p.namesKey = {}
   p.heightKey = {}
   p.tabsKey = {}
-  p.reachKey = {}
   p.size = database:GetNextSize()
   p:BuildPanel(opts.name)
   p:BuildMover()
@@ -469,7 +422,7 @@ function nextPanel:Create(proto, opts)
     p.content:SetColumnSource(function() return p:SectionColumns() end)
     nextDrag:Register(p)
   end
-  chain:Register(p, opts.chainRole)
+  panels:Register(p, opts.role)
   p:ApplyGeometry()
   pixelAudit:Register(p.frame, {
     title = opts.title, owners = { panel = p },
@@ -481,14 +434,14 @@ function nextPanel:Create(proto, opts)
 end
 
 -- MovingParts are the parts of a panel that move by nature, on the screen's pixels only by chance (next-pixel-
--- perfect.md): its sparkles and the spark fly, the cloud's puffs breathe every frame, the braid's lights run
--- along it, its ornaments that sway, spin, pulse or bob (NextOrnaments), its data rain's glyphs (NextRain), its snow, its
+-- perfect.md): its sparkles fly, the cloud's puffs breathe every frame, its ornaments that sway,
+-- spin, pulse or bob (NextOrnaments), its data rain's glyphs (NextRain), its snow, its
 -- threads, its fluttering bats and its raindrops (NextSnow, NextThreads, NextBats, NextGlass). The pixel checks
 -- leave them out (PixelAudit, the specs).
 ---@return table<table, boolean>
 function panelProto:MovingParts()
   local skip = {}
-  for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles", "knotSparkles" }) do
+  for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
     if self[key] ~= nil then
       skip[self[key].frame] = true
     end
@@ -496,8 +449,6 @@ function panelProto:MovingParts()
   for _, puff in ipairs(self.cloud.puffs) do
     skip[puff.texture] = true
   end
-  skip[self.spark] = true
-  skip[self.braid.layer] = true
   self.ornaments:MovingParts(skip)
   self.rain:MovingParts(skip)
   self.snow:MovingParts(skip)
@@ -564,10 +515,9 @@ function panelProto:PixelLayout()
   return lines
 end
 
--- SetSize switches every BetterBags Next panel to a size (docs/next-small-mode.md), saved: a chained
--- pair lets go of its braid at once, a panel not shown takes the size at once, and a shown one
--- morphs to it once every panel has it (where a full panel rests depends on its partner's size). It
--- returns what it did, for profiler traces: "switched", or "same" when it is the size already.
+-- SetSize switches every BetterBags Next panel to a size (docs/next-small-mode.md), saved: a panel not
+-- shown takes the size at once, and a shown one morphs to it once every panel has it. It returns what
+-- it did, for profiler traces: "switched", or "same" when it is the size already.
 ---@param ctx Context
 ---@param size NextSize
 ---@return string
@@ -577,16 +527,14 @@ function nextPanel:SetSize(ctx, size)
     return "same"
   end
   database:SetNextSize(size)
-  chain:LetGo()
   local morphing = {}
-  for _, panel in ipairs(chain:Panels()) do
+  for _, panel in ipairs(panels:Panels()) do
     if panel:PrepareResize(size) then
       table.insert(morphing, panel)
     end
   end
   -- Every panel switching to small whose bag is autosized (next-small-autosize.md) takes the height of what it shows there
-  -- before any works out where it glides to: a bag chained beside another is placed from that one's top, centered for its
-  -- height where it was never moved.
+  -- before it works out where it glides to: centered for its height where it was never moved.
   if size == "small" then
     for _, panel in ipairs(morphing) do
       if database:GetNextAutosize(panel.kind) then
@@ -597,7 +545,7 @@ function nextPanel:SetSize(ctx, size)
   for _, panel in ipairs(morphing) do
     panel:Morph()
   end
-  for _, panel in ipairs(chain:Panels()) do
+  for _, panel in ipairs(panels:Panels()) do
     panel:UpdateSizeButton()
   end
   -- A full companion moves Blizzard's panels past it, a small one does not (next-uipanels.md): at once, as it switches.
@@ -664,12 +612,6 @@ function panelProto:setOffset(x)
   end
 end
 
--- RestOffset is where the panel rests: at its edge, or beside its anchor (next.md §12).
----@return number
-function panelProto:RestOffset()
-  return chain:RestOffset(self)
-end
-
 -- FillInsets returns how far into the body its fill is on each side (Panel.Fill.Inset: Left, Right, Top, Bottom,
 -- drawn for the backpack, whose inner side is on the left, mirrored on a panel whose inner side is on the right), on
 -- whole pixels of the frame's grid: Blizzard insets a window's fill into its frame (PortraitFrameFlatBaseTemplate),
@@ -688,8 +630,7 @@ function panelProto:FillInsets()
 end
 
 -- SetDocked shapes the body's far edge: at its screen edge the fill and the wash reach OVERREACH past
--- it, so the opening bounce never shows what is behind; away from it (beside its anchor, or flying)
--- they stop at the frame and the far edge feathers out toward the middle of the screen.
+-- it, so the opening bounce never shows what is behind; switching size (Morph), they stop at the frame.
 ---@param docked boolean
 function panelProto:SetDocked(docked)
   if self:IsSmall() then
@@ -709,7 +650,6 @@ function panelProto:SetDocked(docked)
     self.fill:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", docked and reach or -right, bottom)
     self.wash:SetPoint("TOPRIGHT", frame, "TOPRIGHT", reach, 0)
   end
-  self.outerFeather:SetShown(not docked)
 end
 
 -- finishShowing calls what waited for the panel to finish showing (Show's onShown), once, and says it
@@ -726,68 +666,19 @@ function panelProto:finishShowing()
   events:SendMessage(context:New('NextPanel_Shown'), 'next/PanelShown', self)
 end
 
--- FlyTo flies the panel to an offset (chaining, next.md §12): detached from its edge as it leaves,
--- docked again if it comes to rest there. A flight that took over an opening slide still says when
--- the panel has finished showing.
----@param to number
-function panelProto:FlyTo(to)
-  local from = self.offset
-  if self:BeyondFarEdge() then
-    -- Out of sight beyond its anchor's edge (waiting, or before its entrance): it comes from its
-    -- own edge instead of crossing the screen.
-    from = self:HiddenOffset()
-  end
-  self.waiting = false
-  self.target = to
-  if to ~= 0 then
-    self:SetDocked(false)
-  end
-  tween:Play(self, {
-    duration = style.Time.Fly,
-    from = from,
-    to = to,
-    ease = style:Ease("Fly"),
-    onUpdate = function(x)
-      self:setOffset(x)
-    end,
-    onDone = function()
-      self.frame:SetFrameLevel(PANEL_LEVEL)
-      if to == 0 then
-        self:SetDocked(true)
-      end
-      self:finishShowing()
-      chain:Arrived(self)
-    end,
-  })
-end
-
--- Hold stops the panel where it is (chain:Holds: its anchor is sliding out).
-function panelProto:Hold()
-  tween:Stop(self)
-  self.target = self.offset
-end
-
--- PlaceAt puts the panel at an offset at once (the screen changed).
----@param to number
-function panelProto:PlaceAt(to)
+-- PlaceAtEdge puts a full panel at its screen edge at once (the screen changed), a slide in cut short there: it says it has
+-- finished showing.
+function panelProto:PlaceAtEdge()
   tween:Stop(self)
   self.frame:SetFrameLevel(PANEL_LEVEL)
-  self.target = to
-  self:setOffset(to)
-  self:SetDocked(to == 0)
+  self.target = 0
+  self:setOffset(0)
+  self:SetDocked(true)
   self:finishShowing()
 end
 
--- BeyondFarEdge says the panel is out of sight beyond the far edge of the screen (its near side
--- past it): where a chained bag waits for its anchor and comes in from (next.md §12).
----@return boolean
-function panelProto:BeyondFarEdge()
-  return self.offset * self:Outward() >= UIParent:GetWidth()
-end
-
 -- moveIn brings the panel in from an offset to one, after delay seconds, its sections cascading
--- in as it comes; once in place it is at its own level again, says it has finished showing, and
--- the chain couples it.
+-- in as it comes; once in place it is at its own level again, and says it has finished showing.
 ---@private
 ---@param from number
 ---@param to number
@@ -854,7 +745,6 @@ function panelProto:moveIn(from, to, duration, ease, delay)
     onDone = function()
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
   self.content:Cascade(true, delay + style.Time.OpenCascadeDelay)
@@ -863,7 +753,7 @@ end
 -- glitchIn opens the panel where it rests by glitching into place (the theme's Panel.Glitch.Open, next-themes.md §21),
 -- after delay unseen: a CRT's beam across its body opening to its height (PowerOn), then the panel flickering into view
 -- while it tears, jumps and splits, weaker each moment (Time, a moment every Step). A tween of the panel's own, like the
--- slide it stands in for: whatever stops or replaces the panel's tween (a flight, a placement, Escape) ends the glitch
+-- slide it stands in for: whatever stops or replaces the panel's tween (a placement, Escape) ends the glitch
 -- (endGlitch). Once in place it says it has finished showing, as the slide does.
 ---@private
 ---@param to number
@@ -913,7 +803,6 @@ function panelProto:glitchIn(to, delay)
       self:endGlitch(to)
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
 end
@@ -968,7 +857,7 @@ function panelProto:glitchOut(from, to, done)
 end
 
 -- endGlitch puts the panel back as it is without a glitch (NextGlitch:Rest), at full strength, and where its glitch had
--- it (base, each glitch its own): unless another tween has taken the panel over (a glitch replacing this one, a flight),
+-- it (base, each glitch its own): unless another tween has taken the panel over (a glitch replacing this one),
 -- which places it.
 ---@private
 ---@param base number
@@ -1011,7 +900,7 @@ end
 -- next-themes.md §22), after delay unseen: the shards form out of a frost storm growing across its body (Open.Storm), or
 -- fly in from around it, then the seams flash and the panel shows under them as they thaw away (NextShatter's
 -- Assemble). A tween of the panel's own, like the
--- slide it stands in for: whatever stops or replaces it (a flight, a placement, Escape) ends the shatter at rest
+-- slide it stands in for: whatever stops or replaces it (a placement, Escape) ends the shatter at rest
 -- (endShatter). Once in place it says it has finished showing, as the slide does.
 ---@private
 ---@param to number
@@ -1041,7 +930,7 @@ function panelProto:shatterIn(to, delay)
         self.frame:SetAlpha(1)
         return
       end
-      -- Its shards are cut where its body is once its delay is up (a chained bag waiting unseen is in place by then).
+      -- Its shards are cut where its body is once its delay is up.
       run = run or shatter:Begin(self)
       self.frame:SetAlpha(run:Assemble(p * total))
     end,
@@ -1054,7 +943,6 @@ function panelProto:shatterIn(to, delay)
       self:endShatter(to)
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
 end
@@ -1109,7 +997,7 @@ end
 
 -- smokeIn opens the panel where it rests out of smoke (the theme's Panel.Smoke.Open, next-themes.md §23), after delay
 -- unseen: the smoke rises up its body from the bottom and the panel shows under it (NextSmoke's Open). A tween of the
--- panel's own, like the slide it stands in for: whatever stops or replaces it (a flight, a placement, Escape) ends the
+-- panel's own, like the slide it stands in for: whatever stops or replaces it (a placement, Escape) ends the
 -- smoke at rest (endShatter). Once the panel has fully appeared it says it has finished showing, as the slide does, and
 -- its smoke lingers on its own layer until it has cleared (Linger).
 ---@private
@@ -1140,7 +1028,7 @@ function panelProto:smokeIn(to, delay)
         self.frame:SetAlpha(1)
         return
       end
-      -- Its smoke is laid over where its body is once its delay is up (a chained bag waiting unseen is in place by then).
+      -- Its smoke is laid over where its body is once its delay is up.
       run = run or nextSmoke:Begin(self)
       self.frame:SetAlpha(run:Open(p * total))
     end,
@@ -1156,7 +1044,6 @@ function panelProto:smokeIn(to, delay)
       self:endShatter(to)
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
 end
@@ -1214,7 +1101,7 @@ end
 -- beamIn opens the panel where it rests by beaming it down (the theme's Panel.Beam.Open, next-themes.md §24), after
 -- delay unseen: the transporter's shimmer, its column of light and a glow over its body, and the panel materializing
 -- under them (NextBeam's Draw). A tween of the panel's own, like the slide it stands in for: whatever stops or replaces
--- it (a flight, a placement, Escape) ends the beam at rest (endShatter). Once the panel has materialized it says it has
+-- it (a placement, Escape) ends the beam at rest (endShatter). Once the panel has materialized it says it has
 -- finished showing, as the slide does, and its beam lingers on its own layer until it has gone out (Linger).
 ---@private
 ---@param to number
@@ -1244,7 +1131,7 @@ function panelProto:beamIn(to, delay)
         self.frame:SetAlpha(1)
         return
       end
-      -- Its beam is laid over where its body is once its delay is up (a chained bag waiting unseen is in place by then).
+      -- Its beam is laid over where its body is once its delay is up.
       run = run or nextBeam:Begin(self, "Open")
       self.frame:SetAlpha(run:Draw(p * total))
     end,
@@ -1260,7 +1147,6 @@ function panelProto:beamIn(to, delay)
       self:endShatter(to)
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
 end
@@ -1316,7 +1202,7 @@ end
 -- sheenIn opens the panel where it rests catching the light (the theme's Panel.Sheen.Open, next-themes-glass.md §26),
 -- after delay unseen: a band of light sweeps across its body from its inner side out as the panel and its glass fade in
 -- under it (NextSheen's Draw; NextGlass:SetPresence). A tween of the panel's own, like the slide it stands in for:
--- whatever stops or replaces it (a flight, a placement, Escape) ends it at rest (endShatter). Opened again as it closed,
+-- whatever stops or replaces it (a placement, Escape) ends it at rest (endShatter). Opened again as it closed,
 -- it goes on from as far in as its sheen had faded it (sheenShown; NextSheen:OpenAt), not from nothing; any other open
 -- starts from nothing, whatever the frame's alpha (a companion held for its anchor is at full, out of sight; a small panel
 -- is given its slide's alpha as it is fitted; found in review: both came in at full). Once revealed it says it has
@@ -1374,7 +1260,6 @@ function panelProto:sheenIn(to, delay)
       self:endShatter(to)
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
 end
@@ -1383,8 +1268,7 @@ end
 -- across its body as the panel and its glass fade out under it; then it is gone (done, Hide's end) and its band crosses on
 -- by itself on the sheen layer. Closed as it opened, it goes on from as far in as its sheen had shown it (sheenShown;
 -- NextSheen:CloseAt), its band as strong as the bag then was (found in the third review: a close two frames into its open
--- played its band at full over a bag about to vanish). Closed before any of it showed (the moment it opened, a chained bag
--- in its stagger), it goes at once with no band: the band's second half over nothing (found in review).
+-- played its band at full over a bag about to vanish). Closed before any of it showed (the moment it opened), it goes at once with no band: the band's second half over nothing (found in review).
 ---@private
 ---@param from number
 ---@param to number
@@ -1445,8 +1329,8 @@ end
 
 -- paperIn opens the panel where it rests by unfolding it (the theme's Panel.Paper.Open, next-themes.md §25), after delay
 -- unseen: a sheet folded in four unfolds over it, a fold at a time (NextPaper's Unfold), and once it lies flat the panel
--- shows. A tween of the panel's own, like the slide it stands in for: whatever stops or replaces it (a flight, a placement,
--- Escape) ends the fold at rest (endShatter). Once flat it says it has finished showing, as the slide does, and the
+-- shows. A tween of the panel's own, like the slide it stands in for: whatever stops or replaces it (a placement, Escape)
+-- ends the fold at rest (endShatter). Once flat it says it has finished showing, as the slide does, and the
 -- sheet goes by itself over it on its own layer (Linger). It steps itself as stop motion: its tween is smooth.
 ---@private
 ---@param to number
@@ -1477,7 +1361,7 @@ function panelProto:paperIn(to, delay)
         self.frame:SetAlpha(1)
         return
       end
-      -- Its sheet is laid over where its body is once its delay is up (a chained bag waiting unseen is in place by then).
+      -- Its sheet is laid over where its body is once its delay is up.
       run = run or nextPaper:Begin(self, "Open")
       self.frame:SetAlpha(run:Unfold(p * total))
     end,
@@ -1493,7 +1377,6 @@ function panelProto:paperIn(to, delay)
       self:endShatter(to)
       self.frame:SetFrameLevel(PANEL_LEVEL)
       self:finishShowing()
-      chain:Arrived(self)
     end,
   })
 end
@@ -1573,7 +1456,7 @@ function panelProto:PaperDecals()
 end
 
 -- endShatter puts the panel back as it is without a shatter (or its smoke, its bats, its sheen), at full strength, its
--- glass too, and where it had it (base): unless another tween has taken the panel over (a flight), which places it.
+-- glass too, and where it had it (base): unless another tween has taken the panel over, which places it.
 ---@private
 ---@param base number
 function panelProto:endShatter(base)
@@ -1613,7 +1496,7 @@ end
 
 -- burst glitches the panel for Bursts.Time, rising and falling: tears, static, its title's colours and letters, and,
 -- unless the pointer is over it, a jump and its sections shoved (nothing a click is aimed at moves). Not in combat, nor
--- while it moves (a slide, a flight, a glitch), is moved or sized, or a section is held: it waits for the next.
+-- while it moves (a slide, a glitch), is moved or sized, or a section is held: it waits for the next.
 ---@private
 function panelProto:burst()
   local G = glitch:Spec()
@@ -1626,7 +1509,7 @@ function panelProto:burst()
     return
   end
   local base = self.offset
-  -- Where it last put the panel: anything else that places it (a flight, a placement) leaves it elsewhere.
+  -- Where it last put the panel: anything else that places it (a placement) leaves it elsewhere.
   local written = base
   local displace = not self.frame:IsMouseOver()
   local layer = glitch:Layer(self)
@@ -1682,47 +1565,6 @@ function panelProto:placedElsewhere()
   return self.moving or self.sizing ~= nil or self.morph ~= nil or self.sizeGliding or false
 end
 
--- Enter brings a chained bag in beside its anchor (next.md §12): from out of sight beyond the
--- anchor's edge, beneath the anchor, after delay (EntranceDelay), falling into place.
----@param to number
----@param delay number
-function panelProto:Enter(to, delay)
-  self.waiting = false
-  self.target = to
-  self:SetDocked(false)
-  local anchor = chain:AnchorOf(self)
-  if anchor ~= nil then
-    self.frame:SetFrameLevel(math.max(1, anchor.frame:GetFrameLevel() - 100))
-  end
-  self:moveIn(chain:EntranceOffset(self), to, style.Time.Enter, style:Ease("Enter"), delay)
-end
-
--- WaitForAnchor holds a chained bag out of sight beyond its anchor's edge while the anchor is
--- about to open (chain:WaitsForAnchor); the chain brings it in once the anchor opens. If the anchor
--- has not opened within AnchorWait, it opens alone, from its own edge.
-function panelProto:WaitForAnchor()
-  self.waiting = true
-  local at = chain:EntranceOffset(self)
-  self.target = at
-  self:SetDocked(false)
-  self:setOffset(at)
-  tween:Play(self, {
-    duration = style.Chain.AnchorWait,
-    from = at,
-    to = at,
-    ease = "linear",
-    onUpdate = function(x)
-      self:setOffset(x)
-    end,
-    onDone = function()
-      self.waiting = false
-      self.target = 0
-      self:SetDocked(true)
-      self:moveIn(self:HiddenOffset(), 0, style.Time.Open, style:Ease("Open"), 0)
-    end,
-  })
-end
-
 -- BuildPanel makes the panel: full height on its edge of the screen, its body a deep indigo with
 -- a faint wash of color at the top, its inner edge feathered out to nothing. It sits in the HIGH
 -- strata, above the rest of the UI: what must cover it is higher (Blizzard's popups and game menu
@@ -1730,7 +1572,6 @@ end
 -- above it when shown (the stack split, StackSplitFrame.xml).
 ---@param name string
 function panelProto:BuildPanel(name)
-  local left = self.side == "LEFT"
   local frame = CreateFrame("Frame", name, UIParent)
   frame:SetFrameStrata("HIGH")
   frame:SetFrameLevel(PANEL_LEVEL)
@@ -1757,19 +1598,6 @@ function panelProto:BuildPanel(name)
   self.fill = fill
   self.feather = feather
   self.wash = wash
-
-  -- The far edge feathered out toward the middle of the screen, while not at its edge (SetDocked).
-  local outerFeather = frame:CreateTexture(nil, "BACKGROUND")
-  outerFeather:SetColorTexture(1, 1, 1, 1)
-  if left then
-    outerFeather:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
-    outerFeather:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 0, 0)
-  else
-    outerFeather:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
-    outerFeather:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 0, 0)
-  end
-  outerFeather:Hide()
-  self.outerFeather = outerFeather
   self.docked = true
 
   wash:SetColorTexture(1, 1, 1, 1)
@@ -1825,8 +1653,7 @@ end
 function panelProto:styleBody()
   local P = style.Theme.Panel
   style:Paint(self.fill, P.Fill)
-  pixel:Width(self.outerFeather, style.Chain.OuterFeather)
-  self:paintFeathers(1, 1)
+  self:paintFeathers(1)
   local wash = self.wash
   if P.Wash then
     pixel:Height(wash, P.Wash.Height)
@@ -2000,31 +1827,24 @@ function panelProto:EdgeAlphaFor(small)
   return (E and (small or E.Full)) and 1 or 0
 end
 
--- paintFeathers draws the feathers at a strength, 0 to 1: the inner one, from the body's color at the
--- body's inner side out to nothing, and the far one, toward the middle of the screen. A gradient is
--- the texture's vertex colors (warcraft.wiki.gg TextureBase:SetGradient; Blizzard puts a gradient's
--- alpha in its colors, Blizzard_NamePlates.lua), so a feather fades by its gradient's alpha, as the
--- wash does (paintWash). Faded with SetAlpha instead, they did not fade at all in game.
----@param inner number
----@param outer number
-function panelProto:paintFeathers(inner, outer)
+-- paintFeathers draws the feather at a strength, 0 to 1, from the body's color at the body's inner side
+-- out to nothing. A gradient is the texture's vertex colors (warcraft.wiki.gg TextureBase:SetGradient;
+-- Blizzard puts a gradient's alpha in its colors, Blizzard_NamePlates.lua), so the feather fades by its
+-- gradient's alpha, as the wash does (paintWash). Faded with SetAlpha instead, it did not fade at all in game.
+---@param strength number
+function panelProto:paintFeathers(strength)
   local F = style.Theme.Panel.Feather
   local color = F and F.Color or "Body"
   local _, _, _, a = style:RGBA(color)
   if not F then
     a = 0
   end
-  local function paint(texture, strength, solidOnLeft)
-    local solid, clear = style:CreateColor(color, a * strength), style:CreateColor(color, 0)
-    if solidOnLeft then
-      texture:SetGradient("HORIZONTAL", solid, clear)
-    else
-      texture:SetGradient("HORIZONTAL", clear, solid)
-    end
+  local solid, clear = style:CreateColor(color, a * strength), style:CreateColor(color, 0)
+  if self.side == "LEFT" then
+    self.feather:SetGradient("HORIZONTAL", solid, clear)
+  else
+    self.feather:SetGradient("HORIZONTAL", clear, solid)
   end
-  local left = self.side == "LEFT"
-  paint(self.feather, inner, left)
-  paint(self.outerFeather, outer, not left)
 end
 
 -- IsSmall says the panel is small (docs/next-small-mode.md): a movable panel, its body alone.
@@ -2047,7 +1867,6 @@ end
 function panelProto:takeScale()
   self.frame:SetScale(self:Scale())
   if self.partsUnit ~= nil and math.abs(self.partsUnit - pixel:Unit(self.frame)) > 1e-9 then
-    self:fitRibbon()
     self:StyleParts()
   end
 end
@@ -2478,22 +2297,9 @@ function panelProto:BodyLeft()
   return 0
 end
 
--- RibbonBase is the ribbon's length while the panel is not coupled: a small panel's beam is
--- shorter. SparkSpreadBase is how far out along it the ribbon's sparkles are born.
----@return number
-function panelProto:RibbonBase()
-  return self:IsSmall() and style.Small.Ribbon or style.RIBBON_LENGTH
-end
-
----@return number
-function panelProto:SparkSpreadBase()
-  local R = style.Theme.Sparkles and style.Theme.Sparkles.Ribbon
-  return self:IsSmall() and style.Small.SparkSpread or (R and R.Spread or 0)
-end
-
 -- TabReach is how far a small panel reaches past its body on its inner side, in its own units: a side rail standing outside the
--- body (Header.Buttons.Rail.Outside), then its tabs while the rail shows, its widest tab and the hover slide (as chain:SmallGap
--- counts them). Groups off hide the rail and keep its tabs (RefreshTabs): the strip alone then.
+-- body (Header.Buttons.Rail.Outside), then its tabs while the rail shows, its widest tab and the hover slide. Groups off hide
+-- the rail and keep its tabs (RefreshTabs): the strip alone then.
 ---@return number
 function panelProto:TabReach()
   local rail = self.tabs
@@ -2512,9 +2318,7 @@ end
 -- top is pushed down no further than the screen's top (the mirror of "move the bag up just enough", asked when it held its
 -- top); one holding its top (from its anchor square) grows down, and is pushed up no further than keeps its bottom on the
 -- screen; either goes back to where it was left as it shrinks. Off, a strip of the part of its title row that drags it stays
--- on the screen (ReachPlace). The bag beside an open anchor hangs from it, never kept on the screen by itself: it stopped at
--- the screen's edge while the client moved the anchor the player dragged past it, the pair apart (#1267, reported: "dragging
--- the windows around causes them to become misaligned with each other").
+-- on the screen (ReachPlace).
 ---@private
 ---@param x number
 ---@param y number
@@ -2522,14 +2326,11 @@ end
 function panelProto:clampPlace(x, y)
   local s = self:Scale()
   if not database:GetClampBagsToScreen() then
-    local _, chained = chain:SmallPair()
-    if chained ~= self then
-      if database:GetNextAutosize(self.kind) then
-        local screen = UIParent:GetHeight()
-        y = math.max(math.min(y, screen), math.min(screen, self:SmallHeight() * s))
-      end
-      x, y = self:ReachPlace(x, y)
+    if database:GetNextAutosize(self.kind) then
+      local screen = UIParent:GetHeight()
+      y = math.max(math.min(y, screen), math.min(screen, self:SmallHeight() * s))
     end
+    x, y = self:ReachPlace(x, y)
     return pixel:Snap(UIParent, x), pixel:Snap(UIParent, y)
   end
   -- What it reaches past its body stays on the screen too, on the inner side, in whole pixels past it (its clamp rect takes the
@@ -2550,8 +2351,8 @@ end
 -- could not be reached; next-bag-anchor.md §30a): const.BAG_REACH units of it across (the row past the bag button and short of
 -- the header buttons, TitleStart and titleEnd, mirrored on a panel whose inner side is on its right) and as many down (all of
 -- the row, from the body's top down to the search box, BuildMover, when it is shorter). So it may hang past any edge, never out
--- of reach: a drop, an open and a screen change all come through here (clampPlace), and a bag its anchor lets go out of reach
--- glides back to it (chain:Released). Last, "reached" when it moved the place, else "kept", for the call trace (data-driven.md).
+-- of reach: a drop, an open and a screen change all come through here (clampPlace). Last, "reached" when it moved the place,
+-- else "kept", for the call trace (data-driven.md).
 ---@param x number
 ---@param y number
 ---@return number x, number y, string how
@@ -2668,14 +2469,9 @@ function panelProto:restingSize()
   return (self.smallWidth or style.BODY_WIDTH) * s, (self.smallHeight or math.floor(UIParent:GetHeight() * style.Small.Height)) * s
 end
 
--- HeldEdge is the edge a small panel keeps still as it grows: chained, its anchor's (they line up by it, chain:ChainedPlace);
--- else its corner's.
+-- HeldEdge is the edge a small panel keeps still as it grows: its corner's.
 ---@return NextSmallEdge
 function panelProto:HeldEdge()
-  local anchor = chain:SmallAnchorOf(self)
-  if anchor ~= nil then
-    return anchor:HeldEdge()
-  end
   return (select(4, self:HeldCorner()))
 end
 
@@ -2720,14 +2516,14 @@ end
 -- holds kept (sizing it across the middle of the screen flips neither its side nor its edge), its held edge there; with Autosize
 -- Bags on, its height bounces back to what it shows from the edge it holds, which is kept where clampPlace pushed it to keep
 -- all of it on the screen (a bottom pushed down, a top pushed up: it goes back as it shrinks), and saved where Clamp Bags to
--- Screen moved it the other way (an edge saved past the screen's). A chained bag saves its spot.
+-- Screen moved it the other way (an edge saved past the screen's).
 ---@private
 ---@param x number
 ---@param y number
 function panelProto:saveSized(x, y)
   local _, heldY, side, edge = self:HeldCorner()
   local cx, cy = self:CornerOf(x, y, side, edge)
-  if database:GetNextAutosize(self.kind) and chain:SmallAnchorOf(self) == nil then
+  if database:GetNextAutosize(self.kind) then
     cy = edge == "TOP" and math.min(cy, heldY) or math.max(cy, heldY)
   end
   self:SetCorner(cx, cy, side, edge)
@@ -2748,16 +2544,11 @@ function panelProto:adoptPlace()
   database:ClearNextSmallPlace(self.kind)
 end
 
--- SmallPlace is where a small panel's top left sits: chained (docs/next-small-mode.md), beside its anchor where the anchor is
--- now (LivePlace); else from the corner it holds (HeldCorner) at its size now, so it grows away from its held edge and its
--- held side (up from a bottom corner, down from a top one); on the screen either way. A place saved before it held a corner
--- (a top left) stands until it shows (adoptPlace).
+-- SmallPlace is where a small panel's top left sits: from the corner it holds (HeldCorner) at its size now, so it grows away
+-- from its held edge and its held side (up from a bottom corner, down from a top one), on the screen. A place saved before it
+-- held a corner (a top left) stands until it shows (adoptPlace).
 ---@return number x, number y
 function panelProto:SmallPlace()
-  local anchor = chain:SmallAnchorOf(self)
-  if anchor ~= nil then
-    return self:clampPlace(chain:ChainedPlace(self, anchor, anchor:LivePlace()))
-  end
   if database:GetNextSmallCorner(self.kind) == nil then
     local lx, ly = database:GetNextSmallPlace(self.kind)
     if lx ~= nil then
@@ -2802,59 +2593,40 @@ function panelProto:SmallLeft()
   return self.placeX + self.offset
 end
 
--- GlideTo glides a shown small panel from where it is into its spot (SmallPlace: beside the partner it was dropped beside, or
--- beside its anchor where its spot moved), closing the distance it starts from its spot with the spot as it is on each frame
--- while the bag it glides beside is still its anchor: that anchor's size may glide meanwhile (its names), moving the spot, and
--- that glide places it too (spotGlide), whichever goes first in a frame. An anchor that lets it go (a bank closing is no
--- longer the chain's companion) leaves it going to the spot it read last. Then the chain braids it if it is in place.
+-- GlideTo glides a shown small panel from where it is to its place (SmallPlace), where its tabs and the screen's edge put it
+-- (FollowTabs), closing the distance it starts from its place with the place as it is on each frame: a refit on the way (a
+-- screen change, a scale) moves the place, and the glide ends there.
 function panelProto:GlideTo()
-  local anchor = chain:SmallAnchorOf(self)
   local x, y = self:SmallPlace()
   local dx, dy = self.placeX + self.offset - x, self.placeY - y
   self.offset = 0
   self.target = 0
-  local frame, s, at = self.frame, self:Scale(), 0
-  local function place()
-    if chain:SmallAnchorOf(self) == anchor then
-      x, y = self:SmallPlace()
-    end
-    self.placeX, self.placeY = x, y
-    frame:ClearAllPoints()
-    local unit = self:PixelUnit()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pixel:SnapIn(unit, (x + dx * (1 - at)) / s),
-      pixel:SnapIn(unit, (y + dy * (1 - at)) / s))
-    frame:SetAlpha(1)
-  end
-  local function ended()
-    if self.spotGlide == place then
-      self.spotGlide = nil
-    end
-  end
+  local frame, s = self.frame, self:Scale()
   tween:Play(self, {
     duration = style.Time.Glide,
     from = 0,
     to = 1,
     ease = style:Ease("Glide"),
     onUpdate = function(t)
-      at = t
-      place()
+      x, y = self:SmallPlace()
+      self.placeX, self.placeY = x, y
+      frame:ClearAllPoints()
+      local unit = self:PixelUnit()
+      frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pixel:SnapIn(unit, (x + dx * (1 - t)) / s),
+        pixel:SnapIn(unit, (y + dy * (1 - t)) / s))
+      frame:SetAlpha(1)
     end,
-    onStop = ended,
     onDone = function()
-      ended()
       self:setOffset(0)
-      chain:Arrived(self)
     end,
   })
-  -- After Play: a glide it replaces lets go of its own as it stops.
-  self.spotGlide = place
 end
 
 -- ApplyGeometry shapes the panel for its size and puts it where it is for that size (its offset).
 -- Full (next.md §3): the frame on its screen edge, top to bottom, the body inside its feathered
 -- inner edge, no clicks taken over the feather, the fill and the wash reaching past the screen edge
 -- while docked. Small (docs/next-small-mode.md): the frame is the body, a share of the screen tall,
--- at its place, edged in faint lavender, moved by its title row, its beam shorter.
+-- at its place, edged in faint lavender, moved by its title row.
 function panelProto:ApplyGeometry()
   -- Its size glide ends first: its end sizes the frame to what it set out for, which ending it after (setOffset) would
   -- leave the frame at.
@@ -2885,19 +2657,22 @@ function panelProto:ApplyGeometry()
   wash:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -bodyRight, 0)
   self.feather:SetShown(not small)
   if not small then
-    self.feather:ClearAllPoints()
-    self:growFeather(0)
+    local feather = self.feather
+    feather:ClearAllPoints()
+    if self.side == "LEFT" then
+      feather:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+      feather:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    else
+      feather:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+      feather:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    end
+    feather:SetWidth(pixel:Length(frame, style.FEATHER))
   end
   local edgeShown = self:EdgeAlphaFor(small) > 0
   for _, edge in ipairs(self.edges) do
     edge:SetShown(edgeShown)
   end
   controls:ShowOutlines(self.edgeOutlines, edgeShown)
-  self.ribbonLength = pixel:LengthIn(unit, self:RibbonBase())
-  for _, line in ipairs(self.ribbonLines) do
-    line:SetWidth(self.ribbonLength)
-  end
-  self.sparkSpread = self:SparkSpreadBase()
   frame:SetMovable(small)
   frame:SetResizable(small)
   self:ApplyClamp()
@@ -2910,7 +2685,6 @@ function panelProto:ApplyGeometry()
     end
     self.placeX, self.placeY = self:SmallPlace()
     self.docked = false
-    self.outerFeather:Hide()
   else
     frame:SetAlpha(1)
     -- The fill and the wash reach past the screen edge while it rests there (SetDocked).
@@ -2947,16 +2721,12 @@ end
 -- FollowTabs keeps an open small panel where its place puts it as its tabs change while the bags are clamped to it (Clamp Bags to
 -- Screen, #1248): its place keeps its tabs on the screen (SmallPlace, through clampPlace), so tabs that grow at the screen's edge
 -- push it in and tabs that shrink or hide let it back to where it was left; it glides there (GlideTo), saving nothing, as a bag
--- glides into its spot. Left off its place, the next thing that placed it from there moved it (found by the bug review: Autosize
--- Bags' height glide slid it sideways as items came in). A bag chained beside its anchor is the chain's to place: its rail hangs
--- into the gap between the bags (chain:SmallGap), and the chain settles it beside its anchor (chain:Update, the rail's resize
--- handler). An anchor follows its own, as the anchor of a pair too wide for where it stands (dropped against the screen's edge,
--- the bag beside it held on the screen over it) faces the edge with its tabs (found by the second bug review); the bag beside it
--- stays held there (its spot is past the edge by the anchor's tabs and more). Asked with later (its tabs were just set: the rail
--- shows after them, RefreshTabs), or while something moves, sizes or places it (Settled), it tries again a frame on, each frame,
--- until it can (tabsLater), as FollowHeight does: a try while it waits is checks alone. Its clamp rect is its caller's
--- (ApplyClamp). It returns what it did, for profiler traces: "closed" (not an open small panel), "off", "chained", "owed" (it
--- waits), "placed" (it is where its place puts it) or "gliding".
+-- glides there. Left off its place, the next thing that placed it from there moved it (found by the bug review: Autosize
+-- Bags' height glide slid it sideways as items came in). Asked with later (its tabs were just set: the rail shows after them,
+-- RefreshTabs), or while something moves, sizes or places it (Settled), it tries again a frame on, each frame, until it can
+-- (tabsLater), as FollowHeight does: a try while it waits is checks alone. Its clamp rect is its caller's (ApplyClamp). It
+-- returns what it did, for profiler traces: "closed" (not an open small panel), "off", "owed" (it waits), "placed" (it is
+-- where its place puts it) or "gliding".
 ---@param later? boolean
 ---@return string
 function panelProto:FollowTabs(later)
@@ -2965,9 +2735,6 @@ function panelProto:FollowTabs(later)
   end
   if not database:GetClampBagsToScreen() then
     return "off"
-  end
-  if chain:SmallAnchorOf(self) ~= nil then
-    return "chained"
   end
   if later or not self:Settled() then
     self:tabsLater()
@@ -2982,53 +2749,8 @@ function panelProto:FollowTabs(later)
   return "gliding"
 end
 
--- FollowReach glides a small panel its anchor let go (chain:Released) that stands out of reach (ReachPlace) back to its place,
--- where a strip of its title row is on the screen (clampPlace), with Clamp Bags to Screen off. While something moves, sizes or
--- places it (Settled: its open slide, its height glide, its glide into its spot), it tries again a frame on, each frame, until
--- it can (reachLater), as FollowTabs does (found by the second bug review: a glide started on top cut its open slide short,
--- whose end says it has shown, placed its frame each frame with its height glide, and jumped it to where its glide into its spot
--- was going). One within reach keeps where it stood. It returns what it did, for profiler traces: "closed" (not an open small
--- panel), "on" (Clamp Bags to Screen on), "chained" (beside an open anchor again), "owed" (it waits), "kept" or "gliding".
----@param later? boolean
----@return string
-function panelProto:FollowReach(later)
-  if not self:IsSmall() or not self.frame:IsShown() or self.closing then
-    return "closed"
-  end
-  if database:GetClampBagsToScreen() then
-    return "on"
-  end
-  local _, chained = chain:SmallPair()
-  if chained == self then
-    return "chained"
-  end
-  if later or not self:Settled() then
-    self:reachLater()
-    return "owed"
-  end
-  if select(3, self:ReachPlace(self.placeX, self.placeY)) ~= "reached" then
-    return "kept"
-  end
-  self:GlideTo()
-  return "gliding"
-end
-
--- reachLater tries FollowReach again a frame on (a zero-length tween, reachKey), never at once.
----@private
-function panelProto:reachLater()
-  tween:Play(self.reachKey, {
-    duration = 0,
-    from = 0,
-    to = 1,
-    onUpdate = function() end,
-    onDone = function()
-      self:FollowReach()
-    end,
-  })
-end
-
 -- tabsLater tries FollowTabs again a frame on (a zero-length tween, tabsKey), never at once, as heightLater does for
--- FollowHeight: it stops once the bag is where its place puts it, closes, is chained, or the setting is turned off.
+-- FollowHeight: it stops once the bag is where its place puts it, closes, or the setting is turned off.
 ---@private
 function panelProto:tabsLater()
   tween:Play(self.tabsKey, {
@@ -3063,7 +2785,6 @@ function panelProto:FitSmall()
   self.frame:SetSize(width, height)
   self:adoptPlace()
   self.placeX, self.placeY = self:SmallPlace()
-  self.spotMoved = nil
   self:setOffset(self.offset)
   self:PlaceSquare()
   self:FitTitle()
@@ -3114,14 +2835,13 @@ function panelProto:PrepareResize(size)
     tween:Stop(self.morph)
     self.morph = nil
   else
-    -- An opening slide or a flight ends where it was going: its end says the panel has shown.
+    -- An opening slide ends where it was going: its end says the panel has shown.
     tween:Stop(self, true)
     local x, y, h, w, scale = self:BodyRect()
     local small = self:IsSmall()
     self.morphFrom = {
-      x = x, y = y, h = h, w = w, scale = scale, ribbon = self.ribbonLength,
+      x = x, y = y, h = h, w = w, scale = scale,
       full = small and 0 or 1,
-      outer = (not small and not self.docked) and 1 or 0,
       edge = self:EdgeAlphaFor(small),
     }
   end
@@ -3143,10 +2863,9 @@ end
 -- Morph switches the panel to its new size in two steps (asked: a "2 step" animation, so the feather
 -- never looks "spilled out" past the border, and growing the inverse of shrinking, moving at once).
 -- The glide: the body glides from where it was (PrepareResize) to where it rests at its new size, its
--- top left, its height and its width (a small panel's own, next.md §14g), the beam shortening or
--- growing, and what the old size had fading out on the way: the feathers as it shrinks, the small
--- border as it grows. The fade: what the new size has fades in once it is there: the small border, or
--- the feathers. Its parts are the new size's from the start (ApplyGeometry), the frame anchored by its
+-- top left, its height and its width (a small panel's own, next.md §14g), and what the old size had
+-- fading out on the way: the feather as it shrinks, the small border as it grows. The fade: what the
+-- new size has fades in once it is there: the small border, or the feather. Its parts are the new size's from the start (ApplyGeometry), the frame anchored by its
 -- top left and sized as it goes, so the body only moves and stretches; nothing reaches past the screen
 -- edge on the way. A step with nothing to do (turned around) is skipped. The content is laid out at
 -- the end, and also at once when the body narrows, so nothing is cut off on the way.
@@ -3154,21 +2873,17 @@ function panelProto:Morph()
   local from = self.morphFrom --[[@as NextMorphPoint]]
   self.morphFrom = nil
   local small = self:IsSmall()
-  self.offset = small and 0 or chain:RestOffset(self)
-  self.target = self.offset
+  self.offset = 0
+  self.target = 0
   self:ApplyGeometry()
   local tx, ty, th, tw, ts = self:BodyRect()
   -- The content is laid out in the panel's own units.
   if tw / ts < from.w / from.scale - 0.5 then
     render:Invalidate(self.root)
   end
-  local toRibbon = self.ribbonLength
   self:SetDocked(false)
-  local frame, feather, edges, outerFeather = self.frame, self.feather, self.edges, self.outerFeather
+  local frame, feather, edges = self.frame, self.feather, self.edges
   feather:Show()
-  -- A full panel away from its screen edge has a far feather too (SetDocked): it fades with the near
-  -- one (at.outer), and the switch's end decides whether it shows (ApplyGeometry).
-  outerFeather:Show()
   if small then
     feather:ClearAllPoints()
     if self.side == "LEFT" then
@@ -3189,8 +2904,7 @@ function panelProto:Morph()
   controls:ShowOutlines(self.edgeOutlines, bordered)
   -- The frame is the body plus the feather at full size: only the body's width glides.
   local bodyLeft, extra = self:BodyLeft(), self:Width() - self:BodyWidth()
-  local at = { x = from.x, y = from.y, h = from.h, w = from.w, scale = from.scale, ribbon = from.ribbon,
-    full = from.full, outer = from.outer, edge = from.edge }
+  local at = { x = from.x, y = from.y, h = from.h, w = from.w, scale = from.scale, full = from.full, edge = from.edge }
   ---@type NextMorph
   local morph = { at = at, finish = function() end }
   self.morph = morph
@@ -3203,36 +2917,31 @@ function panelProto:Morph()
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at.x / sc - bodyLeft, at.y / sc)
     frame:SetSize(at.w / sc + extra, at.h / sc)
-    self:paintFeathers(at.full, at.outer)
+    self:paintFeathers(at.full)
     self:paintEdges(at.edge)
-    self.ribbonLength = at.ribbon
-    for _, line in ipairs(self.ribbonLines) do
-      line:SetWidth(at.ribbon)
-    end
   end
 
   morph.finish = function()
     self.morph = nil
-    self:paintFeathers(1, 1)
+    self:paintFeathers(1)
     self:paintEdges(1)
     self:ApplyGeometry()
     render:Invalidate(self.root)
-    chain:Arrived(self)
   end
 
-  -- The glide: the body and the beam, with the feathers (shrinking) or the border (growing) fading out.
+  -- The glide: the body, with the feather (shrinking) or the border (growing) fading out.
   local function glide(after)
-    local x0, y0, h0, w0, s0, r0 = at.x, at.y, at.h, at.w, at.scale, at.ribbon
-    local f0, o0, e0 = at.full, at.outer, at.edge
-    local f1, o1, e1 = f0, o0, e0
+    local x0, y0, h0, w0, s0 = at.x, at.y, at.h, at.w, at.scale
+    local f0, e0 = at.full, at.edge
+    local f1, e1 = f0, e0
     if small then
-      f1, o1 = 0, 0
+      f1 = 0
     else
       e1 = self:EdgeAlphaFor(false)
     end
     if math.abs(tx - x0) < 0.01 and math.abs(ty - y0) < 0.01 and math.abs(th - h0) < 0.01
-      and math.abs(tw - w0) < 0.01 and math.abs(ts - s0) < 0.0001 and math.abs(toRibbon - r0) < 0.01
-      and math.abs(f1 - f0) < 0.001 and math.abs(o1 - o0) < 0.001 and math.abs(e1 - e0) < 0.001 then
+      and math.abs(tw - w0) < 0.01 and math.abs(ts - s0) < 0.0001
+      and math.abs(f1 - f0) < 0.001 and math.abs(e1 - e0) < 0.001 then
       after()
       return
     end
@@ -3247,9 +2956,7 @@ function panelProto:Morph()
         at.h = h0 + (th - h0) * t
         at.w = w0 + (tw - w0) * t
         at.scale = s0 + (ts - s0) * t
-        at.ribbon = r0 + (toRibbon - r0) * t
         at.full = f0 + (f1 - f0) * t
-        at.outer = o0 + (o1 - o0) * t
         at.edge = e0 + (e1 - e0) * t
         draw()
       end,
@@ -3257,16 +2964,15 @@ function panelProto:Morph()
     })
   end
 
-  -- The fade: the small border (shrinking) or the feathers (growing) fading in, for the share of
-  -- MorphFade they have to go. The far feather only away from the screen edge (SetDocked).
-  local toOuter = (not small and self.offset ~= 0) and 1 or 0
+  -- The fade: the small border (shrinking) or the feather (growing) fading in, for the share of
+  -- MorphFade they have to go.
   local function fade(after)
-    local f0, o0, e0 = at.full, at.outer, at.edge
-    local f1, o1, e1 = f0, o0, self:EdgeAlphaFor(true)
+    local f0, e0 = at.full, at.edge
+    local f1, e1 = f0, self:EdgeAlphaFor(true)
     if not small then
-      f1, o1, e1 = 1, toOuter, e0
+      f1, e1 = 1, e0
     end
-    local share = math.max(math.abs(f1 - f0), math.abs(o1 - o0), math.abs(e1 - e0))
+    local share = math.max(math.abs(f1 - f0), math.abs(e1 - e0))
     if share < 0.001 then
       after()
       return
@@ -3278,7 +2984,6 @@ function panelProto:Morph()
       ease = style:Ease("MorphFade"),
       onUpdate = function(t)
         at.full = f0 + (f1 - f0) * t
-        at.outer = o0 + (o1 - o0) * t
         at.edge = e0 + (e1 - e0) * t
         draw()
       end,
@@ -3355,26 +3060,11 @@ function panelProto:StartMove()
   -- from its layout cache at login (warcraft.wiki.gg Frame:StartMoving): the place is ours to keep.
   self.frame:SetUserPlaced(false)
   self.moving = true
-  -- Chained (docs/next-small-mode.md): dragging the other bag lets it go of its anchor; dragging the
-  -- anchor, its open partner follows it every frame. Its anchor square, shown, follows it too, on the corner it would hold
-  -- where it is (asked: the bag and the square move together).
-  chain:Detach(self)
-  local follower = chain:Follower(self)
-  local square = self:SquareShown() and self.anchorSquare or nil
-  if follower ~= nil then
-    -- A glide into its spot ends where it was going: from now on its spot follows the anchor.
-    tween:Stop(follower, true)
-  end
-  if follower ~= nil or square ~= nil then
+  -- Its anchor square, shown, follows it every frame, on the corner it would hold where it is (asked: the bag and the square
+  -- move together).
+  if self:SquareShown() then
     self.mover:SetScript("OnUpdate", function()
-      if follower ~= nil then
-        follower.placeX, follower.placeY = follower:SmallPlace()
-        follower.spotMoved = nil
-        follower:setOffset(0)
-      end
-      if square ~= nil then
-        self:PlaceSquare(self:CornerOf(self:LivePlace()))
-      end
+      self:PlaceSquare(self:CornerOf(self:LivePlace()))
     end)
   end
   return true
@@ -3391,40 +3081,15 @@ function panelProto:StopMove()
   frame:StopMovingOrSizing()
   local x, y = frame:GetLeft(), frame:GetTop()
   self.moving = false
-  -- The edge it held as it was dragged (its partner was carried by it): the drop saves a bottom corner.
-  local edge = self:HeldEdge()
   if x ~= nil and y ~= nil then
     -- Where the client left it, on the screen (its edges are in its own units).
     local s = lift:ScaleOf(frame)
     x, y = self:clampPlace(x * s, y * s)
-    -- Dropped beside its partner, it chains to it and glides into its spot.
-    local sx, sy = chain:Dropped(self, x, y)
     self.placeX, self.placeY = x, y
     self.offset = 0
-    if sx ~= nil then
-      self:SavePlace(sx, sy)
-      self:GlideTo()
-      return
-    end
     self:SavePlace(x, y)
   end
   self:setOffset(0)
-  -- An anchor let go: its partner settles beside where it was dropped, its place saved too. Where the drop changed the edge
-  -- the pair lines up by (an anchor that held a top corner holds a bottom one once dropped, and its partner, carried by their
-  -- tops on the way, lines up by their bottoms now), it glides there (SettleSpot), as a bag dropped beside its partner does;
-  -- else it is placed on its spot at once, moving with the anchor (a drop the screen's edge moved, clampPlace).
-  local follower = chain:Follower(self)
-  if follower ~= nil then
-    local fx, fy = follower:SmallPlace()
-    if self:HeldEdge() ~= edge then
-      follower:SettleSpot()
-    else
-      follower.placeX, follower.placeY = fx, fy
-      follower.spotMoved = nil
-      follower:setOffset(0)
-    end
-    follower:SavePlace(fx, fy)
-  end
 end
 
 -- The anchor button's states (docs/next-bag-anchor.md), each the next a click gives, its icon (Header.Buttons.Icons), what a
@@ -3446,17 +3111,10 @@ function panelProto:AnchorState()
 end
 
 -- Held says a small panel neither moves nor resizes (asked: "lock the anchor and bags so they can't be dragged"; "resize is
--- locked too"): its anchor is locked, or the bag it sits beside, chained, is locked (that bag holds it).
+-- locked too"): its anchor is locked.
 ---@return boolean
 function panelProto:Held()
-  if not self:IsSmall() then
-    return false
-  end
-  if self:AnchorState() == "locked" then
-    return true
-  end
-  local anchor = chain:SmallAnchorOf(self)
-  return anchor ~= nil and anchor:AnchorState() == "locked"
+  return self:IsSmall() and self:AnchorState() == "locked"
 end
 
 -- AnchorButton is the anchor button's header button (the backpack's and the bank's, where the sort button was: their titles
@@ -3492,24 +3150,12 @@ function panelProto:CycleAnchor(ctx)
   return state
 end
 
--- SetAnchorState sets the bag's anchor and shows it (UpdateAnchor). Anchored, a bag the small chain would sit beside its
--- partner is let go of the chain where it stands (asked: anchoring the chained bag unchains it, as dragging it does), its
--- place saved there: its place at rest (a glide of its size sets it where it ends; its frame part way there would put the
--- corner off by what is left of the glide); a bag chained beside it is held while it is locked, its grips hidden with its own
--- (chain:UpdateGrips). Freed where the chain sits it beside a partner (another companion's drop chains every companion), it
--- glides into its spot there, as a bag opened in that layout does (SettleSpot: once nothing else places it), and the pair
--- braids once it arrives.
+-- SetAnchorState sets the bag's anchor and shows it (UpdateAnchor), its grips hidden while it is locked (UpdateGrips).
 ---@param state NextAnchorState
 function panelProto:SetAnchorState(state)
-  if state ~= "free" and self:IsSmall() and chain:Unchain(self) then
-    self:SavePlace(self.placeX, self.placeY)
-  end
   database:SetNextAnchorState(self.kind, state)
   self:UpdateAnchor()
-  chain:UpdateGrips()
-  if state == "free" and self:IsSmall() and self.frame:IsShown() and not self.closing then
-    self:SettleSpot()
-  end
+  self:UpdateGrips()
 end
 
 -- SquareShown says the bag's anchor square shows: its anchor shown, the bag small, open and not closing.
@@ -3593,8 +3239,8 @@ function panelProto:PlaceSquare(x, y, side, edge)
 end
 
 -- StartAnchorDrag starts dragging the bag's anchor square (the classic anchor's drag: the client moves it), the bag following
--- it every frame (AnchorDragged). Its slides and glides end first, its partner's glide into its spot too. A panel not small,
--- closing, moved or sized does not drag. It returns whether it did.
+-- it every frame (AnchorDragged). Its slides and glides end first. A panel not small, closing, moved or sized does not drag. It
+-- returns whether it did.
 ---@return boolean
 function panelProto:StartAnchorDrag()
   if not self:SquareShown() or self.anchorDragging or self.moving or self.sizing ~= nil then
@@ -3603,10 +3249,6 @@ function panelProto:StartAnchorDrag()
   self:endMorph()
   self:endSizeGlide()
   tween:Stop(self, true)
-  local follower = chain:Follower(self)
-  if follower ~= nil then
-    tween:Stop(follower, true)
-  end
   local square = self.anchorSquare
   square:StartMoving()
   self.anchorDragging = true
@@ -3618,7 +3260,7 @@ end
 
 -- AnchorDragged follows the square a frame of its drag: the corner the bag holds is the square's same corner, in the quadrant
 -- of the screen the square's middle is in (the classic anchor's; asked: "let's do the 4 quadrant anchoring ... top anchors only
--- work when you drag via the box"), on whole pixels, saved; the bag is placed from it, the bag chained beside it beside it.
+-- work when you drag via the box"), on whole pixels, saved; the bag is placed from it.
 function panelProto:AnchorDragged()
   local square = self.anchorSquare
   local left, bottom, top = square:GetLeft(), square:GetBottom(), square:GetTop()
@@ -3634,16 +3276,10 @@ function panelProto:AnchorDragged()
   square.positionLabel:SetText(string.format("%dx %dy", x, y))
   self.placeX, self.placeY = self:SmallPlace()
   self:setOffset(0)
-  local follower = chain:Follower(self)
-  if follower ~= nil then
-    follower.placeX, follower.placeY = follower:SmallPlace()
-    follower.spotMoved = nil
-    follower:setOffset(0)
-  end
 end
 
 -- StopAnchorDrag ends a drag of the bag's anchor square: where it was let go is the corner the bag holds, the square anchored
--- there on whole pixels, the bag chained beside it saved where it is.
+-- there on whole pixels.
 function panelProto:StopAnchorDrag()
   if not self.anchorDragging then
     return
@@ -3654,10 +3290,6 @@ function panelProto:StopAnchorDrag()
   self:AnchorDragged()
   self.anchorDragging = false
   self:PlaceSquare()
-  local follower = chain:Follower(self)
-  if follower ~= nil then
-    follower:SavePlace(follower.placeX, follower.placeY)
-  end
 end
 
 -- The grips' art states: the theme's key, the button's setter, its getter.
@@ -3773,16 +3405,13 @@ function panelProto:fadeGrip(side, now)
   })
 end
 
--- UpdateGrips shows a small panel's grips, but for the one on the side its chained partner is on
--- (chain:ChainedSide), which would push the partner (asked: "disable it on the side it's chained on,
--- if it's chained"), and none while it is held (Held: locked, "resize is locked too"). A grip being dragged stays until it
--- is let go.
+-- UpdateGrips shows a small panel's grips, none while it is held (Held: locked, "resize is locked too"). A grip being dragged
+-- stays until it is let go.
 function panelProto:UpdateGrips()
   local small = self:IsSmall()
-  local chained = small and chain:ChainedSide(self) or nil
   local held = self:Held()
   for side, grip in pairs(self.grips) do
-    grip:SetShown(small and (self.sizing == side or (side ~= chained and not held)))
+    grip:SetShown(small and (self.sizing == side or not held))
   end
 end
 
@@ -3899,17 +3528,13 @@ function panelProto:StopSizing()
       render:RenderNow(self.root, { ctx = context:New("NextPanelSnap") })
       self.smallHeight = self:RestingHeight()
     end
-    -- A chained bag's grip on its chained side is off (UpdateGrips), so its chained side stayed beside
-    -- its partner: the side across from the grip stays where it is, on the screen, and is its spot.
+    -- The side across from the grip stays where it is, on the screen.
     local s = lift:ScaleOf(frame)
     local left = side == "LEFT" and x + w - self.smallWidth or x
     -- Its top where it was let go (a grip sizes it from its bottom); autosized, from the edge it holds (its height bounces back
-    -- from it), so a bag pushed off that edge that the grip made shorter goes back (saveSized); chained, its spot, level with
-    -- its partner by the edge they line up by.
+    -- from it), so a bag pushed off that edge that the grip made shorter goes back (saveSized).
     local top = y * s
-    if chain:SmallAnchorOf(self) ~= nil then
-      top = select(2, self:SmallPlace())
-    elseif autosize then
+    if autosize then
       local _, heldY, _, edge = self:HeldCorner()
       top = edge == "TOP" and heldY or heldY + self.smallHeight * self:Scale()
     end
@@ -3917,14 +3542,8 @@ function panelProto:StopSizing()
     self:saveSized(self.placeX, self.placeY)
   end
   self:UpdateGrips()
-  -- The grip moved its bottom (Autosize Bags off: the height it was let go at stays), which the bag chained beside it is level
-  -- with: that bag glides level once nothing else places it (SettleSpot), left where it was while the grip was dragged.
-  local follower = chain:Follower(self)
-  if follower ~= nil and not autosize and math.abs(h - from[2]) >= 0.5 then
-    follower:SettleSpot()
-  end
   -- Its top glides where its place moved it: autosized, its height can change where its width does not, its top with it
-  -- over the bottom it holds; chained, back level with its partner.
+  -- over the bottom it holds.
   local unit = self:PixelUnit()
   local toY = y ~= nil and pixel:SnapIn(unit, self.placeY / self:Scale()) or nil
   local rises = toY ~= nil and math.abs(toY - y) > unit / 2
@@ -3948,13 +3567,10 @@ end
 -- (window.md §3b): past it by Motion's overshoot, then back (a panel that grows does not overshoot). The edge that moves
 -- moves, the side across stays (the left grip's left edge, the right grip's right); where both move (the screen's edge
 -- puts it back), its left edge goes to toX with its width. Its content keeps the rows of layout (the width it snapped to,
--- unrounded) and the width it ends at all the way, so the bounce, inside the scroll box's room, moves no item. Where it
--- moves the side a bag chained to it hangs from, that bag moves with it, as it does beside an anchor dragged (StartMove), and
--- settles once it ends (chain:Update); where that side stays (a grip's snap, a glide its place holds that side for), the bag
--- and the braid are left as they are. Its height glides from h to its SmallHeight with the same bounce, as the original bags'
--- does (Autosize Bags: what it shows, FollowHeight and a grip let go), its top to toY where that height moves it (centered
--- where it was never moved, or its bottom kept on the screen), which moves the bag chained to it too. Anything that places,
--- sizes, switches or hides it ends the snap at its size (endSizeGlide).
+-- unrounded) and the width it ends at all the way, so the bounce, inside the scroll box's room, moves no item. Its height
+-- glides from h to its SmallHeight with the same bounce, as the original bags' does (Autosize Bags: what it shows,
+-- FollowHeight and a grip let go), its top to toY where that height moves it (centered where it was never moved, or its
+-- bottom kept on the screen). Anything that places, sizes, switches or hides it ends the snap at its size (endSizeGlide).
 ---@private
 ---@param side "LEFT"|"RIGHT"
 ---@param x number
@@ -3977,12 +3593,6 @@ function panelProto:snapTo(side, x, y, w, layout, toX, h, toY)
       return p
     end
     return (now - from) / (to - from)
-  end
-  -- Whether it moves the side a bag chained to it hangs from (chain:ChainedSide): its edge on that side, both edges, or its top.
-  -- A grip's never does (it has none there, and keeps the top), nor a glide its place holds that side for: the bag beside it is
-  -- left where it is.
-  local function carries()
-    return toX ~= nil or toY ~= nil or chain:ChainedSide(self) == side
   end
   self.snap = { layout = layout, body = width }
   self.sizeGliding = true
@@ -4011,23 +3621,6 @@ function panelProto:snapTo(side, x, y, w, layout, toX, h, toY)
       self:FitTitle()
       render:Invalidate(self.root)
       self:recordSizing("snap")
-      -- Its spot follows where it is now (LivePlace): one gliding into it glides toward it as it is now (spotGlide); one busy
-      -- otherwise is left to it, its spot moved (spotMoved), and settles once this ends (chain:Update), or, one a grip or a
-      -- snap of its own holds, which that update leaves alone, as its snap ends; placed on its spot, it owes nothing. A
-      -- burst's shove is no matter: placing it ends the burst. The bag beside it is read each frame: one can be dropped
-      -- beside it, and chained, while it glides.
-      local follower = chain:Follower(self)
-      if follower ~= nil and carries() then
-        if not follower:busy() then
-          follower.placeX, follower.placeY = follower:SmallPlace()
-          follower.spotMoved = nil
-          follower:setOffset(0)
-        elseif follower.spotGlide ~= nil then
-          follower.spotGlide()
-        else
-          follower.spotMoved = true
-        end
-      end
     end,
     onDone = function()
       self.sizeGliding = false
@@ -4037,36 +3630,18 @@ function panelProto:snapTo(side, x, y, w, layout, toX, h, toY)
       self:FitTitle()
       render:Invalidate(self.root)
       self:recordSizing("snapped")
-      -- The chain settles where it moved the side a bag chained to it hangs from, or its own spot moved under it. Ended
-      -- early (endSizeGlide), what ended it places the panel itself: a size switch has let go of the braid, which settling
-      -- the chain here would couple again while the pair switches.
-      if not self.glideCut and (self.spotMoved or carries()) then
-        chain:Update(context:New("NextPanelSnapped"))
-      end
     end,
   })
 end
 
 -- busy says something moves, sizes or places a small panel now: a grip sizes it, its size glides, the player moves it, it
--- switches size, a slide or a glide plays on it (its open slide, a glide into its spot), or a section is dragged on it. A
+-- switches size, a slide or a glide plays on it (its open slide, a glide to its place), or a section is dragged on it. A
 -- Glitch burst's shove is not: whatever places the panel ends the burst.
 ---@private
 ---@return boolean
 function panelProto:busy()
   return self.sizing ~= nil or self.sizeGliding or self.moving or self.anchorDragging or self.morph ~= nil
     or tween:IsPlaying(self) or self.content.drag ~= nil
-end
-
--- SettleSpot glides a small bag into the spot the chain gives it (chain:Settle) now, when nothing else places it; else it is
--- owed the glide (spotMoved), which what places it pays as it ends: its open slide and a size switch (chain:Arrived), its size
--- glide (chain:Update), as chain:Update leaves a busy bag to them. A glide started on top replaced its open slide, whose end
--- says it has shown, or fought its size glide or switch for its frame (found by the third bug review).
-function panelProto:SettleSpot()
-  if self:busy() then
-    self.spotMoved = true
-    return
-  end
-  chain:Settle(self)
 end
 
 -- Settled says nothing moves, sizes or places a small panel now (busy), and it is on its place: a Glitch burst shoves it off
@@ -4076,23 +3651,14 @@ function panelProto:Settled()
   return not self:busy() and self.offset == 0
 end
 
--- chainedPartner is the small bag chained to panel: the anchor it sits beside, open or not (chain:SmallAnchorOf), or the
--- open bag that sits beside it (chain:Follower).
----@param panel NextPanelFrame
----@return NextPanelFrame?
-local function chainedPartner(panel)
-  return chain:SmallAnchorOf(panel) or chain:Follower(panel)
-end
-
 -- FollowNames fits an open small panel to what it shows while Fit Names While Open is on (nextFitNamesWhileOpen): at every
 -- draw and every new title it glides wider when a section's name or its title would be cut short, and back toward the width
 -- the player chose once they fit (FittedWidth), as a grip let go glides (snapTo), its content laid out at the width it ends at
 -- all the way, and where the player has it scrolled kept (keptScroll). Nothing is saved: the size saved stays the player's.
 -- The edge that moves is the one its place does not hold: where its place is its left edge (where it was left), its right
--- edge; where its place hangs from its right edge (the backpack's default place, a companion chained left of its anchor), its
--- left; where the screen's edge puts its place back, both. Not settled (Settled), or while the open bag chained to it is not,
--- it waits, and tries again a frame on, each frame, until it follows (followLater): a chained pair glides one at a time, as
--- each is placed from the other's edge. With later (a new title: what sets one draws what it shows next, in the same frame)
+-- edge; where its place hangs from its right edge (the backpack's default place), its left; where the screen's edge puts its
+-- place back, both. Not settled (Settled), it waits, and tries again a frame on, each frame, until it follows (followLater).
+-- With later (a new title: what sets one draws what it shows next, in the same frame)
 -- it follows a frame on, so that draw fits both in one glide. Asked: "with an option to enable/disable this behavior in
 -- settings, default disable. with it disabled, behavior is as it is now". It returns what it did, for profiler traces:
 -- "closed" (not an open small panel), "off", "owed" (it waits), "fits" (it is at that width), "placed" (its frame was that
@@ -4106,8 +3672,7 @@ function panelProto:FollowNames(later)
   if not database:GetNextFitNamesWhileOpen(self.kind) then
     return "off"
   end
-  local partner = chainedPartner(self)
-  if later or not self:Settled() or (partner ~= nil and partner:IsShown() and not partner.closing and not partner:Settled()) then
+  if later or not self:Settled() then
     self.namesOwed = true
     self:followLater()
     return "owed"
@@ -4167,10 +3732,9 @@ end
 -- next-small-autosize.md; asked: "follow live"): a frame after it is laid out (the render root asks with later, Render), and
 -- after its tab rail changes, it glides to its height (RestingHeight: everything it shows and its Free Space, never shorter
 -- than its tab rail nor past the screen) with the bounce a grip let go glides with (snapTo), its width as it is; its top where
--- it was left, or where that height puts it (centered at its default place, its bottom kept on the screen: clampPlace), the bag
--- chained to it moving with that top. Nothing is saved. Not settled (Settled), or while the open bag chained to it is not, it
--- waits, and tries again a frame on, each frame, until it follows (heightLater), as FollowNames does: a chained pair glides one
--- at a time. It returns what it did, for profiler traces: "closed" (not an open small panel), "off", "owed" (it waits), "fits"
+-- it was left, or where that height puts it (centered at its default place, its bottom kept on the screen: clampPlace). Nothing
+-- is saved. Not settled (Settled), it waits, and tries again a frame on, each frame, until it follows (heightLater), as
+-- FollowNames does. It returns what it did, for profiler traces: "closed" (not an open small panel), "off", "owed" (it waits), "fits"
 -- (it is that tall) or "following".
 ---@param later? boolean
 ---@return string
@@ -4181,8 +3745,7 @@ function panelProto:FollowHeight(later)
   if not database:GetNextAutosize(self.kind) then
     return "off"
   end
-  local partner = chainedPartner(self)
-  if later or not self:Settled() or (partner ~= nil and partner:IsShown() and not partner.closing and not partner:Settled()) then
+  if later or not self:Settled() then
     self:heightLater()
     return "owed"
   end
@@ -4197,8 +3760,7 @@ function panelProto:FollowHeight(later)
   local w, h = frame:GetWidth(), frame:GetHeight()
   self.smallHeight = height
   self.placeX, self.placeY = self:SmallPlace()
-  -- Where it stands apart from its place across (carried by an anchor that has since closed), its left edge glides there with its
-  -- height, never jumping as the glide ends.
+  -- Where it stands apart from its place across, its left edge glides there with its height, never jumping as the glide ends.
   local toX, toY = pixel:SnapIn(unit, self.placeX / s), pixel:SnapIn(unit, self.placeY / s)
   self.keptScroll = self.scroll.scrollBox:GetDerivedScrollOffset()
   self:snapTo("RIGHT", x, y, w, self:RestingLayoutWidth(), math.abs(toX - x) > unit / 2 and toX or nil, h,
@@ -4249,11 +3811,10 @@ function panelProto:ResetSize(side)
   database:SetNextSmallSize(self.kind, nil, nil)
   local w1, h1, fitted = self:SmallSize()
   self.smallWidth, self.smallHeight, self.restingWidth = w1, h1, fitted
-  -- Places on the screen, sizes in its own units. The edge it holds where it stands (chained, the one it lines up with its
-  -- partner by); autosized and apart, the one it holds.
+  -- Places on the screen, sizes in its own units. The edge it holds where it stands; autosized, the one it holds.
   local s = self:Scale()
   local heldY = select(2, self:HeldCorner())
-  local held = database:GetNextAutosize(self.kind) and chain:SmallAnchorOf(self) == nil
+  local held = database:GetNextAutosize(self.kind)
   local toTop
   if self:HeldEdge() == "TOP" then
     toTop = held and heldY or y0
@@ -4306,14 +3867,11 @@ function panelProto:ResetSize(side)
 end
 
 -- endSizeGlide puts a panel whose size glides (back to its default, or onto its columns' width) at its end at once
--- (anything else that places or sizes it). What ended it places the panel itself, so a snap's end settles no chain
--- (glideCut): settling the chain coupled a pair switching size.
+-- (anything else that places or sizes it).
 ---@private
 function panelProto:endSizeGlide()
   if self.sizeGliding then
-    self.glideCut = true
     tween:Stop(self.sizeGlideKey, true)
-    self.glideCut = nil
   end
 end
 
@@ -4763,10 +4321,9 @@ function panelProto:GetHeaderButtons()
   return {}
 end
 
--- TitleJoin says where the ribbon ends and the title's cloud begins: the window's hard edge, where
--- the body (and its wash) starts, as the title's point it is measured from, how far from that
--- point, and which way is in, across the cloud (1 right, -1 left). Nothing of the ribbon goes on
--- into the window (asked: it should "stop flush with the hard edge of the window").
+-- TitleJoin says where the title's cloud begins: the window's hard edge, where the body (and its
+-- wash) starts, as the title's point it is measured from, how far from that point, and which way
+-- is in, across the cloud (1 right, -1 left).
 ---@return string point, number x, number inward
 function panelProto:TitleJoin()
   local edge = self:TitleStart()
@@ -4776,7 +4333,7 @@ function panelProto:TitleJoin()
   return "LEFT", -edge, 1
 end
 
--- CloudSpan is how far the title's cloud reaches across, from the ribbon's end to Pad past the
+-- CloudSpan is how far the title's cloud reaches across, from the window's hard edge to Pad past the
 -- title's far side, for the title as it is now.
 ---@return number
 function panelProto:CloudSpan()
@@ -4813,8 +4370,7 @@ function panelProto:LayoutCloud()
   self:applyCloud()
 end
 
--- applyCloud draws the cloud as it is now: each puff where it rests, risen and brightened by its
--- breath, the whole cloud and the join's puff brightened by the shimmer's swell.
+-- applyCloud draws the cloud as it is now: each puff where it rests, risen and brightened by its breath.
 ---@private
 function panelProto:applyCloud()
   local C, cloud = style.Cloud, self.cloud
@@ -4822,28 +4378,16 @@ function panelProto:applyCloud()
     return
   end
   local point = self:TitleJoin()
-  local swell = 1 + C.Swell * cloud.swell
   for _, puff in ipairs(cloud.puffs) do
     local breath = 2 * math.pi * cloud.time / puff.period + puff.phase
     local base = puff.base
     puff.texture:SetPoint("CENTER", self.title, point, base.x, base.y + C.Drift * math.sin(breath))
-    puff.texture:SetAlpha(base.a * (1 + C.Depth * math.sin(breath * 0.77 + 1)) * swell)
+    puff.texture:SetAlpha(base.a * (1 + C.Depth * math.sin(breath * 0.77 + 1)))
   end
-  cloud.join:SetAlpha(C.Join.A + C.JoinSwell * cloud.swell)
 end
 
--- SetCloudSwell brightens the cloud with the shimmer, 0 to 1.
----@param swell number
-function panelProto:SetCloudSwell(swell)
-  self.cloud.swell = swell
-  self:applyCloud()
-end
-
--- BuildHeader makes the title on the body's inner side, the cloud round it (soft puffs of glow,
--- warm where the ribbon ends, no line anywhere, breathing slowly), the ribbon running from the
--- window's hard edge out of the window (a thin gold line with a soft glow, fading out toward its
--- end), the spark that glides in along it, and the kind's buttons along the top from the screen
--- edge.
+-- BuildHeader makes the title on the body's inner side, the cloud round it (soft puffs of glow, no line anywhere,
+-- breathing slowly), and the kind's buttons along the top from the screen edge.
 ---@param text string
 function panelProto:BuildHeader(text)
   local frame = self.frame
@@ -4857,12 +4401,7 @@ function panelProto:BuildHeader(text)
   self.ghosts = {}
   self.ghostPool = {}
 
-  local cloud = { puffs = {}, pool = {}, time = 0, swell = 0 }
-  cloud.join = frame:CreateTexture(nil, "ARTWORK", nil, 1)
-  self.ribbonLines = {}
-  self.ribbonPool = {}
-  self.ribbonLength = style.RIBBON_LENGTH
-
+  local cloud = { puffs = {}, pool = {}, time = 0 }
   cloud.driver = CreateFrame("Frame", nil, frame)
   -- A child of the panel: it runs only while the panel shows.
   cloud.driver:SetScript("OnUpdate", function(_, elapsed)
@@ -4871,11 +4410,6 @@ function panelProto:BuildHeader(text)
   end)
   self.cloud = cloud
 
-  local spark = frame:CreateTexture(nil, "OVERLAY")
-  spark:SetAlpha(0)
-  self.spark = spark
-
-  self:BuildBraid()
   self:BuildTitleButton()
 
   -- The side rail's strip (Header.Buttons.Rail): over the body's fill and feather, under its edge and
@@ -4898,8 +4432,7 @@ function panelProto:BuildHeader(text)
 end
 
 -- styleHeader draws the header from the theme (Header, Layout): the title in its role where it goes,
--- the cloud's puffs (as many as it lists, or none), the ribbon's lines (as many as its glow lists,
--- at its length and thickness, or none), the spark, the title's glow, the braid, and the buttons (their
+-- the cloud's puffs (as many as it lists, or none), the title's glow, and the buttons (their
 -- size, icons and tint), then lays the cloud and the buttons out.
 ---@private
 function panelProto:styleHeader()
@@ -4938,79 +4471,13 @@ function panelProto:styleHeader()
       t:Show()
       table.insert(cloud.puffs, { texture = t, period = 4 + (i % 4) * 0.9, phase = i * 1.7 })
     end
-    style:Paint(cloud.join, { Texture = C.Texture, Color = C.Join.Color, BlendMode = C.BlendMode })
-    pixel:Size(cloud.join, C.Join.Size, C.Join.Size)
-    cloud.join:Show()
-  else
-    cloud.join:Hide()
   end
   for i = #cloud.puffs + 1, #cloud.pool do
     cloud.pool[i]:Hide()
   end
 
-  -- The ribbon: a line per glow entry ({ offset, alpha }), fading out toward its far end.
-  local R = H.Ribbon
-  self.ribbonLines = {}
-  local glows = R and R.Glow or {}
-  for i, glow in ipairs(glows) do
-    local line = self.ribbonPool[i]
-    if line == nil then
-      line = frame:CreateTexture(nil, "ARTWORK", nil, 0)
-      line:SetColorTexture(1, 1, 1, 1)
-      self.ribbonPool[i] = line
-    end
-    table.insert(self.ribbonLines, line)
-    line:SetSize(self.ribbonLength, pixel:Length(line, R.Thickness))
-    line.raise = glow[1]
-    if left then
-      line:SetGradient("HORIZONTAL", style:CreateColor(R.Color, glow[2]), style:CreateColor(R.Color, 0))
-    else
-      line:SetGradient("HORIZONTAL", style:CreateColor(R.Color, 0), style:CreateColor(R.Color, glow[2]))
-    end
-    line:SetBlendMode(R.BlendMode or "ADD")
-    line:Show()
-  end
-  for i = #glows + 1, #self.ribbonPool do
-    self.ribbonPool[i]:Hide()
-  end
-  -- The brightest line, the spark's path; with no ribbon, an unseen one where it would start.
-  if self.ribbonPool[1] == nil then
-    local line = frame:CreateTexture(nil, "ARTWORK", nil, 0)
-    line:SetColorTexture(1, 1, 1, 1)
-    line.raise = 0
-    line:Hide()
-    self.ribbonPool[1] = line
-  end
-  self.ribbon = self.ribbonLines[1] or self.ribbonPool[1]
-  for i, glow in ipairs(glows) do
-    if glow[1] == 0 then
-      self.ribbon = self.ribbonLines[i]
-      break
-    end
-  end
-
-  -- Painted, the spark and the title's glow keep the alpha they show: a texture's alpha is its vertex
-  -- color's (paintEdges), and Paint colors them. Painting the glow left it lit until it was hovered
-  -- (reported in game).
-  local spark, S = self.spark, H.Spark
-  spark:ClearAllPoints()
-  spark:SetPoint("CENTER", self.ribbon, left and "LEFT" or "RIGHT", 0, 0)
-  if S then
-    local alpha = spark:GetAlpha()
-    style:Paint(spark, { Texture = S.Texture, Color = S.Color, BlendMode = S.BlendMode or "ADD" })
-    spark:SetAlpha(alpha)
-    pixel:Size(spark, S.Size, S.Size)
-    spark:Show()
-  else
-    tween:Stop(spark)
-    spark:SetAlpha(0)
-    spark:Hide()
-    -- Its shimmer swelled the cloud; with no spark, nothing would settle it. Not drawn here: the cloud's puffs, made
-    -- again above, are laid out and drawn below (LayoutCloud). Drawn here they had no place yet, which failed, and
-    -- the cloud stayed at full strength, added as light (reported with the shimmer turned off, next-themes.md §20).
-    self.cloud.swell = 0
-  end
-
+  -- Painted, the title's glow keeps the alpha it shows: a texture's alpha is its vertex color's (paintEdges), and Paint
+  -- colors it. Painting the glow left it lit until it was hovered (reported in game).
   for _, part in ipairs({ { self.titleGlow, H.TitleGlow }, { self.itemDropGlow, self:itemDropGlowSpec() } }) do
     local glow, G = part[1], part[2]
     glow:ClearAllPoints()
@@ -5026,7 +4493,6 @@ function panelProto:styleHeader()
     end
   end
 
-  self:styleBraid()
   self:styleRail()
   for _, button in ipairs(self.headerButtons) do
     pixel:Size(button, style.HEADER_BUTTON, style.HEADER_BUTTON)
@@ -5150,30 +4616,12 @@ end
 
 -- placeTitleRow puts what is drawn about the title on whole pixels (docs/next-pixel-perfect.md), from the
 -- body's corner on the title's side by whole-pixel offsets, never from the title text's middle or its far
--- edge (the client's measure of the text, between pixels): the ribbon's lines out of the window from its
--- hard edge, the cloud's join where they end, the glow behind the title. The title's middle is its top
--- plus half its font's height (a whole number of pixels), rounded down.
+-- edge (the client's measure of the text, between pixels): the glows behind the title and its button.
 function panelProto:placeTitleRow()
   local H = style.Theme.Header
   local body, left = self.body, self.side == "LEFT"
-  local corner = left and "TOPRIGHT" or "TOPLEFT"
   local _, fontHeight = self.title:GetFont()
   local top = pixel:Snap(body, style.TITLE_TOP)
-  local middle = top + pixel:Floor(body, (fontHeight or 0) / 2)
-  for _, line in ipairs(self.ribbonPool) do
-    local thickness = line:GetHeight()
-    local lineTop = middle - pixel:Snap(body, line.raise or 0) - pixel:Floor(body, thickness / 2)
-    line:ClearAllPoints()
-    if left then
-      line:SetPoint("TOPLEFT", body, "TOPRIGHT", 0, -lineTop)
-    else
-      line:SetPoint("TOPRIGHT", body, "TOPLEFT", 0, -lineTop)
-    end
-  end
-  local join = self.cloud.join
-  local half = pixel:Floor(body, join:GetWidth() / 2)
-  join:ClearAllPoints()
-  join:SetPoint("TOPLEFT", body, corner, -half, -(middle - pixel:Floor(body, join:GetHeight() / 2)))
   -- The title's glow and the item drop's, each X past the title's text on each side and Y above and below it.
   for _, part in ipairs({ { self.titleGlow, H.TitleGlow }, { self.itemDropGlow, self:itemDropGlowSpec() } }) do
     local glow, G = part[1], part[2]
@@ -5204,9 +4652,22 @@ function panelProto:placeTitleRow()
   button:SetSize(pixel:Ceil(body, self:titleWidth()) + 16, (fontHeight or 0) + 12)
 end
 
--- BuildTitleButton makes the title a button (next.md §12): a click chains the bag to its partner,
--- puts it back, or moves both across, and a right click does what its kind says (OnTitleRightClick);
--- the pointer over it lights a soft glow behind the title and says what a click does.
+-- TitleMoveHint says how a small panel's title moves it, for its tooltip: locked (Held), how to unlock it
+-- (docs/next-bag-anchor.md); else that a drag moves it. Nil for a full panel, which rests at its screen edge.
+---@return string?
+function panelProto:TitleMoveHint()
+  if not self:IsSmall() then
+    return nil
+  end
+  if self:Held() then
+    return L:G("Locked in place: unlock it with its anchor button.")
+  end
+  return L:G("Drag to move it.")
+end
+
+-- BuildTitleButton makes the title a button: a right click does what its kind says (OnTitleRightClick), a drag moves a
+-- small panel, and an item dropped on it goes in a category, where the theme takes it there (Header.ItemDrop); the pointer
+-- over it lights a soft glow behind the title and names the bag, with what its title does.
 function panelProto:BuildTitleButton()
   local frame = self.frame
   local glow = frame:CreateTexture(nil, "ARTWORK", nil, -3)
@@ -5227,9 +4688,7 @@ function panelProto:BuildTitleButton()
     end
     if mouse == "RightButton" then
       self:OnTitleRightClick(ctx)
-      return
     end
-    chain:Click(ctx, self)
   end)
   -- An item dropped on the title goes in a category, where the theme takes it there (Header.ItemDrop).
   addon.SetScript(button, "OnReceiveDrag", function(ctx)
@@ -5255,7 +4714,10 @@ function panelProto:BuildTitleButton()
     self:lightTitle(true)
     GameTooltip:SetOwner(button, point)
     GameTooltip:SetText(self.label)
-    GameTooltip:AddLine(chain:Tooltip(self), 1, 1, 1, true)
+    local move = self:TitleMoveHint()
+    if move ~= nil then
+      GameTooltip:AddLine(move, 1, 1, 1, true)
+    end
     local hint = self:TitleRightClickHint()
     if hint ~= nil then
       GameTooltip:AddLine(hint, 0.8, 0.8, 0.8, true)
@@ -5367,214 +4829,6 @@ function panelProto:lightTitle(on)
       glow:SetAlpha(v)
     end,
   })
-end
-
--- BuildBraid makes this bag's half of the braid (next.md §12), hidden until it couples: two strands
--- of additive gold lines, the lights that run along them, and the knot in the middle of the gap.
-function panelProto:BuildBraid()
-  -- Its own layer above the panel: a coupled bag's grown feather reaches into the other bag's half
-  -- of the gap, and would cover that half if the braid were drawn with the panel's own regions.
-  local frame = CreateFrame("Frame", nil, self.frame)
-  frame:SetAllPoints(self.frame)
-  frame:SetFrameLevel(self.frame:GetFrameLevel() + 40)
-  local braid = { strands = { {}, {} }, linePools = { {}, {} }, beads = {}, beadPool = {}, amount = 0, half = 0,
-    chained = false, phase = 0, time = 0, swell = 0, layer = frame }
-  braid.knot = frame:CreateTexture(nil, "ARTWORK", nil, 3)
-  braid.knot:Hide()
-  self.braid = braid
-end
-
--- styleBraid draws the braid's parts from the theme (Chain): as many segments per strand and beads as
--- it says, in its colors and thickness; the ones it no longer uses are hidden.
----@private
-function panelProto:styleBraid()
-  local C, braid = style.Chain, self.braid
-  for s = 1, 2 do
-    local pool = braid.linePools[s]
-    braid.strands[s] = {}
-    for i = 1, C.Segments do
-      local line = pool[i]
-      if line == nil then
-        line = braid.layer:CreateLine(nil, "ARTWORK", nil, 1)
-        line:SetColorTexture(1, 1, 1, 1)
-        line:Hide()
-        pool[i] = line
-      end
-      line:SetVertexColor(style:RGBA(C.Color))
-      line:SetBlendMode("ADD")
-      line:SetThickness(C.Thickness)
-      braid.strands[s][i] = line
-    end
-    for i = C.Segments + 1, #pool do
-      pool[i]:Hide()
-    end
-  end
-  braid.beads = {}
-  for i = 1, C.Beads do
-    local bead = braid.beadPool[i]
-    if bead == nil then
-      bead = braid.layer:CreateTexture(nil, "ARTWORK", nil, 2)
-      bead:Hide()
-      braid.beadPool[i] = bead
-    end
-    style:Paint(bead, { Texture = "Glow", Color = C.BeadColor, BlendMode = "ADD" })
-    bead:SetSize(C.BeadSize, C.BeadSize)
-    braid.beads[i] = bead
-  end
-  for i = C.Beads + 1, #braid.beadPool do
-    braid.beadPool[i]:Hide()
-  end
-  style:Paint(braid.knot, { Texture = "Glow", Color = C.KnotColor, BlendMode = "ADD" })
-  braid.knot:SetSize(C.KnotSize, C.KnotSize)
-  self:applyBraid()
-end
-
--- fitRibbon sets the ribbon's length for the braid's state (its base, shortened toward the middle of the gap as the
--- bags couple: SetCoupling) in whole pixels on the panel's grid (docs/next-pixel-perfect.md): as the bags couple it
--- shortens a pixel at a time, and on a new grid (a Bag Scale changed while the panel is open, takeScale) it is
--- worked out again from its base, never a length rounded to the old grid.
----@private
-function panelProto:fitRibbon()
-  local braid, base = self.braid, self:RibbonBase()
-  self.ribbonLength = pixel:Length(self.frame, base + (math.min(braid.half, base) - base) * braid.amount)
-  for _, line in ipairs(self.ribbonLines) do
-    line:SetWidth(self.ribbonLength)
-  end
-end
-
--- SetCoupling draws this bag's half of the braid: amount from 0 (straight ribbon, no braid) to 1,
--- half the gap's width, whether it is the chained bag (which shows the knot), and how far the braid
--- has turned. Its ribbon reaches the middle of the gap as it couples, its ribbon sparkles stay on its
--- side, and its inner feather grows toward feather wide (into the gap, past its frame).
----@param amount number
----@param half number
----@param chained boolean
----@param phase number
----@param time number
----@param feather number The inner feather's width when fully coupled.
-function panelProto:SetCoupling(amount, half, chained, phase, time, feather)
-  local braid = self.braid
-  braid.amount, braid.half, braid.chained, braid.phase, braid.time = amount, half, chained, phase, time
-  self:growFeather((feather - style.FEATHER) * amount)
-  self:fitRibbon()
-  self.coupled = amount > 0
-  local S = style.Theme.Sparkles or {}
-  local o, ribbon = self.sparkles.options, S.Ribbon
-  if amount > 0 then
-    -- Ribbon sparkles die before the middle of the gap, so none drifts over the other bag.
-    self.sparkSpread = half * 0.3
-    o.Life = { 1.0, 1.6 }
-    o.Speed = { 3, half * 0.5 / 1.6 }
-  elseif ribbon then
-    self.sparkSpread = self:SparkSpreadBase()
-    o.Life = ribbon.Life
-    o.Speed = ribbon.Speed
-  end
-  local e, edge = self.edgeSparkles.options, S.Edge
-  if amount > 0 and self:IsSmall() then
-    -- Two small bags braided (docs/next-small-mode.md): their gap can be narrow, so the edge
-    -- sparkles die before the middle of it, never over the other bag (born up to 24 out, half the
-    -- gap at least 32: 24 + half * 0.5 stays below the gap).
-    e.Life = { 1.0, 1.6 }
-    e.Speed = { 3, math.max(3, half * 0.5 / 1.6) }
-  elseif edge then
-    e.Life = edge.Life
-    e.Speed = edge.Speed
-  end
-  self:applyBraid()
-end
-
--- growFeather widens the inner feather by grow pixels past the frame's inner edge, into the gap; it
--- still starts at the body edge.
----@private
----@param grow number
-function panelProto:growFeather(grow)
-  local feather, frame = self.feather, self.frame
-  grow = pixel:Snap(frame, grow)
-  if self.side == "LEFT" then
-    feather:SetPoint("TOPRIGHT", frame, "TOPRIGHT", grow, 0)
-    feather:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", grow, 0)
-  else
-    feather:SetPoint("TOPLEFT", frame, "TOPLEFT", -grow, 0)
-    feather:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -grow, 0)
-  end
-  feather:SetWidth(pixel:Length(frame, style.FEATHER) + grow)
-end
-
--- applyBraid lays this bag's half of the braid out. A strand's height above the ribbon at d pixels
--- from the body edge is the same function of the distance from the middle of the gap on both bags,
--- so the halves meet: s = (d - half) on the left bag, (half - d) on the right one, turning with the
--- braid; it swells from nothing at the body to the full amplitude in the middle, and the second
--- strand mirrors the first, so they cross. The strand in front (by the turn) is brighter.
----@private
-function panelProto:applyBraid()
-  local braid, C = self.braid, style.Chain
-  local shown = braid.amount > 0 and braid.half > 0 and C.Braid ~= false
-  if not shown then
-    for _, strand in ipairs(braid.strands) do
-      for _, line in ipairs(strand) do
-        line:Hide()
-      end
-    end
-    for _, bead in ipairs(braid.beads) do
-      bead:Hide()
-    end
-    braid.knot:Hide()
-    return
-  end
-  local point, joinX = self:TitleJoin()
-  local out, h, n = self:Outward(), braid.half, C.Segments
-  local amp = C.Amplitude * braid.amount
-  local k = 2 * math.pi / C.Wavelength
-  local function at(d, sign)
-    local s = (d - h) * out
-    return sign * amp * math.sin(math.pi * d / (2 * h)) * math.sin(k * s + braid.phase), s
-  end
-  for strand = 1, 2 do
-    local sign = strand == 1 and 1 or -1
-    for i, line in ipairs(braid.strands[strand]) do
-      local d0, d1 = h * (i - 1) / n, h * i / n
-      local y0 = at(d0, sign)
-      local y1, s1 = at(d1, sign)
-      line:SetStartPoint(point, self.title, joinX + out * d0, y0)
-      line:SetEndPoint(point, self.title, joinX + out * d1, y1)
-      local front = sign * math.cos(k * s1 + braid.phase)
-      line:SetAlpha(C.Alpha * braid.amount * (1 - C.Depth * (1 - front) / 2))
-      line:Show()
-    end
-  end
-  for i, bead in ipairs(braid.beads) do
-    local u = (braid.time / C.BeadTime + (i - 1) / #braid.beads) % 1
-    local d = u * h
-    local y = at(d, i % 2 == 0 and -1 or 1)
-    bead:SetPoint("CENTER", self.title, point, joinX + out * d, y)
-    bead:SetAlpha(math.sin(math.pi * u) * braid.amount)
-    bead:Show()
-  end
-  local knot = braid.knot
-  if braid.chained then
-    knot:SetPoint("CENTER", self.title, point, joinX + out * h, at(h, 1))
-    knot:SetAlpha(C.KnotAlpha * braid.amount * (1 + C.KnotSwell * braid.swell))
-    knot:Show()
-  else
-    knot:Hide()
-  end
-end
-
--- BurstKnot flashes the knot and bursts sparkles from it, as the pair couples.
-function panelProto:BurstKnot()
-  local braid = self.braid
-  tween:Play(braid.knot, {
-    duration = style.Time.Couple,
-    from = 1,
-    to = 0,
-    onUpdate = function(v)
-      braid.swell = v
-      self:applyBraid()
-    end,
-  })
-  local knot = style.Theme.Sparkles and style.Theme.Sparkles.Knot
-  self.knotSparkles:Burst(knot and knot.Burst or 0)
 end
 
 -- LayoutHeader lines the shown header buttons up from the screen edge, so a hidden one leaves
@@ -6126,9 +5380,8 @@ function panelProto:styleFooter()
   end
 end
 
--- BuildSparkles makes the three emitters: one out of the title's cloud, one around the title's
--- ribbon, one along the feathered
--- edge, both drifting out of the window.
+-- BuildSparkles makes the two emitters: one out of the title's cloud, and one along the feathered edge, drifting out of
+-- the window.
 function panelProto:BuildSparkles()
   local fx = CreateFrame("Frame", nil, self.frame)
   fx:SetAllPoints(self.frame)
@@ -6137,17 +5390,17 @@ function panelProto:BuildSparkles()
   -- Which way is in, across the cloud (the panel's side, which never changes).
   local _, _, inward = self:TitleJoin()
   -- From the panel's top left, for its size now: the title's side the join is measured from (its
-  -- left edge on the backpack, its right on the bank), where the ribbon starts, and the body's inner
-  -- edge.
+  -- left edge on the backpack, its right on the bank), the window's hard edge in the title's row, and the
+  -- body's inner edge.
   local function titleEdge()
     if self.side == "LEFT" then
       return self:BodyLeft() + self:BodyWidth() - self:TitleStart()
     end
     return self:BodyLeft() + self:TitleStart()
   end
-  -- Where the ribbon starts, from the panel's top left: the window's hard edge, the title's join read now (a theme
-  -- moves the title: its Pad and inset, a side rail).
-  local function ribbonStart()
+  -- The window's hard edge in the title's row, from the panel's top left: the title's join read now (a theme moves the
+  -- title: its Pad and inset, a side rail).
+  local function hardEdge()
     local _, joinX = self:TitleJoin()
     return titleEdge() + joinX
   end
@@ -6160,7 +5413,7 @@ function panelProto:BuildSparkles()
   local function titleMiddle()
     return -(style.TITLE_TOP + 13)
   end
-  -- Born in the cloud above or below the title, never over it, most of them near the join.
+  -- Born in the cloud above or below the title, never over it, most of them near the window's hard edge.
   self.cloudSparkles = sparkles:Create(fx, {
     Direction = out,
     Spawn = function()
@@ -6169,19 +5422,10 @@ function panelProto:BuildSparkles()
       if math.random() < 0.5 then
         y = -y
       end
-      return ribbonStart() + inward * span * math.random() ^ 1.7, titleMiddle() + y
+      return hardEdge() + inward * span * math.random() ^ 1.7, titleMiddle() + y
     end,
   })
-  self.sparkSpread = self:SparkSpreadBase()
-  self.sparkles = sparkles:Create(fx, {
-    Direction = out,
-    Spawn = function()
-      return ribbonStart() + out * math.random() * self.sparkSpread, titleMiddle() + (math.random() * 2 - 1) * 8
-    end,
-  })
-  -- Along the inner feathered edge, chained or not (asked, of an earlier version that stopped them
-  -- while coupled: "let's not do that"). Coupled, they drift into the gap and die before the other
-  -- bag: they travel at most 36 * 4.2 + 24 pixels, the gap is at least 192.
+  -- Along the inner feathered edge.
   self.edgeSparkles = sparkles:Create(fx, {
     Direction = out,
     Spawn = function()
@@ -6189,22 +5433,14 @@ function panelProto:BuildSparkles()
       return innerEdge() + out * math.random() * (edge and edge.Reach or 0), -math.random() * fx:GetHeight()
     end,
   })
-  -- From the knot in the middle of the gap, as the pair couples (BurstKnot).
-  self.knotSparkles = sparkles:Create(fx, {
-    Direction = out,
-    Spawn = function()
-      return ribbonStart() + out * self.braid.half, titleMiddle()
-    end,
-  })
   self:styleSparkles()
 end
 
 -- The emitters and the theme's Sparkles entry for each.
-local EMITTERS = { cloudSparkles = "Cloud", sparkles = "Ribbon", edgeSparkles = "Edge", knotSparkles = "Knot" }
+local EMITTERS = { cloudSparkles = "Cloud", edgeSparkles = "Edge" }
 
 -- styleSparkles gives each emitter the theme's rate, life, size, speed, rise, wobble, spin and alpha
--- (the Sparkles entry of its name), or turns it off (none for its name, or no sparkles at all). A
--- coupled bag's ribbon and edge sparkles keep their shorter lives (SetCoupling).
+-- (the Sparkles entry of its name), or turns it off (none for its name, or no sparkles at all).
 ---@private
 function panelProto:styleSparkles()
   local S = style.Theme.Sparkles
@@ -6219,13 +5455,6 @@ function panelProto:styleSparkles()
     else
       emitter:SetEnabled(false)
     end
-  end
-  if self.coupled then
-    local braid = self.braid
-    self:SetCoupling(braid.amount, braid.half, braid.chained, braid.phase, braid.time,
-      style.FEATHER + (self.feather:GetWidth() - style.FEATHER) / math.max(braid.amount, 1e-6))
-  else
-    self.sparkSpread = self:SparkSpreadBase()
   end
 end
 
@@ -6247,23 +5476,17 @@ function panelProto:StyleParts()
 end
 
 -- ApplyStyle restyles the panel for the theme SonataNext applied: every part (StyleParts), its
--- shape for its size and the theme's sizes (ApplyGeometry), where a chained pair rests, its emitters
--- running again while it shows, and its content drawn again with the theme's sizes (at once while it
+-- shape for its size and the theme's sizes (ApplyGeometry), its emitters running again while it shows, and its content drawn again with the theme's sizes (at once while it
 -- shows, else when it next shows).
 ---@param ctx Context
 function panelProto:ApplyStyle(ctx)
   self:StyleParts()
   self:ApplyGeometry()
-  chain:Update(ctx)
+  panels:Update(ctx)
   local shown = self.frame:IsShown() and not self.closing
   if shown then
     for field in pairs(EMITTERS) do
-      if field ~= "knotSparkles" then
-        self[field]:Start()
-      end
-    end
-    if not tween:IsPlaying(self.spark) then
-      self:playShimmer()
+      self[field]:Start()
     end
     -- Bursts by this theme's Panel.Glitch (none without one).
     self:scheduleBurst()
@@ -6276,7 +5499,7 @@ end
 -- ApplyScales sizes the panel for the Size tab's scales (docs/next-appearance-size.md): its content is drawn
 -- again at the item buttons' size (at once while it shows, else when it next shows), so each row fits as
 -- many as its width allows. A small panel takes its Bag Scale as it is refitted to the screen (FitSmall):
--- the chain refits every open one after this (chain:ScalesChanged), and a closed one refits as it opens.
+-- NextPanels refits every open one after this (NextPanels:ScalesChanged), and a closed one refits as it opens.
 ---@param ctx Context
 function panelProto:ApplyScales(ctx)
   if self.lastSlotInfo ~= nil then
@@ -6300,11 +5523,11 @@ function panelProto:BuildTabs()
   self.tabs:SetLandHandler(function()
     self:FollowGroups(true)
   end)
-  -- Chained, the gap between the bags follows their tabs' widths (next.md §12); autosized, its height follows the rail's
+  -- Blizzard's panels stand clear of the open companion's tabs (NextUIPanels); autosized, its height follows the rail's
   -- (FollowHeight, a frame on: the rail is shown after its tabs are set); clamped, its clamp rect takes in the rail's tabs at once
   -- (ApplyClamp) and it goes where its place puts it with them (FollowTabs, a frame on too).
   self.tabs:SetResizeHandler(function(ctx)
-    chain:Update(ctx)
+    panels:Update(ctx)
     self:FollowHeight(true)
     self:ApplyClamp()
     self:FollowTabs(true)
@@ -6525,11 +5748,9 @@ end
 function panelProto:WatchKind()
 end
 
--- startEffects starts what moves while the panel shows: its sparkles, ornaments, rain, snow, threads, bats, glass and
--- shimmer.
+-- startEffects starts what moves while the panel shows: its sparkles, ornaments, rain, snow, threads, bats and glass.
 ---@private
 function panelProto:startEffects()
-  self.sparkles:Start()
   self.edgeSparkles:Start()
   self.cloudSparkles:Start()
   self.ornaments:Start()
@@ -6538,7 +5759,6 @@ function panelProto:startEffects()
   self.threads:Start()
   self.bats:Start()
   self.glass:Start()
-  self:playShimmer()
 end
 
 -- OnFrameShown runs whenever the panel's frame shows, every way it does (its OnShow): what a kind draws only while it
@@ -6546,54 +5766,6 @@ end
 ---@param ctx Context
 function panelProto:OnFrameShown(ctx)
   local _ = ctx
-end
-
--- playShimmer glides the spark in along the ribbon from its far end, easing to rest where the
--- ribbon ends at the window's edge, then lets it grow and fade there while the cloud swells and
--- settles, every ShimmerEvery seconds. Everything eases in and out: nothing jumps.
----@private
-function panelProto:playShimmer()
-  local spark, S = self.spark, style.Theme.Header.Spark
-  if not S then
-    return
-  end
-  local out = self:Outward()
-  local inner = self.side == "LEFT" and "LEFT" or "RIGHT"
-  local size = S.Size
-  tween:Play(spark, {
-    duration = style.Time.Shimmer,
-    delay = math.max(0, style.Time.ShimmerEvery - style.Time.Shimmer - style.Time.Absorb),
-    from = 0,
-    to = 1,
-    ease = "linear",
-    onUpdate = function(t)
-      local p = tween.Ease.inOutSine(t)
-      spark:ClearAllPoints()
-      spark:SetPoint("CENTER", self.ribbon, inner, out * (1 - p) * self.ribbonLength, 0)
-      spark:SetSize(size, size)
-      spark:SetAlpha(math.sin(math.pi * t / 2))
-      self:SetCloudSwell(t > 0.6 and ((t - 0.6) / 0.4) ^ 2 or 0)
-    end,
-    onDone = function()
-      tween:Play(spark, {
-        duration = style.Time.Absorb,
-        from = 0,
-        to = 1,
-        ease = "linear",
-        onUpdate = function(t)
-          local grown = size + S.Growth * (1 - (1 - t) ^ 2)
-          spark:SetSize(grown, grown)
-          spark:SetAlpha((1 - t) ^ 1.5)
-          self:SetCloudSwell((1 - t) ^ 2)
-        end,
-        onDone = function()
-          if self.frame:IsShown() and not self.closing then
-            self:playShimmer()
-          end
-        end,
-      })
-    end,
-  })
 end
 
 -- OnShowing runs as the panel starts to open, before it draws.
@@ -6625,8 +5797,6 @@ function panelProto:Show(ctx, slotInfo, onShown)
   self.onShown = { onShown }
   local sliding = self.frame:IsShown()
   self.closing = false
-  self.released = nil
-  self.waiting = false
   PlaySound(self.openSound)
   self:OnShowing(ctx)
   self.frame:Show()
@@ -6641,10 +5811,7 @@ function panelProto:Show(ctx, slotInfo, onShown)
       drew = true
     end
   end
-  -- Where it comes in from and rests (next.md §12): opened again as it slid out, from where it is;
-  -- beside its open anchor, after the anchor, from beyond the anchor's edge; chained to a backpack
-  -- about to open, out of sight until it does; else at its own edge, from its edge.
-  local to = self:RestOffset()
+  -- Where it comes in from: opened again as it slid out, from where it is; else from its own edge.
   if self:IsSmall() then
     -- Where it was left (docs/next-small-mode.md), sliding a short way in from its edge side as it
     -- fades in; opened again as it slid out, from where it is. Fitted either way: what it shows may have
@@ -6652,29 +5819,17 @@ function panelProto:Show(ctx, slotInfo, onShown)
     self.target = 0
     self:FitSmall()
     self:moveIn(sliding and self.offset or self:HiddenOffset(), 0, style.Time.Open, style:Ease("SmallOpen"), 0)
-  elseif sliding then
-    self.target = to
-    self:SetDocked(to == 0)
-    if to == 0 then
-      self:moveIn(self.offset, 0, style.Time.Open, style:Ease("Open"), 0)
-    else
-      self:moveIn(self.offset, to, style.Time.Enter, style:Ease("Enter"), 0)
-    end
-  elseif chain:AnchorOf(self) ~= nil then
-    self:Enter(to, chain:EntranceDelay(self))
-  elseif chain:WaitsForAnchor(self) then
-    self:WaitForAnchor()
   else
     self.target = 0
     self:SetDocked(true)
-    self:moveIn(self:HiddenOffset(), 0, style.Time.Open, style:Ease("Open"), 0)
+    self:moveIn(sliding and self.offset or self:HiddenOffset(), 0, style.Time.Open, style:Ease("Open"), 0)
   end
   self:startEffects()
   self.menuButton:Paint()
   -- Its anchor square shows with it (docs/next-bag-anchor.md).
   self:UpdateAnchor()
   addon.TriggerItemContextChanged()
-  chain:Update(ctx)
+  panels:Update(ctx)
   return drew
 end
 
@@ -6695,32 +5850,18 @@ function panelProto:Hide(ctx)
   self.closing = true
   -- Its anchor square leaves at once, a drag of it ended (docs/next-bag-anchor.md).
   self:UpdateAnchor()
-  -- A bag that hangs from it only while it is open stays where it stands, saved once for this close.
-  chain:Released(self)
-  self.released = true
-  -- Beside its anchor, it leaves through the anchor's edge, beneath the anchor (next.md §12); else
-  -- through its own. Out of sight beyond the far edge, it leaves through its own without crossing
-  -- the screen.
-  local to = chain:ExitOffset(self)
-  local anchor = chain:ShownAnchorOf(self)
-  if to ~= self:HiddenOffset() and anchor ~= nil then
-    self.frame:SetFrameLevel(math.max(1, anchor.frame:GetFrameLevel() - 100))
-  end
+  -- Through its own edge.
+  local to = self:HiddenOffset()
   self.target = to
   local from = self.offset
-  if self:BeyondFarEdge() and to == self:HiddenOffset() then
-    from = to
-  end
-  self.waiting = false
   self:stopBursts()
-  chain:Update(ctx)
+  panels:Update(ctx)
   local function slidOut()
     self.closing = false
     self.frame:Hide()
-    -- What OnHidden does too, for a hide whose OnHide does not run: back at its own level, and the
-    -- bag the chain held for it (chain:Holds) placed again.
+    -- What OnHidden does too, for a hide whose OnHide does not run: back at its own level, and Blizzard's panels told.
     self.frame:SetFrameLevel(PANEL_LEVEL)
-    chain:Update(ctx)
+    panels:Update(ctx)
     addon.TriggerItemContextChanged()
     self:OnSlidOut(ctx)
   end
@@ -6821,8 +5962,7 @@ function panelProto:ShowTitle(text)
 end
 
 -- OnHidden runs on every way the panel hides (the slide's end, Escape hiding it at once): a drag from it
--- ends, what waits in its dock or came from it goes back (NextDock), the slide, the sparkles and the
--- spark stop, and OnClosed runs.
+-- ends, what waits in its dock or came from it goes back (NextDock), the slide and the sparkles stop, and OnClosed runs.
 ---@param ctx Context
 function panelProto:OnHidden(ctx)
   -- Its own flag still set: a parent hid it, and shows it again with it (its OnShow).
@@ -6833,16 +5973,6 @@ function panelProto:OnHidden(ctx)
   self:StopSizing()
   self:StopAnchorDrag()
   self:endSizeGlide()
-  -- Hidden at once (Escape), a bag that hangs from it only while it is open stays where it stands, as Hide has it. Not again at
-  -- the end of Hide's slide, which hides it too: in the slide's 0.24 s its top can move (a glide the close cut short ends where it
-  -- was going), another companion open and the backpack go beside it, or the backpack be dropped, and the place the close saved
-  -- stands. Nor for a parent hiding it (Alt+Z), which closes nothing.
-  if not self.released and not self.hiddenByParent then
-    chain:Released(self)
-  end
-  -- Every close reaches here once: its slide's end, Escape part way through it, or a parent's hide cutting it short, which
-  -- leaves it open with no Show to clear the mark.
-  self.released = nil
   self.closing = false
   -- Its anchor square hides with it, after its close is over: a parent's hide (Alt+Z) part way through the close leaves it open
   -- (found by the bug review: shown again with no Show, its square stayed hidden), and a parent's hide hides both and shows
@@ -6850,23 +5980,16 @@ function panelProto:OnHidden(ctx)
   self:UpdateAnchor()
   self:stopBursts()
   tween:Stop(self)
-  tween:Stop(self.spark)
-  self.spark:SetAlpha(0)
-  self.spark:SetSize(sparkSize(), sparkSize())
-  self:SetCloudSwell(0)
-  self.sparkles:Stop()
   self.edgeSparkles:Stop()
   self.cloudSparkles:Stop()
-  self.knotSparkles:Stop()
   self.ornaments:Stop()
   self.rain:Stop()
   self.snow:Stop()
   self.threads:Stop()
   self.bats:Stop()
   self.glass:Stop()
-  self.waiting = false
   self.frame:SetFrameLevel(PANEL_LEVEL)
-  chain:Update(ctx)
+  panels:Update(ctx)
   self:OnClosed(ctx)
 end
 

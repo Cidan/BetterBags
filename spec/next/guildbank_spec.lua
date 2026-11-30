@@ -58,7 +58,7 @@ local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextButton", "next/controls/button.lua" }, { "NextInput", "next/controls/input.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
   { "NextVendorButton", "next/vendorbutton.lua" }, { "NextGuildButton", "next/guildbutton.lua" }, { "NextGuildBank", "next/guildbank.lua" } }
 for _, m in ipairs(modules) do
   ResetModuleStub(m[1], m[2])
@@ -186,12 +186,10 @@ describe("NextGuildBank", function()
     override(stubs.L, "G", function(_, key) return key end)
     override(stubs.items, "ExpireRecentItems", function() return false end)
     override(stubs.items, "GetAllSlotInfo", function() return { [GUILD] = data.slotInfo } end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- Each bag's Icon Scale (its page's Size tab), at 100%.
     override(stubs.database, "GetNextIconScale", function() return 100 end)
     -- What a small panel reads, whichever test runs first (patterns-specs.md: shuffled, a test had found them missing).
-    override(stubs.database, "GetNextSmallChain", function() return "apart" end)
     override(stubs.database, "GetNextSmallPlace", function() return nil end)
     override(stubs.database, "GetNextSmallCorner", function() return nil end)
     override(stubs.database, "SetNextSmallCorner", function() end)
@@ -335,9 +333,7 @@ describe("NextGuildBank", function()
       assert.are.equal("BetterBagsNextGuildBank", g:GetName())
       assert.are.equal("LEFT", g.side)
       assert.are.equal(GUILD, g.kind)
-      assert.are.equal("companion", g.chainRole)
-      -- Whether the backpack opens with it is the guild banker interaction's (interaction-bags.md).
-      assert.are.same({ "GuildBanker" }, g.interactions)
+      assert.are.equal("companion", g.role)
       assert.is_false(g:IsShown())
       assert.are.equal("HIGH", g.frame:GetFrameStrata())
     end)
@@ -1559,8 +1555,8 @@ describe("NextGuildBank", function()
         render:Flush()
         motion:Step(10)
       end
-      local skip = { [g.spark] = true, [g.braid.layer] = true }
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles", "knotSparkles" }) do
+      local skip = {}
+      for _, key in ipairs({ "edgeSparkles", "cloudSparkles" }) do
         if g[key] ~= nil then skip[g[key].frame] = true end
       end
       for _, puff in ipairs(g.cloud.puffs) do skip[puff.texture] = true end
@@ -1583,7 +1579,6 @@ describe("NextGuildBank", function()
           override(stubs.database, "GetNextSectionSpan", function() return false end)
           override(stubs.database, "GetNextSectionWideRows", function() return 2 end)
           override(stubs.database, "GetNextBagScale", function() return 100 end)
-          override(stubs.database, "GetNextSmallChain", function() return "apart" end)
           override(stubs.database, "GetNextSmallPlace", function() return nil end)
           override(stubs.database, "GetNextSmallSize", function() return nil end)
           override(stubs.database, "GetClampBagsToScreen", function() return true end)

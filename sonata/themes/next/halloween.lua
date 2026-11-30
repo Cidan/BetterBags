@@ -20,7 +20,7 @@ local sonataNext = addon:GetModule('SonataNext')
 --     tail (on a small bag, the cat and a little jack-o'-lantern sit on its top edge); a cobweb in the feather's top
 --     corner, a spider swinging from it; a pumpkin vine curling along the footer; autumn leaves falling down the
 --     feather and behind the items (NextSnow); bats fluttering out of the header now and then; a candlelit glow round
---     the title, a bat gliding in along the black ribbon into it; little stars for sparkles.
+--     the title; little stars for sparkles.
 --   Display text in Creepster (fonts/halloween, Font Diner, SIL Open Font License; its Latin alphabets only, so other
 --     locales draw the client's font), the rest in the client's own; dark ink on the orange, light on the black.
 -- The palette redefines Default's names (Gold, Lavender, Text, Muted...) in candlelight, a witch's purple and dark ink,
@@ -91,7 +91,6 @@ sonataNext:RegisterTheme({
     Shadow = { 0, 0, 0, 0 },
     ButtonIcon = { 0.09, 0.055, 0.04, 1 },
     Art = { 0.95, 0.92, 0.88, 1 },
-    Bead = { 1, 0.92, 0.7, 1 },
     -- The settings window's controls (next-settings.md §6): fields a deeper orange than the page, edged in ink, a
     -- darker one pressed and for a switch's or slider's empty track; a deep red for what deletes.
     ControlFill = { 0.72, 0.36, 0.1, 1 },
@@ -187,7 +186,7 @@ sonataNext:RegisterTheme({
 
   Motion = {
     -- Sections pop into place, a touch past and back, as the smoke clears.
-    Time = { Cascade = 0.36, Stagger = 0.045, ShimmerEvery = 6 },
+    Time = { Cascade = 0.36, Stagger = 0.045 },
     Ease = { Cascade = "outBackSoft" },
     Rise = 10,
   },
@@ -285,12 +284,8 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "Gold", Alpha = 0.3, X = 24, Y = 14, BlendMode = "ADD" },
-    -- A black ribbon out of the window, and a bat gliding in along it into the candlelight round the title.
-    Ribbon = { Length = 300, Thickness = 2, Color = "Ink", BlendMode = "BLEND",
-      Glow = { { 0, 0.9 }, { 1, 0.35 }, { -1, 0.35 } } },
-    Spark = { Texture = "Bat", Size = 30, Growth = 10, Color = "White", BlendMode = "BLEND" },
+    -- Candlelight round the title.
     Cloud = {
-      Join = { Size = 34, Color = "Gold", A = 0.3 },
       Puffs = {
         { F = 0.45, Y = 0, W = false, Wide = 1.15, H = 60, Color = "Gold", A = 0.1 },
         { F = 0.10, Y = 5, W = 54, H = 50, Color = "Gold", A = 0.22 },
@@ -341,8 +336,6 @@ sonataNext:RegisterTheme({
     TwinkleSpeed = 5,
     TwinkleDepth = 0.35,
   },
-
-  Chain = { Color = "Gold", BeadColor = "Bone", KnotColor = "Gold" },
 
   Drag = { Shadow = { Color = "Black", Alpha = 0.3 } },
 

@@ -57,7 +57,7 @@ LoadBetterBagsModule("render/scrollbox.lua")
 for _, m in ipairs({ { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "NextBank", "next/bank.lua" } }) do
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "NextBank", "next/bank.lua" } }) do
   ResetModuleStub(m[1], m[2])
   LoadBetterBagsModule(m[2])
 end
@@ -180,7 +180,6 @@ describe("NextBank", function()
     override(stubs.database, "GetGroupsEnabled", function() return db.groupsEnabled end)
     override(stubs.database, "GetActiveGroup", function() return db.active end)
     override(stubs.database, "SetActiveGroup", function(_, _, id) db.active = id end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- Each bag's Icon Scale (its page's Size tab), at 100%.
     override(stubs.database, "GetNextIconScale", function() return 100 end)
@@ -378,14 +377,6 @@ describe("NextBank", function()
       assert.are.equal("BankFrame", nextBank:Create(ctx()).standIn)
     end)
 
-    -- Whether the backpack opens with it is these interactions' (interaction-bags.md, chain:WaitsForAnchor).
-    it("opens at a banker, and at a Warband banker on a client with one", function()
-      override(addon, "hasWarbank", true)
-      assert.are.same({ "Banker", "AccountBanker" }, nextBank:Create(ctx()).interactions)
-      addon.hasWarbank = false
-      assert.are.same({ "Banker" }, nextBank:Create(ctx()).interactions)
-    end)
-
     it("feathers its right edge out to nothing and takes no clicks there", function()
       local bank = nextBank:Create(ctx())
       local g = bank.feather._gradient
@@ -396,53 +387,24 @@ describe("NextBank", function()
       assert.are.same({ 0, style.FEATHER, 0, 0 }, { bank.frame:GetHitRectInsets() })
     end)
 
-    it("titles itself on its inner side, its ribbon running right out of the window", function()
+    it("titles itself on its inner side", function()
       local bank = nextBank:Create(ctx())
       assert.are.equal("Bank", bank.title:GetText())
       assert.are.same({ "TOPRIGHT", bank.body, "TOPRIGHT", -(style.PAD + 4) + TEXT, -style.TITLE_TOP + TEXT }, { bank.title:GetPoint(1) })
-      local g = bank.ribbon._gradient
-      assert.is_true(g.min.a > g.max.a, "bright at the title, gone at its far end")
     end)
 
-    -- The cloud mirrored (next.md §3): the ribbon enters it from the right, where it is warm, the
-    -- shimmer glides in from the right, and its sparkles are born near the join.
-    it("runs its ribbon into the right of the title's cloud, warm where it enters", function()
+    -- The cloud mirrored (next.md §3): from the window's hard edge on its right, its sparkles born near that edge.
+    it("spreads the title's cloud from the window's hard edge on its right", function()
       local C = style.Cloud
       local bank = nextBank:Create(ctx())
       local edge = style.PAD + 4
       local span = bank.title:GetStringWidth() + edge + C.Pad
-      -- From the body's right edge, the window's hard edge, by whole pixels (docs/next-pixel-perfect.md).
-      local point, to, relative, x = bank.ribbon:GetPoint(1)
-      assert.are.same({ "TOPLEFT", bank.body, "TOPRIGHT", 0 }, { point, to, relative, x })
       assert.is_nil(bank.cloud.tail)
-      local _, fontHeight = bank.title:GetFont()
-      local join = bank.cloud.join
-      local middle = style.TITLE_TOP + math.floor(fontHeight / 2)
-      assert.are.same({ "TOPLEFT", bank.body, "TOPRIGHT", -math.floor(join:GetWidth() / 2),
-        -(middle - math.floor(join:GetHeight() / 2)) }, { join:GetPoint(1) })
       for i, puff in ipairs(bank.cloud.puffs) do
         assert.are.equal(edge - C.Puffs[i].F * span, puff.base.x)
         local p, rel, relPoint, px = puff.texture:GetPoint(1)
         assert.are.same({ "CENTER", bank.title, "RIGHT", puff.base.x }, { p, rel, relPoint, px })
       end
-    end)
-
-    it("glides its shimmer in from the right, to rest at the window's edge", function()
-      local bank = opened()
-      tween:Stop(bank.spark)
-      bank:playShimmer()
-      local driver, xs = tween.driver, {}
-      for _ = 1, math.ceil((style.Time.ShimmerEvery - style.Time.Absorb) / 0.02) do
-        driver:GetScript("OnUpdate")(driver, 0.02)
-        local _, to, point, x = bank.spark:GetPoint(1)
-        if bank.spark:GetAlpha() > 0 then
-          assert.are.same({ bank.ribbon, "LEFT" }, { to, point })
-          table.insert(xs, x)
-        end
-      end
-      assert.is_true(xs[1] > 0.9 * 300, "from the far end, on the right")
-      for i = 2, #xs do assert.is_true(xs[i] <= xs[i - 1], "in, toward the cloud") end
-      assert.are.equal(0, xs[#xs], "at rest at the window's edge")
     end)
 
     -- The fill mirrored (next.md §3): the bank bounces open from the left edge.
@@ -465,12 +427,9 @@ describe("NextBank", function()
       local bank = nextBank:Create(ctx())
       assert.are.equal("LEFT", bank.tabs.side)
       assert.are.same({ "TOPLEFT", bank.body, "TOPRIGHT", 0, -style.CONTENT_TOP }, { bank.tabs.frame:GetPoint(1) })
-      assert.are.equal(1, bank.sparkles.options.Direction)
       assert.are.equal(1, bank.edgeSparkles.options.Direction)
       local C = style.Cloud
       local join = style.BODY_WIDTH
-      local x = bank.sparkles.options.Spawn()
-      assert.is_true(x >= join, "born at the ribbon's start or past it")
       assert.are.equal(1, bank.cloudSparkles.options.Direction)
       local near = 0
       math.randomseed(7)

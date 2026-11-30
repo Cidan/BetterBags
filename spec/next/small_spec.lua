@@ -85,7 +85,7 @@ libWindow.SavePosition = libWindow.SavePosition or function() end
 local modules = { { "Anchor", "frames/anchor.lua" }, { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
   { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
   { "NextScreenCard", "next/screencard.lua" }, { "NextCurrencyTracker", "next/currencytracker.lua" }, { "NextCurrencyStrip", "next/currencystrip.lua" }, { "Async", "core/async.lua" }, { "FoodDrink", "data/fooddrink.lua" }, { "NextFoodDrinkBar", "next/fooddrinkbar.lua" }, { "NextBag", "next/bag.lua" }, { "NextBank", "next/bank.lua" } }
@@ -98,7 +98,7 @@ local nextBag = addon:GetModule("NextBag")
 local nextBank = addon:GetModule("NextBank")
 local nextPanel = addon:GetModule("NextPanel")
 local nextDrag = addon:GetModule("NextDrag")
-local chain = addon:GetModule("NextChain")
+local panels = addon:GetModule("NextPanels")
 local style = addon:GetModule("NextStyle")
 local tween = addon:GetModule("NextTween")
 local pixel = addon:GetModule("NextPixel")
@@ -167,9 +167,9 @@ describe("BetterBags Next's small mode", function()
     tween:Init()
     motion:Init()
     nextDrag:Init()
-    chain:Init()
+    panels:Init()
     sent, buttons, placed = {}, {}, {}
-    db = { size = "small", places = {}, corners = {}, screens = {}, anchors = {}, sizes = {}, smallChain = "apart",
+    db = { size = "small", places = {}, corners = {}, screens = {}, anchors = {}, sizes = {},
       view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID }, active = { [BACKPACK] = 1, [BANK] = 10 } }
     slots = {
       [BACKPACK] = { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = { item("0_1", "Herbs") } } } },
@@ -227,9 +227,6 @@ describe("BetterBags Next's small mode", function()
     override(stubs.database, "SetNextSmallSize", function(_, kind, w, h)
       db.sizes[kind] = w ~= nil and { w, h } or nil
     end)
-    override(stubs.database, "GetNextSmallChain", function() return db.smallChain end)
-    override(stubs.database, "SetNextSmallChain", function(_, layout) db.smallChain = layout end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- Clamp Bags to Screen (window.md §3a): on here, so a small panel stays on the screen; off by default.
     db.clamp = true
     override(stubs.database, "GetClampBagsToScreen", function() return db.clamp end)
@@ -337,7 +334,6 @@ describe("BetterBags Next's small mode", function()
       assert.are.same({ "BOTTOMRIGHT", bag.frame, "BOTTOMRIGHT", 0, 0 }, { bag.body:GetPoint(2) })
       assert.are.same({ "TOPLEFT", bag.frame, "TOPLEFT", 0, 0 }, { bag.fill:GetPoint(1) })
       assert.are.same({ "BOTTOMRIGHT", bag.frame, "BOTTOMRIGHT", 0, 0 }, { bag.fill:GetPoint(2) })
-      assert.is_false(bag.outerFeather:IsShown())
     end)
 
     it("draws a faint lavender edge all round, which the full panel has not", function()
@@ -354,21 +350,12 @@ describe("BetterBags Next's small mode", function()
       for _, edge in ipairs(full.edges) do assert.is_false(edge:IsShown()) end
     end)
 
-    it("has a shorter beam", function()
-      local bag = nextBag:Create(ctx())
-      assert.are.equal(style.Small.Ribbon, bag.ribbonLength)
-      for _, line in ipairs(bag.ribbonLines) do assert.are.equal(style.Small.Ribbon, line:GetWidth()) end
-    end)
-
     -- Sparkles are born where the panel's parts are: the backpack's inner side is its left edge.
-    it("sends its edge sparkles out of its inner side, and its ribbon sparkles along its ribbon", function()
+    it("sends its edge sparkles out of its inner side", function()
       local bag = nextBag:Create(ctx())
       for _ = 1, 20 do
         local x = bag.edgeSparkles.options.Spawn()
         assert.is_true(x <= 0 and x >= -24, "edge sparkle at " .. x)
-        local rx = bag.sparkles.options.Spawn()
-        -- The ribbon starts at the body's left edge: the title is PAD + 4 in, the join PAD + 4 out.
-        assert.is_true(rx <= 0 and rx >= -bag.sparkSpread, "ribbon sparkle at " .. rx)
       end
       local bank = nextBank:Create(ctx())
       for _ = 1, 20 do
@@ -788,10 +775,7 @@ describe("BetterBags Next's small mode", function()
       assert.are.same({ 1280 - style.BODY_WIDTH, 720 }, { topLeft(bag) })
     end)
 
-    -- The layout full mode saved (nextChain) is kept for full mode, and must not send a small bag
-    -- off through its partner's edge, across the screen.
-    it("closes toward its own edge side even with a chain layout saved", function()
-      override(stubs.database, "GetNextChain", function() return "left" end)
+    it("closes toward its own edge side beside an open companion", function()
       local bank = nextBank:Create(ctx())
       local bag = nextBag:Create(ctx())
       bank:Show(ctx())
@@ -803,19 +787,6 @@ describe("BetterBags Next's small mode", function()
       assert.are.equal(style.Small.Slide, bag.offset)
     end)
 
-    it("is never chained, nor waits for its partner", function()
-      override(stubs.database, "GetNextChain", function() return "right" end)
-      local bank = nextBank:Create(ctx())
-      bank:Show(ctx())
-      assert.is_false(bank.waiting)
-      local bag = nextBag:Create(ctx())
-      bag:Show(ctx())
-      finishTweens()
-      assert.is_nil((chain:Pair()))
-      assert.are.equal(0, bank.offset)
-      assert.are.equal("small", chain:Click(ctx(), bank))
-      assert.are.equal("Drag to move it.", chain:Tooltip(bank))
-    end)
   end)
 
   -- Dragging its title row (or the title) moves it, and each kind of bag keeps its place.
@@ -908,7 +879,7 @@ describe("BetterBags Next's small mode", function()
       local renders = 0
       override(render, "Invalidate", function(_, d) if d == bag.root then renders = renders + 1 end end)
       UIParent:_SetRect(0, 0, 1280, 720)
-      chain:Update(ctx(), true)
+      panels:Update(ctx(), true)
       assert.are.equal(math.floor(720 * style.Small.Height), bag.frame:GetHeight())
       -- As far from the right edge as on the screen it was placed on ("on a screen of another size"), its top the screen's.
       assert.are.same({ 1400 - (1920 - 1280), 720 }, { topLeft(bag) })
@@ -1046,120 +1017,12 @@ describe("BetterBags Next's small mode", function()
         local bag = backpack()
         assert.are.equal(1700, (topLeft(bag)))
         UIParent:_SetRect(0, 0, 1280, 720)
-        chain:Update(ctx(), true)
+        panels:Update(ctx(), true)
         local from = grab(bag)
         assert.are.equal(pixel:Snap(UIParent, 1280 - const.BAG_REACH - from), (topLeft(bag)))
         UIParent:_SetRect(0, 0, 1920, 1200)
-        chain:Update(ctx(), true)
+        panels:Update(ctx(), true)
         assert.are.equal(1700, (topLeft(bag)), "back where it was")
-      end)
-
-      -- It hangs from its anchor (#1267): kept on the screen by itself, it stopped while the anchor moved on.
-      it("leaves the bag beside an open anchor beside it, past the edge too", function()
-        db.smallChain = "companion"
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = backpack()
-        assert.are.equal(bank, chain:SmallAnchorOf(bag), "chained beside the bank")
-        drag(bank, UIParent:GetWidth() - 200, 700)
-        local ax, ay = topLeft(bank)
-        local x, y = chain:ChainedPlace(bag, bank, ax, ay)
-        assert.is_true(x >= UIParent:GetWidth(), "wholly past the right edge")
-        assert.are.same({ pixel:Snap(UIParent, x), pixel:Snap(UIParent, y) }, { topLeft(bag) })
-      end)
-
-      -- Let go by an anchor that closes, it no longer hangs from it: a strip of its title row comes back on the screen at once
-      -- (found by the bug review: the backpack carried past the right edge beside the bank stayed there once the bank closed).
-      it("glides a bag carried past the edge back to a strip of its title row when its anchor closes", function()
-        db.smallChain = "companion"
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = backpack()
-        drag(bank, UIParent:GetWidth() - 200, 700)
-        assert.is_true((topLeft(bag)) >= UIParent:GetWidth(), "carried wholly past the right edge")
-        bank:Hide(ctx())
-        assert.is_true(tween:IsPlaying(bag), "a glide, not a jump")
-        finishTweens()
-        local from = grab(bag)
-        assert.are.equal(pixel:Snap(UIParent, UIParent:GetWidth() - const.BAG_REACH - from), (topLeft(bag)))
-      end)
-
-      -- Found by the second bug review: a glide started on top of its open slide cut it short, whose end says it has shown (its
-      -- contents load then), and one on top of its glide into its spot jumped its frame to where that glide was going.
-      it("lets a companion finish opening before it glides back within reach", function()
-        db.smallChain = "backpack"
-        local bag = backpack()
-        drag(bag, 10, 700)
-        local bank = nextBank:Create(ctx())
-        local shown = 0
-        bank:Show(ctx(), nil, function() shown = shown + 1 end)
-        for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-        assert.is_true(tween:IsPlaying(bank), "its open slide")
-        bag:Hide(ctx())
-        finishTweens()
-        assert.are.equal(1, shown, "it finished opening")
-        local _, to = grab(bank)
-        assert.are.equal(pixel:Snap(UIParent, const.BAG_REACH - to), (topLeft(bank)), "then glided back within reach")
-      end)
-
-      it("does not jump a bag gliding into its spot when its anchor lets it go, and glides it back within reach after", function()
-        db.smallChain = "companion"
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = backpack()
-        drag(bank, UIParent:GetWidth() - 200, 700)
-        finishTweens()
-        override(bag.tabs, "Width", function() return 140 end)
-        chain:Update(ctx())
-        assert.is_true(tween:IsPlaying(bag), "gliding into its spot (the gap changed)")
-        for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-        local x0 = topLeft(bag)
-        bank:Hide(ctx())
-        assert.is_true(math.abs(topLeft(bag) - x0) < 1, string.format("jumped %.1f in the frame of the close", topLeft(bag) - x0))
-        finishTweens()
-        local from = grab(bag)
-        assert.are.equal(pixel:Snap(UIParent, UIParent:GetWidth() - const.BAG_REACH - from), (topLeft(bag)))
-      end)
-
-      it("says what it did when its anchor lets it go, for the call trace", function()
-        db.smallChain = "companion"
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = backpack()
-        assert.are.equal("chained", bag:FollowReach(), "beside an open anchor")
-        bank:Hide(ctx())
-        finishTweens()
-        assert.are.equal("kept", bag:FollowReach(), "within reach")
-        db.clamp = true
-        assert.are.equal("on", bag:FollowReach())
-        db.clamp = false
-        bag:Hide(ctx())
-        finishTweens()
-        assert.are.equal("closed", bag:FollowReach())
-      end)
-
-      it("leaves a bag its anchor lets go where it stood while a strip of its title row is on the screen", function()
-        db.smallChain = "companion"
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = backpack()
-        drag(bank, UIParent:GetWidth() - bank.frame:GetWidth() - 300, 700)
-        local x, y = topLeft(bag)
-        assert.is_true(x + bag.frame:GetWidth() > UIParent:GetWidth(), "hanging past the right edge")
-        assert.are.equal("kept", select(3, bag:ReachPlace(x, y)), "within reach")
-        bank:Hide(ctx())
-        finishTweens()
-        assert.are.same({ x, y }, { topLeft(bag) })
-      end)
-
-      it("glides a companion carried past the edge back to a strip of its title row when the backpack closes", function()
-        db.smallChain = "backpack"
-        local bag = backpack()
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        assert.are.equal(bag, chain:SmallAnchorOf(bank), "chained beside the backpack")
-        drag(bag, 10, 700)
-        local x = topLeft(bank)
-        assert.is_true(x + bank.frame:GetWidth() <= 0, "carried wholly past the left edge")
-        bag:Hide(ctx())
-        assert.is_true(tween:IsPlaying(bank), "a glide, not a jump")
-        finishTweens()
-        local _, to = grab(bank)
-        assert.are.equal(pixel:Snap(UIParent, const.BAG_REACH - to), (topLeft(bank)))
       end)
 
       -- Its frame is placed in its own units (its offsets at its scale), its place in the screen's.
@@ -1189,7 +1052,7 @@ describe("BetterBags Next's small mode", function()
       local corner = cornerFor(bag, 1400, 1100)
       assert.are.same(corner, db.corners[BACKPACK])
       UIParent:_SetRect(0, 0, 1280, 720)
-      chain:Update(ctx(), true)
+      panels:Update(ctx(), true)
       local h = math.floor(720 * style.Small.Height)
       assert.are.equal(h, bag.frame:GetHeight())
       local right, bottom = corner[1] - (1920 - 1280), math.min(corner[2], 720 - h)
@@ -1205,7 +1068,7 @@ describe("BetterBags Next's small mode", function()
     describe("on a screen of another size", function()
       local function screen(width, height)
         UIParent:_SetRect(0, 0, width, height)
-        chain:Update(ctx(), true)
+        panels:Update(ctx(), true)
       end
 
       local function backpack()
@@ -1416,29 +1279,13 @@ describe("BetterBags Next's small mode", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       local corner = cornerFor(bag, 1400, 1100)
       UIParent:_SetRect(0, 0, 1280, 720)
-      chain:Update(ctx(), true)
+      panels:Update(ctx(), true)
       -- As far from the right edge as on the screen it was saved on (on a screen of another size, above), its top the screen's.
       local onScreen = { corner[1] - (1920 - 1280) - style.BODY_WIDTH, 720 }
       assert.are.same(onScreen, { topLeft(bag) })
       turned(false)
       assert.are.same(onScreen, { topLeft(bag) })
       assert.are.same(corner, db.corners[BACKPACK])
-    end)
-
-    it("puts a chained bag back beside its anchor, where the anchor was put back", function()
-      db.smallChain = "companion"
-      db.places[BANK] = { -500, 900 }
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      assert.are.equal(bank, chain:SmallAnchorOf(bag), "chained beside the bank")
-      turned(true)
-      assert.are.same({ 0, 900 }, { topLeft(bank) })
-      local x, y = chain:ChainedPlace(bag, bank, 0, 900)
-      local beside = { pixel:Snap(UIParent, x), pixel:Snap(UIParent, y) }
-      assert.are.same(beside, { topLeft(bag) })
-      -- Each saved on the side it held (a backpack never placed holds its own, the right).
-      assert.are.same(cornerFor(bag, beside[1], beside[2], "RIGHT"), db.corners[BACKPACK])
-      assert.are.same(cornerFor(bank, 0, 900, "LEFT"), db.corners[BANK])
     end)
 
     it("never clamps a full panel, which rests at its screen edge, nor moves it", function()
@@ -1452,7 +1299,7 @@ describe("BetterBags Next's small mode", function()
     end)
 
     -- Its tabs hang past its body on its inner side (next/tabs.lua): the backpack's on its left, a companion's on its right, its
-    -- widest tab and the hover slide (as chain:SmallGap counts them), in its own units. Reported (#1248, from Discord): dragged
+    -- widest tab and the hover slide, in its own units. Reported (#1248, from Discord): dragged
     -- near the screen's edge with Clamp Bags to Screen on, a small bag's tabs went off the screen, its body kept on it.
     describe("its tabs (#1248)", function()
       local function reach(panel)
@@ -1684,31 +1531,20 @@ describe("BetterBags Next's small mode", function()
         assert.are.same({ reach(bag), 900 }, { topLeft(bag) })
       end)
 
-      it("leaves a bag chained beside its anchor to the chain, and an anchor to follow its own", function()
-        db.clamp, db.smallChain = true, "backpack"
-        grouped(2)
+      -- Found by the bug review: a refit as it glides to its place (a screen change: NextPanels:Update with snap) moved its
+      -- place, and the glide ended where its place was as it set out, its corner's on the old screen.
+      it("ends a glide to its place where its place is now, when the screen changes on the way", function()
         local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        assert.are.equal(bag, chain:SmallAnchorOf(bank))
-        assert.are.equal("chained", bank:FollowTabs())
-        assert.are.equal("placed", bag:FollowTabs(), "the anchor follows its own")
-      end)
-
-      -- Found by the second bug review: a pair that does not fit beside the screen's edge (the anchor dropped against it, the bag
-      -- beside it held on the screen over it) has the anchor's tabs facing the edge, and an anchor was left to the chain.
-      it("follows them as the anchor of a pair pushed against the screen's edge", function()
-        db.clamp, db.smallChain = true, "backpack"
-        local all = grouped(2)
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        drag(bag, 0, 900)
+        db.corners[BACKPACK] = { 1800, 300, "RIGHT", "BOTTOM" }
+        db.screens[BACKPACK] = { 1920, 1200 }
+        bag:GlideTo()
+        for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
+        UIParent:_SetRect(0, 0, 2560, 1200)
+        panels:Update(ctx(), true)
         finishTweens()
-        assert.are.equal(reach(bag), bag.placeX, "its tabs on the screen")
-        all[3] = { id = 3, name = "A much longer group name" }
-        bag:RefreshTabs()
-        finishTweens()
-        assert.are.equal(reach(bag), bag.placeX, "its grown tabs on the screen")
-        assert.are.equal((bank:SmallPlace()), bank.placeX, "the bag beside it where its spot puts it")
+        local x, y = bag:SmallPlace()
+        assert.are.same({ x, y }, { bag.placeX, bag.placeY })
+        assert.are.same({ x, y }, { topLeft(bag) })
       end)
 
       it("is where its place puts it within half a pixel, and glides nowhere", function()
@@ -1729,8 +1565,12 @@ describe("BetterBags Next's small mode", function()
   -- but disable it on the side it's chained on"; "remember what the custom window sizing is"; a
   -- tooltip; "shift + left click the grip to reset to default size (animated, of course)").
   describe("resizing it", function()
+    -- A frame of the tween driver, which runs only while a tween plays.
     local function step(seconds)
-      tween.driver:GetScript("OnUpdate")(tween.driver, seconds)
+      local update = tween.driver:GetScript("OnUpdate")
+      if update ~= nil then
+        update(tween.driver, seconds)
+      end
     end
 
     local function opened(create)
@@ -2458,24 +2298,6 @@ describe("BetterBags Next's small mode", function()
         assert.are.equal(to, bag.frame:GetWidth(), "hidden")
       end)
 
-      it("keeps a chained bag's chained side still as it snaps", function()
-        local bag = backpack({ 8 })
-        local bank = filled(opened(function(c) return nextBank:Create(c) end), { 9 })
-        db.smallChain = "backpack"
-        chain:Update(ctx())
-        finishTweens()
-        local bagLeft = topLeft(bag)
-        local bankRight = select(1, topLeft(bank)) + bank.frame:GetWidth()
-        resize(bank, "LEFT", columnsWidth(15), 480)
-        step(style.Time.Snap * 0.5)
-        assert.is_true(math.abs(select(1, topLeft(bank)) + bank.frame:GetWidth() - bankRight) < 0.01, "on its way")
-        finishTweens()
-        assert.are.equal(columnsWidth(9), bank.frame:GetWidth())
-        assert.are.equal(bankRight, select(1, topLeft(bank)) + columnsWidth(9))
-        assert.are.equal(bagLeft, select(1, topLeft(bag)))
-        assert.are.same({ chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }, { topLeft(bank) })
-      end)
-
       it("leaves a section waiting in a dock out of its widest row", function()
         local bag = backpack({ 14, 6 })
         bag.content:HoldOut(bag.content.byName.S1)
@@ -2827,7 +2649,7 @@ describe("BetterBags Next's small mode", function()
           end)
           local width = bag.frame:GetWidth()
           UIParent:_SetRect(0, 0, UIParent:GetWidth() + 0.3, UIParent:GetHeight())
-          chain:Update(ctx(), true)
+          panels:Update(ctx(), true)
           assert.are.equal(width, bag.frame:GetWidth(), "on the same whole pixel")
           assert.are.equal(1, renders)
           assert.is_true(math.abs(bag:RestingLayoutWidth() - UIParent:GetWidth() / 0.85) < 1e-9)
@@ -3128,199 +2950,6 @@ describe("BetterBags Next's small mode", function()
           end)
         end
 
-        it("settles a chained partner that was busy itself as it glided", function()
-          inColumns()
-          local bag = backpack()
-          local bank = opened(function(c) return nextBank:Create(c) end)
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          finishTweens()
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          assert.is_true(bag.sizeGliding)
-          step(0.05)
-          -- The bank's own snap (it shows nothing: to the cells it was let go at), on through the backpack's glide.
-          resize(bank, "LEFT", columnsWidth(11) + 20, 480)
-          assert.is_true(bank.sizeGliding)
-          finishTweens()
-          local cx, cy = chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY)
-          local bx, by = topLeft(bank)
-          assert.is_true(math.abs(cx - bx) < 1 and math.abs(cy - by) < 1, bx .. " beside " .. cx)
-        end)
-
-        -- What the anchor's glide owed the bag beside it is paid once it is settled (chain:Settle): its own grip let go after,
-        -- its spot still, glides it nowhere, though the place a grip saves stands a fraction of a pixel from its spot.
-        it("owes a busy partner it settled nothing more as that partner's own grip is let go after", function()
-          local layoutHelper = dofile("spec/helpers/layout.lua")
-          finally(layoutHelper.UseScreen(2560, 1440, 0.71))
-          db.bagScale = 125
-          inColumns()
-          local bag = backpack()
-          local bank = opened(function(c) return nextBank:Create(c) end)
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          finishTweens()
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          finishTweens()
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          assert.is_true(bag.sizeGliding)
-          step(0.05)
-          gripTo(bank, "LEFT", bank.frame:GetWidth() + 40)
-          assert.is_true(bank.sizeGliding)
-          finishTweens()
-          local cx = chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY)
-          assert.is_true(math.abs(cx - bank.placeX) < 1, "settled beside it")
-          for _ = 1, 60 do chain:Turn(1 / 60) end
-          for _, wider in ipairs({ 37, 101, 213, 333 }) do
-            gripTo(bank, "LEFT", bank.frame:GetWidth() + wider)
-            for frame = 1, 45 do
-              step(1 / 60)
-              chain:Turn(1 / 60)
-              local why = "let go " .. wider .. " wider, frame " .. frame
-              assert.is_false(tween:IsPlaying(bank), "it glides into no spot: " .. why)
-              assert.is_true(chain.coupling ~= nil and chain.coupling.target == 1, "braided: " .. why)
-            end
-            finishTweens()
-          end
-        end)
-
-        -- holdAt presses panel's grip on side and sizes it w wide, the corner across from it still, as the client does on a
-        -- screen that lays the frames out from their anchors, and holds it there.
-        local function holdAt(panel, side, w)
-          local f = panel.frame
-          local left, top = f:GetLeft(), f:GetTop()
-          local right = left + f:GetWidth()
-          press(panel.grips[side])
-          f:ClearAllPoints()
-          f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", side == "LEFT" and right - w or left, top)
-          f:SetSize(w, f:GetHeight())
-          f:GetScript("OnSizeChanged")(f, w, f:GetHeight())
-        end
-
-        -- dragBy drags panel dx along by its title row and drops it, the mover's frame (its OnUpdate) run between unless
-        -- dropped in the frame it was picked up.
-        local function dragBy(panel, dx, aFrame)
-          local s = panel.frame:GetScale()
-          panel.mover:GetScript("OnDragStart")(panel.mover, "LeftButton")
-          panel.frame:ClearAllPoints()
-          panel.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (panel.placeX + dx) / s, panel.placeY / s)
-          if aFrame then
-            panel.mover:GetScript("OnUpdate")(panel.mover, 1 / 60)
-          end
-          panel.mover:GetScript("OnDragStop")(panel.mover)
-          finishTweens()
-        end
-
-        -- Found by the fourth bug review: what the anchor's glide owed the bag beside it was paid only by settling it
-        -- (chain:Settle), so a bag put back on its spot some other way kept owing it, and its own left grip let go after ran
-        -- the chain's update, which glided it over the fraction of a pixel its let-go place stands from its spot (the older
-        -- rounding, next-small-resize.md §14g), and the braid let go for 15 frames. Each way of putting it on its spot pays
-        -- what it owed. Each starts as the test above does: the backpack glides for a long name while the bank's left grip
-        -- holds it at its width, so the glide owes it, and a grip let go at that width snaps nothing.
-        local OWED = {
-          { "a refit puts it on its spot", function(_, bank)
-            for _ = 1, 40 do step(1 / 60) end
-            release(bank.grips.LEFT)
-            finishTweens()
-            chain:Update(ctx(), true)
-            finishTweens()
-          end },
-          { "its anchor is dragged and dropped", function(bag, bank)
-            for _ = 1, 40 do step(1 / 60) end
-            release(bank.grips.LEFT)
-            finishTweens()
-            dragBy(bag, -200, true)
-            assert.are.equal("backpack", db.smallChain)
-          end },
-          { "its anchor is dropped in the frame it was picked up", function(bag, bank)
-            for _ = 1, 40 do step(1 / 60) end
-            release(bank.grips.LEFT)
-            finishTweens()
-            dragBy(bag, -200, false)
-            assert.are.equal("backpack", db.smallChain)
-          end },
-          -- Dropped within the reach of its old spot beside the bank, the backpack chains to the bank (chain:Dropped reads the
-          -- old saved place, next-small-names.md §14g: reported, not fixed): the drop places nothing beside it, its frame of the drag did.
-          { "its anchor is dragged a little and chains to it", function(bag, bank)
-            for _ = 1, 40 do step(1 / 60) end
-            release(bank.grips.LEFT)
-            finishTweens()
-            dragBy(bag, -30, true)
-            assert.are.equal("companion", db.smallChain)
-          end },
-          -- Let go while the backpack still glides, the bank is placed by the glide's next frame; a press on the backpack's grip
-          -- then ends the glide (endSizeGlide), which settles no chain.
-          { "its anchor's glide places it and is cut short", function(bag, bank)
-            for _ = 1, 3 do step(1 / 60) end
-            release(bank.grips.LEFT)
-            step(1 / 60)
-            assert.is_true(bag.sizeGliding)
-            press(bag.grips.RIGHT)
-            release(bag.grips.RIGHT)
-            finishTweens()
-          end },
-        }
-        for _, way in ipairs(OWED) do
-          for _, wider in ipairs({ 37, 53, 101, 157 }) do
-            it(string.format("owes a busy partner nothing once %s, its own left grip let go %d wider after", way[1], wider), function()
-              local layoutHelper = dofile("spec/helpers/layout.lua")
-              finally(layoutHelper.UseScreen(2560, 1440, 0.71))
-              db.bagScale = 125
-              inColumns()
-              local bag = backpack()
-              local bank = opened(function(c) return nextBank:Create(c) end)
-              db.smallChain = "backpack"
-              chain:Update(ctx())
-              finishTweens()
-              holding(bag, { { "A", 1 }, { "B", 1 } })
-              finishTweens()
-              holding(bag, { { "A", 1 }, { LONG, 1 } })
-              assert.is_true(bag.sizeGliding)
-              step(0.05)
-              holdAt(bank, "LEFT", bank.frame:GetWidth())
-              way[2](bag, bank)
-              for _ = 1, 60 do chain:Turn(1 / 60) end
-              assert.is_true(chain.coupling ~= nil and chain.coupling.amount == 1, "braided")
-              gripTo(bank, "LEFT", bank.frame:GetWidth() + wider)
-              for frame = 1, 45 do
-                step(1 / 60)
-                chain:Turn(1 / 60)
-                local why = "frame " .. frame
-                assert.is_false(tween:IsPlaying(bag) or tween:IsPlaying(bank), "nothing glides into a spot: " .. why)
-                assert.is_true(chain.coupling ~= nil and chain.coupling.target == 1, "braided: " .. why)
-              end
-            end)
-          end
-        end
-
-        -- The bank busy with its own snap is left to it (busy): placed by the backpack's glide on each frame, its snap would
-        -- end at once (setOffset ends a size glide), a jump to its width.
-        it("leaves a chained partner's own snap gliding frame by frame as it glides", function()
-          inColumns()
-          local bag = backpack()
-          local bank = opened(function(c) return nextBank:Create(c) end)
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          finishTweens()
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          step(0.05)
-          resize(bank, "LEFT", columnsWidth(11) + 20, 480)
-          local was, frames = bank.frame:GetWidth(), 0
-          local distance = was - columnsWidth(11)
-          while bag.sizeGliding do
-            step(1 / 60)
-            frames = frames + 1
-            local w = bank.frame:GetWidth()
-            assert.is_true(bank.sizeGliding, "its own snap goes on, frame " .. frames)
-            assert.is_true(math.abs(w - was) < distance / 2, "frame " .. frames .. ": " .. was .. " to " .. w)
-            was = w
-          end
-          assert.is_true(frames > 5)
-          finishTweens()
-          assert.are.equal(columnsWidth(11), bank.frame:GetWidth())
-        end)
-
         it("waits for a Shift-click's glide back, and follows once it ends", function()
           inColumns()
           db.sizes[BACKPACK] = { columnsWidth(10), 600 }
@@ -3388,90 +3017,6 @@ describe("BetterBags Next's small mode", function()
           assert.are.equal(columnsWidth(12), bag.frame:GetWidth())
           assert.are.same({}, cut(bag))
         end)
-
-        it("keeps a chained partner beside it, and the braid between them, as it widens", function()
-          finally(dofile("spec/helpers/layout.lua").UseScreen(1920, 1080, 0.64))
-          inColumns()
-          local bag = backpack()
-          local bank = opened(function(c) return nextBank:Create(c) end)
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          finishTweens()
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          assert.is_not_nil(chain.coupling, "braided")
-          local gap = chain:SmallGap(bank, bag)
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          assert.is_true(bag.sizeGliding)
-          local frames = 0
-          while bag.sizeGliding do
-            step(1 / 60)
-            chain:Turn(1 / 60)
-            frames = frames + 1
-            local between = bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth())
-            assert.is_true(math.abs(between - gap) < 1, "frame " .. frames .. ": " .. between .. " apart")
-            assert.is_true(math.abs(2 * bag.braid.half - between) < 1, "the braid across the gap, frame " .. frames)
-          end
-          finishTweens()
-          assert.is_true(frames > 5)
-          assert.are.equal(pixel:LengthIn(bag:PixelUnit(), columnsWidth(12)), bag.frame:GetWidth())
-          -- Its spot, on the screen's whole pixels.
-          local cx, cy = chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY)
-          local bx, by = topLeft(bank)
-          assert.is_true(math.abs(cx - bx) < 1 and math.abs(cy - by) < 1, bx .. ", " .. by)
-          assert.are.same({ bank.placeX, bank.placeY }, { bx, by })
-          assert.is_not_nil(chain.coupling, "still braided")
-        end)
-
-        -- Found by the bug review: drawn in the same update (items moved between them), both glided at once, and the anchor
-        -- moves its partner only while the partner is settled: the partner glided from where the anchor's edge was as it
-        -- started, and they overlapped by up to 136 pixels. A chained pair glides for its names one at a time.
-        for _, order in ipairs({ "backpack first", "bank first" }) do
-          it("glides a chained pair for their names one at a time, never overlapping, drawn " .. order, function()
-            finally(dofile("spec/helpers/layout.lua").UseScreen(1920, 1080, 0.64))
-            inColumns()
-            local bag = backpack()
-            local bank = opened(function(c) return nextBank:Create(c) end)
-            db.smallChain = "backpack"
-            chain:Update(ctx())
-            finishTweens()
-            local function drawn(panel, prefix, list)
-              panel:Draw(ctx(), { sortedItems = {}, tabs = { [panel:GetCurrentTabID()] = tabOf(prefix, list) } }, function() end)
-            end
-            drawn(bag, "0_", { { "A", 1 }, { "B", 1 } })
-            drawn(bank, "6_", { { "C", 1 }, { "D", 1 } })
-            render:Flush()
-            finishTweens()
-            assert.is_not_nil(chain.coupling, "braided")
-            local gap = chain:SmallGap(bank, bag)
-            local function between()
-              return bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth())
-            end
-            if order == "backpack first" then
-              drawn(bag, "0_", { { "A", 1 }, { LONG, 1 } })
-              drawn(bank, "6_", { { "C", 1 }, { LONG .. "x", 1 } })
-            else
-              drawn(bank, "6_", { { "C", 1 }, { LONG .. "x", 1 } })
-              drawn(bag, "0_", { { "A", 1 }, { LONG, 1 } })
-            end
-            local glided = { [bag] = false, [bank] = false }
-            for frame = 1, 120 do
-              step(1 / 60)
-              chain:Turn(1 / 60)
-              glided[bag] = glided[bag] or bag.sizeGliding
-              glided[bank] = glided[bank] or bank.sizeGliding
-              assert.is_false(bag.sizeGliding and bank.sizeGliding, "one at a time, frame " .. frame)
-              assert.is_true(math.abs(between() - gap) < 1, "frame " .. frame .. ": " .. between() .. " apart")
-            end
-            assert.is_true(glided[bag] and glided[bank], "each glided")
-            assert.is_false(bag.sizeGliding or bank.sizeGliding)
-            render:Flush()
-            assert.are.same({}, cut(bag))
-            assert.are.same({}, cut(bank))
-            assert.are.equal(pixel:LengthIn(bag:PixelUnit(), columnsWidth(12)), bag.frame:GetWidth())
-            assert.are.equal(pixel:LengthIn(bank:PixelUnit(), columnsWidth(12)), bank.frame:GetWidth())
-            assert.is_not_nil(chain.coupling, "still braided")
-          end)
-        end
 
         -- Found by the bug review: the glide kept the scroll offset read at the last grip press (keptScroll), scrolling the
         -- bag back there. It keeps where the player has it scrolled as it starts.
@@ -3546,206 +3091,6 @@ describe("BetterBags Next's small mode", function()
           assert.are.equal(columnsWidth(12), bank.frame:GetWidth())
         end)
 
-        -- A backpack and the bank chained beside it, each drawn with two short names, braided.
-        local function chainedPair()
-          local bag = backpack()
-          local bank = opened(function(c) return nextBank:Create(c) end)
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          finishTweens()
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 }, { "D", 1 } }) } },
-            function() end)
-          render:Flush()
-          finishTweens()
-          return bag, bank
-        end
-
-        -- Found by the second bug review: a bag waiting for its chained partner's glide followed only when what ended that glide
-        -- called back for it. Dragged away, the partner's glide was cut short (StartMove) and the pair unchained (chain:Detach),
-        -- so the partner's let-go called back for nobody; closing, the slide cut it short. The backpack stayed cut until its
-        -- next draw. What a panel owes is tried again each frame while it waits.
-        it("follows once the chained partner it waited for is dragged away mid-glide", function()
-          inColumns()
-          local bag, bank = chainedPair()
-          resize(bank, "LEFT", bank.frame:GetWidth() + 300, bank.frame:GetHeight())
-          step(0.05)
-          assert.is_true(bank.sizeGliding)
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          assert.is_true(bag.namesOwed, "it waits for its partner's glide")
-          bank.mover:GetScript("OnDragStart")(bank.mover, "LeftButton")
-          assert.are.equal("apart", db.smallChain)
-          bank.frame:_SetRect(100, 300, bank.frame:GetWidth(), bank.frame:GetHeight())
-          bank.mover:GetScript("OnDragStop")(bank.mover)
-          finishTweens()
-          render:Flush()
-          assert.are.equal(columnsWidth(12), bag.frame:GetWidth())
-          assert.are.same({}, cut(bag))
-          assert.is_false(tween:IsPlaying(bag.namesKey), "nothing left trying")
-        end)
-
-        it("follows once the chained partner it waited for closes mid-glide", function()
-          inColumns()
-          local bag, bank = chainedPair()
-          resize(bank, "LEFT", bank.frame:GetWidth() + 300, bank.frame:GetHeight())
-          step(0.05)
-          assert.is_true(bank.sizeGliding)
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          assert.is_true(bag.namesOwed)
-          bank:Hide(ctx())
-          finishTweens()
-          render:Flush()
-          assert.is_false(bank:IsShown())
-          assert.are.equal(columnsWidth(12), bag.frame:GetWidth())
-          assert.are.same({}, cut(bag))
-        end)
-
-        -- Found by the second bug review: a bag waited only for its partner's grip or size glide, so once the anchor was
-        -- dragged (which cuts its glide short) the bag beside it glided under the move, and the anchor, placing it every frame
-        -- as it moves (StartMove), ended that glide at once: it jumped to its width. It waits while its partner is moved.
-        it("waits while its chained anchor is dragged, and glides for its names once the anchor is dropped", function()
-          inColumns()
-          local bag, bank = chainedPair()
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          step(0.05)
-          assert.is_true(bag.sizeGliding)
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 }, { LONG .. "x", 1 } }) } },
-            function() end)
-          assert.is_true(bank.namesOwed, "it waits for its anchor's glide")
-          local width = bank.frame:GetWidth()
-          bag.mover:GetScript("OnDragStart")(bag.mover, "LeftButton")
-          assert.is_false(bag.sizeGliding, "the move ends the anchor's glide")
-          for frame = 1, 30 do
-            step(1 / 60)
-            bag.mover:GetScript("OnUpdate")(bag.mover, 1 / 60)
-            assert.is_false(bank.sizeGliding, "not under the move, frame " .. frame)
-            assert.are.equal(width, bank.frame:GetWidth(), "frame " .. frame)
-          end
-          bag.mover:GetScript("OnDragStop")(bag.mover)
-          local glided = false
-          for _ = 1, 60 do
-            step(1 / 60)
-            glided = glided or bank.sizeGliding
-          end
-          assert.is_true(glided, "it glides once its anchor is dropped")
-          finishTweens()
-          render:Flush()
-          assert.are.equal(columnsWidth(12), bank.frame:GetWidth())
-          assert.are.same({}, cut(bank))
-        end)
-
-        -- Only an open partner makes it wait: one closing slides off its place, and, closed, stays off it (its slide's end).
-        it("waits for no chained anchor that closes", function()
-          inColumns()
-          local bag, bank = chainedPair()
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          step(0.05)
-          assert.is_true(bag.sizeGliding)
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 }, { LONG .. "x", 1 } }) } },
-            function() end)
-          assert.is_true(bank.namesOwed)
-          bag:Hide(ctx())
-          local glided = false
-          for _ = 1, 3 do
-            step(1 / 60)
-            glided = glided or bank.sizeGliding
-          end
-          assert.is_true(bag:IsClosing())
-          assert.is_true(glided, "as its anchor slides out")
-          finishTweens()
-          render:Flush()
-          assert.is_false(bag:IsShown())
-          assert.are.equal(columnsWidth(12), bank.frame:GetWidth())
-          assert.are.same({}, cut(bank))
-          assert.is_false(tween:IsPlaying(bank.namesKey))
-        end)
-
-        -- A closed anchor rests off its place (its slide's end), so it is never settled: waiting for it, the bank beside it waited
-        -- for good, its name cut.
-        it("waits for no chained anchor that is closed", function()
-          inColumns()
-          local bag, bank = chainedPair()
-          bag:Hide(ctx())
-          finishTweens()
-          assert.is_false(bag:IsShown())
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 }, { LONG .. "x", 1 } }) } },
-            function() end)
-          finishTweens()
-          render:Flush()
-          assert.are.equal(columnsWidth(12), bank.frame:GetWidth())
-          assert.are.same({}, cut(bank))
-          assert.is_false(tween:IsPlaying(bank.namesKey), "nothing left trying")
-        end)
-
-        -- A glide into its spot (GlideTo) puts the panel on its place as it starts (its offset 0), as the Ice Shatter, Smoke, Beam
-        -- and Paper opens do: only the tween playing on it says it is busy. It follows once it is there, beside its anchor.
-        it("waits while it glides into its spot, and follows once it is there", function()
-          inColumns()
-          local bag, bank = chainedPair()
-          override(bag.tabs, "Width", function() return 140 end)
-          chain:Update(ctx())
-          assert.is_true(tween:IsPlaying(bank), "gliding into its new spot")
-          assert.are.equal(0, bank.offset)
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 }, { LONG .. "x", 1 } }) } },
-            function() end)
-          assert.is_true(bank.namesOwed, "it waits")
-          local glided = false
-          for frame = 1, 90 do
-            step(1 / 60)
-            assert.is_false(bank.sizeGliding and tween:IsPlaying(bank), "not while it glides into its spot, frame " .. frame)
-            glided = glided or bank.sizeGliding
-          end
-          assert.is_true(glided, "it follows once there")
-          finishTweens()
-          render:Flush()
-          assert.are.equal(columnsWidth(12), bank.frame:GetWidth())
-          assert.are.same({}, cut(bank))
-          assert.are.same({ chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }, { topLeft(bank) })
-        end)
-
-        -- Found by the third bug review (as for a grip let go, "chained" below): a glide for its names that leaves the side the bag
-        -- beside it hangs from still (the backpack where the player left it, its right edge gliding; the bank beside it, its
-        -- left) leaves that bag and the braid as they are.
-        for _, screen in ipairs({ { 2560, 1440, 0.71, 125 }, { 1920, 1080, 0.64, 125 }, { 1920, 1080, 1, 85 } }) do
-          it(string.format("never moves the bag beside it as it glides for its names with that side still, %dx%d at %s, Bag Scale %d%%",
-            screen[1], screen[2], screen[3], screen[4]), function()
-            local layoutHelper = dofile("spec/helpers/layout.lua")
-            finally(layoutHelper.UseScreen(screen[1], screen[2], screen[3]))
-            db.bagScale = screen[4]
-            inColumns()
-            -- Where the player left it, with room on both sides for both bags at the width their names take, holding its bottom
-            -- left (docs/next-bag-anchor.md: a corner saved on a wider screen), so its right edge glides.
-            db.corners[BACKPACK] = { UIParent:GetWidth() / 2, 20, "LEFT", "BOTTOM" }
-            local bag, bank = chainedPair()
-            for _ = 1, 60 do chain:Turn(1 / 60) end
-            assert.is_true(chain.coupling ~= nil and chain.coupling.amount == 1, "braided")
-            local ppu = layoutHelper.PixelsPerUnit()
-            local function left(panel)
-              return layoutHelper.Rect(panel.frame).left * ppu
-            end
-            for _, case in ipairs({ { bag, bank, "0_", "backpack" }, { bank, bag, "6_", "bank" } }) do
-              local sized, other = case[1], case[2]
-              local at = left(other)
-              sized:Draw(ctx(), { sortedItems = {}, tabs = { [sized:GetCurrentTabID()] = tabOf(case[3], { { "A", 1 }, { LONG, 1 } }) } },
-                function() end)
-              local glided = false
-              for frame = 1, 60 do
-                step(1 / 60)
-                chain:Turn(1 / 60)
-                glided = glided or sized.sizeGliding
-                local why = "the " .. case[4] .. "'s glide, frame " .. frame
-                assert.are.equal(at, left(other), "the bag beside it still: " .. why)
-                assert.is_false(tween:IsPlaying(bag) or tween:IsPlaying(bank), "nothing glides into a spot: " .. why)
-                assert.is_true(chain.coupling ~= nil and chain.coupling.target == 1, "braided: " .. why)
-              end
-              assert.is_true(glided, "the " .. case[4] .. " glided")
-              finishTweens()
-              render:Flush()
-              assert.are.same({}, cut(sized))
-            end
-          end)
-        end
-
         it("tries again each frame while it waits, and stops once it follows, once it closes and once the setting is off", function()
           inColumns()
           local bag = backpack()
@@ -3786,106 +3131,6 @@ describe("BetterBags Next's small mode", function()
           step(1 / 60)
           assert.is_false(tween:IsPlaying(bag.namesKey), "closing")
           finishTweens()
-        end)
-
-        -- Found by the second bug review: the backpack glided for its names while the bank dropped beside it glided into its
-        -- spot (a glide of the panel's own, GlideTo, keyed on the panel): it waited only for a partner's grip or size glide, and
-        -- the anchor moves its partner only while the partner is settled, so the bank glided to the spot of the backpack's old
-        -- width and they overlapped by 136 pixels. A panel waits while its open chained partner is busy in any way.
-        -- A backpack and the bank apart, each with short names, on a screen the client lays out from the frames' anchors.
-        local function pairApart()
-          finally(dofile("spec/helpers/layout.lua").UseScreen(1920, 1080, 0.64))
-          local bag = backpack()
-          local bank = opened(function(c) return nextBank:Create(c) end)
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 } }) } }, function() end)
-          render:Flush()
-          finishTweens()
-          return bag, bank
-        end
-
-        -- dropBeside drops the bank a little short of its spot beside the backpack, where the backpack is now: it chains, and
-        -- glides into its spot.
-        local function dropBeside(bag, bank)
-          local x, y = chain:ChainedPlace(bank, bag, bag:LivePlace())
-          bank.mover:GetScript("OnDragStart")(bank.mover, "LeftButton")
-          bank.frame:ClearAllPoints()
-          bank.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - 10, y - 10)
-          bank.mover:GetScript("OnDragStop")(bank.mover)
-          assert.are.equal("backpack", db.smallChain, "chained")
-          assert.is_true(tween:IsPlaying(bank), "gliding into its spot")
-        end
-
-        local function apart(bag, bank)
-          return bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth())
-        end
-
-        for _, first in ipairs({ "the drop", "its names" }) do
-          it("keeps a chained pair apart as one glides into its spot and the other for its names, " .. first .. " first", function()
-            inColumns()
-            local bag, bank = pairApart()
-            local gap = chain:SmallGap(bank, bag)
-            local function between()
-              return apart(bag, bank)
-            end
-            if first == "the drop" then
-              dropBeside(bag, bank)
-              holding(bag, { { "A", 1 }, { LONG, 1 } })
-              assert.is_true(bag.namesOwed, "it waits for the bag gliding into its spot")
-            else
-              holding(bag, { { "A", 1 }, { LONG, 1 } })
-              assert.is_true(bag.sizeGliding)
-              dropBeside(bag, bank)
-            end
-            local closest = math.huge
-            for frame = 1, 120 do
-              step(1 / 60)
-              chain:Turn(1 / 60)
-              closest = math.min(closest, between())
-              if first == "the drop" then
-                assert.is_false(bag.sizeGliding and tween:IsPlaying(bank), "one at a time, frame " .. frame)
-              end
-            end
-            assert.is_true(closest > gap - 1, "never closer than their gap (" .. gap .. "): " .. closest)
-            assert.is_true(math.abs(between() - gap) < 1, between() .. " apart")
-            assert.is_not_nil(chain.coupling, "braided")
-            render:Flush()
-            assert.are.same({}, cut(bag))
-            assert.are.equal(pixel:LengthIn(bag:PixelUnit(), columnsWidth(12)), bag.frame:GetWidth())
-          end)
-        end
-
-        -- A bag gliding into its spot is placed by the glide of the bag beside it too (spotGlide), to wherever that glide ends,
-        -- cut short or not: on its own it would be a frame behind whenever it goes first in a frame.
-        it("keeps a bag gliding into its spot beside its anchor as the anchor's glide is cut short", function()
-          inColumns()
-          local bag, bank = pairApart()
-          local gap = chain:SmallGap(bank, bag)
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          step(1 / 60)
-          dropBeside(bag, bank)
-          step(1 / 60)
-          assert.is_true(bag.sizeGliding)
-          bag:endSizeGlide()
-          assert.is_true(tween:IsPlaying(bank), "still gliding into its spot")
-          assert.is_true(apart(bag, bank) > gap - 1, apart(bag, bank) .. " apart")
-          finishTweens()
-          assert.is_true(math.abs(apart(bag, bank) - gap) < 1)
-        end)
-
-        it("lets go of its glide into its spot as that glide ends or stops short", function()
-          inColumns()
-          local bag, bank = pairApart()
-          dropBeside(bag, bank)
-          assert.is_not_nil(bank.spotGlide)
-          bank:Hide(ctx())
-          assert.is_nil(bank.spotGlide, "stopped by its slide out")
-          finishTweens()
-          bank:Show(ctx())
-          finishTweens()
-          dropBeside(bag, bank)
-          finishTweens()
-          assert.is_nil(bank.spotGlide, "ended")
         end)
 
         -- The Glitch theme's bursts: one every 14 seconds (none scheduled here), shoving the panel up to 14 pixels.
@@ -3964,7 +3209,7 @@ describe("BetterBags Next's small mode", function()
           assert.is_false(tween:IsPlaying(bag.namesKey))
         end)
 
-        it("leaves where it is a panel its parent shows again as it slides out, and a full bag beside its anchor", function()
+        it("leaves where it is a panel its parent shows again as it slides out, and a full bag at its edge", function()
           local bag = backpack()
           bag.frame:GetScript("OnHide")(bag.frame)
           bag:Hide(ctx())
@@ -3975,14 +3220,12 @@ describe("BetterBags Next's small mode", function()
           assert.are.equal(offset, bag.offset, "its slide out goes on")
           finishTweens()
           db.size = "full"
-          override(stubs.database, "GetNextChain", function() return "right" end)
           opened(function(c) return nextBag:Create(c) end)
           local bank = opened(function(c) return nextBank:Create(c) end)
-          local rest = chain:RestOffset(bank)
-          assert.are_not.equal(0, rest)
+          assert.are.equal(0, bank.offset)
           bank.frame:GetScript("OnHide")(bank.frame)
           bank.frame:GetScript("OnShow")(bank.frame)
-          assert.are.equal(rest, bank.offset, "beside its anchor")
+          assert.are.equal(0, bank.offset, "at its edge")
         end)
 
         it("leaves the panel to a move that stops a burst", function()
@@ -3997,79 +3240,24 @@ describe("BetterBags Next's small mode", function()
           bag.mover:GetScript("OnDragStop")(bag.mover)
         end)
 
-        -- A burst shoves the panel 14 pixels at most; the glide of the bag it sits beside places it all the same, which ends the
-        -- burst, rather than leave it where it was as that bag grows into it.
-        it("keeps a chained partner beside it through a burst on the partner as it glides", function()
-          glitchBursts()
-          finally(dofile("spec/helpers/layout.lua").UseScreen(1920, 1080, 0.64))
-          inColumns()
-          local bag, bank = chainedPair()
-          local gap = chain:SmallGap(bank, bag)
-          holding(bag, { { "A", 1 }, { LONG, 1 } })
-          assert.is_true(bag.sizeGliding)
-          step(1 / 60)
-          bank:burst()
-          for frame = 1, 40 do
-            step(1 / 60)
-            local between = bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth())
-            assert.is_true(between > gap - 15, "frame " .. frame .. ": " .. between .. " apart")
-          end
-          finishTweens()
-          assert.is_true(math.abs(bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth()) - gap) < 1)
-        end)
-
-        -- A full bag chained beside its anchor rests away from its screen edge (next-chain.md §12), and a new screen places it
-        -- at once (PlaceAt), which ends a burst under way: the burst leaves it there, not where the burst found it.
+        -- A full bag rests at its screen edge, and a new screen places it there at once (PlaceAtEdge), which ends a burst under
+        -- way: the burst leaves it there, not where the burst found it.
         it("leaves a full panel where a new screen puts it, ending a burst", function()
           glitchBursts()
           db.size = "full"
-          override(stubs.database, "GetNextChain", function() return "right" end)
           opened(function(c) return nextBag:Create(c) end)
           local bank = opened(function(c) return nextBank:Create(c) end)
-          local before = chain:RestOffset(bank)
-          assert.are.equal(before, bank.offset, "beside the backpack")
+          assert.are.equal(0, bank.offset, "at its edge")
           bank:burst()
           step(0.15)
-          assert.are_not.equal(before, bank.offset, "shoved")
+          assert.are_not.equal(0, bank.offset, "shoved")
           UIParent:_SetRect(0, 0, 2000, 1200)
-          chain:Update(ctx(), true)
-          local after = chain:RestOffset(bank)
-          assert.are_not.equal(before, after)
+          panels:Update(ctx(), true)
+          assert.is_false(tween:IsPlaying(bank))
           step(1 / 60)
-          assert.are.equal(after, bank.offset)
+          assert.are.equal(0, bank.offset)
         end)
       end)
-
-      -- Found by the bug review: a glide something else ended (endSizeGlide: here a size switch, which lets go of the braid
-      -- first) settled the chain as it ended, braiding the pair again while they switched.
-      for _, how in ipairs({ "its names", "a grip let go" }) do
-        it("leaves a chained pair unbraided as it switches size while its size glides for " .. how, function()
-          db.fitNames = how == "its names"
-          inColumns()
-          local bag = backpack()
-          opened(function(c) return nextBank:Create(c) end)
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          finishTweens()
-          holding(bag, { { "A", 1 }, { "B", 1 } })
-          finishTweens()
-          assert.is_not_nil(chain.coupling, "braided")
-          if how == "its names" then
-            holding(bag, { { "A", 1 }, { LONG, 1 } })
-          else
-            press(bag.grips.RIGHT)
-            sizeTo(bag, "RIGHT", bag.frame:GetWidth() + 300, bag.frame:GetHeight())
-            release(bag.grips.RIGHT)
-          end
-          step(0.03)
-          assert.is_true(bag.sizeGliding)
-          nextPanel:SetSize(ctx(), "full")
-          assert.is_nil(chain.coupling, "let go as it switches")
-          step(0.05)
-          assert.is_nil(chain.coupling, "not braided again while it switches")
-          finishTweens()
-        end)
-      end
 
       it("fits every open small panel as Fit Names While Open is turned on (next/FitNamesChanged)", function()
         local handlers = {}
@@ -4150,7 +3338,7 @@ describe("BetterBags Next's small mode", function()
             if by == "a restyle" then
               bag:ApplyStyle(ctx())
             else
-              chain:ClampChanged(ctx())
+              panels:ClampChanged(ctx())
             end
             finishTweens()
             render:Flush()
@@ -4189,7 +3377,7 @@ describe("BetterBags Next's small mode", function()
         end)
       end
 
-      -- Found by the second bug review: a new Bag Scale (or screen) refits every open small panel (chain:Update, snapping), and
+      -- Found by the second bug review: a new Bag Scale (or screen) refits every open small panel (NextPanels:Update, snapping), and
       -- that left alone one whose size glided: it kept its old scale and size until it next opened. A glide is refitted (its end
       -- first); only a panel a grip holds is left alone.
       for _, how in ipairs({ "its names", "a grip let go" }) do
@@ -4197,7 +3385,7 @@ describe("BetterBags Next's small mode", function()
           inColumns()
           local bag = glidingFor(how)
           db.bagScale = 125
-          chain:ScalesChanged(ctx())
+          panels:ScalesChanged(ctx())
           assert.are.equal(1.25, bag.frame:GetScale())
           assert.is_false(bag.sizeGliding)
           finishTweens()
@@ -4208,35 +3396,6 @@ describe("BetterBags Next's small mode", function()
         end)
       end
 
-      -- The backpack chained beside the bank: the bank anchors, and its names glide moves its facing side. Refitted mid-glide,
-      -- the anchor is refitted first (its glide ended), so the backpack's spot is measured from where the anchor ends.
-      it("keeps a bag beside its anchor as a new Bag Scale refits the anchor mid-glide", function()
-        finally(dofile("spec/helpers/layout.lua").UseScreen(1920, 1080, 0.64))
-        db.fitNames = true
-        inColumns()
-        local bag = backpack()
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        db.smallChain = "companion"
-        chain:Update(ctx())
-        finishTweens()
-        holding(bag, { { "A", 1 } })
-        bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 } }) } }, function() end)
-        render:Flush()
-        finishTweens()
-        assert.are.equal(bank, chain:SmallAnchorOf(bag))
-        bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = tabOf("6_", { { "C", 1 }, { LONG, 1 } }) } },
-          function() end)
-        step(0.1)
-        assert.is_true(bank.sizeGliding)
-        db.bagScale = 125
-        chain:ScalesChanged(ctx())
-        local gap = chain:SmallGap(bank, bag)
-        for frame = 0, 30 do
-          local between = (bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth())) * 1.25
-          assert.is_true(math.abs(between - gap) < 1, "frame " .. frame .. ": " .. between .. " apart, not " .. gap)
-          step(1 / 60)
-        end
-      end)
     end)
 
     describe("its size", function()
@@ -4275,7 +3434,7 @@ describe("BetterBags Next's small mode", function()
         local renders = 0
         override(render, "Invalidate", function(_, d) if d == bag.root then renders = renders + 1 end end)
         UIParent:_SetRect(0, 0, 600, 1200)
-        chain:Update(ctx(), true)
+        panels:Update(ctx(), true)
         assert.are.equal(600, bag.frame:GetWidth())
         assert.are.equal(1, renders)
       end)
@@ -4357,10 +3516,10 @@ describe("BetterBags Next's small mode", function()
         db.sizes[BACKPACK] = { 640, 500 }
         local bag = opened(function(c) return nextBag:Create(c) end)
         UIParent:_SetRect(0, 0, 1280, 720)
-        chain:Update(ctx(), true)
+        panels:Update(ctx(), true)
         assert.are.same({ 640, 500 }, { bag.frame:GetWidth(), bag.frame:GetHeight() })
         UIParent:_SetRect(0, 0, 600, 400)
-        chain:Update(ctx(), true)
+        panels:Update(ctx(), true)
         assert.are.same({ 600, 400 }, { bag.frame:GetWidth(), bag.frame:GetHeight() })
         assert.are.same({ 640, 500 }, db.sizes[BACKPACK])
       end)
@@ -4560,261 +3719,6 @@ describe("BetterBags Next's small mode", function()
       end)
     end)
 
-    -- Chained, a grip on the side facing the partner would push the partner: it is off there.
-    describe("chained", function()
-      -- The bank chained beside the backpack, settled into its spot.
-      local function chainBank(bag, bank)
-        db.smallChain = "backpack"
-        chain:Update(ctx())
-        finishTweens()
-        return bag, bank
-      end
-
-      it("turns off the grip on the side each bag is chained on, while it is chained", function()
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        assert.is_true(bag.grips.LEFT:IsShown() and bank.grips.RIGHT:IsShown(), "apart")
-        chainBank(bag, bank)
-        assert.is_false(bank.grips.RIGHT:IsShown(), "the bank, beside the backpack")
-        assert.is_true(bank.grips.LEFT:IsShown())
-        assert.is_false(bag.grips.LEFT:IsShown(), "the backpack, the bank beside it")
-        assert.is_true(bag.grips.RIGHT:IsShown())
-        bank:Hide(ctx())
-        assert.is_true(bag.grips.LEFT:IsShown(), "nothing beside the backpack once the bank closes")
-        finishTweens()
-        bag:Hide(ctx())
-        finishTweens()
-        bank:Show(ctx())
-        finishTweens()
-        assert.is_false(bank.grips.RIGHT:IsShown(), "the bank's place hangs from the backpack's, open or not")
-      end)
-
-      it("turns them off the same way with the backpack chained beside the bank", function()
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        db.smallChain = "companion"
-        chain:UpdateCoupling()
-        assert.is_false(bag.grips.LEFT:IsShown())
-        assert.is_false(bank.grips.RIGHT:IsShown())
-        assert.is_true(bag.grips.RIGHT:IsShown() and bank.grips.LEFT:IsShown())
-      end)
-
-      it("turns the grip off as soon as a drop chains the bag", function()
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local x, y = chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY)
-        bank.mover:GetScript("OnDragStart")(bank.mover, "LeftButton")
-        bank.frame:_SetRect(x, y - bank.frame:GetHeight(), bank.frame:GetWidth(), bank.frame:GetHeight())
-        bank.mover:GetScript("OnDragStop")(bank.mover)
-        assert.are.equal("backpack", db.smallChain)
-        assert.is_false(bank.grips.RIGHT:IsShown(), "before it has glided in")
-      end)
-
-      it("keeps a bag's chained side beside its partner as it is resized", function()
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        chainBank(bag, bank)
-        local bagLeft = topLeft(bag)
-        local bankRight = select(1, topLeft(bank)) + bank.frame:GetWidth()
-        local wide = columnsWidth(11)
-        resize(bank, "LEFT", wide, 480)
-        finishTweens()
-        assert.are.equal(bankRight, select(1, topLeft(bank)) + wide, "the bank's chained side is still")
-        assert.are.equal(bagLeft, select(1, topLeft(bag)))
-        assert.are.same({ chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }, { topLeft(bank) })
-        -- The backpack's right edge is 40 from the screen's; the client keeps a sized frame on it.
-        resize(bag, "RIGHT", 490, 480)
-        finishTweens()
-        assert.are.equal(bagLeft, select(1, topLeft(bag)))
-        assert.are.equal(bankRight, select(1, topLeft(bank)) + wide)
-      end)
-
-      -- Found by the third bug review: a grip let go on a chained pair glided the bag beside it a pixel and back, or untwisted
-      -- the braid and twisted it again: the snap placed the bag beside an anchor every frame, from the grip's edge, which stands
-      -- a fraction of a pixel from where the place it saves puts it, and settled the chain as it ended (chain:Update), which
-      -- glided a bag over that pixel. A grip never moves the side a bag is chained on (it has none there): the bag beside it and
-      -- the braid are left as they are. Clamp Bags to Screen is off (its default): a snap wider than the screen leaves room for
-      -- would move both edges.
-      for _, screen in ipairs({ { 2560, 1440, 0.71, 125 }, { 1920, 1080, 1, 125 }, { 1920, 1080, 1, 85 } }) do
-        for _, layout in ipairs({ "backpack", "companion" }) do
-          it(string.format("never moves the bag beside it as a grip on either bag is let go, %dx%d at %s, Bag Scale %d%%, %s anchoring",
-            screen[1], screen[2], screen[3], screen[4], layout), function()
-            local layoutHelper = dofile("spec/helpers/layout.lua")
-            finally(layoutHelper.UseScreen(screen[1], screen[2], screen[3]))
-            db.bagScale = screen[4]
-            db.clamp = false
-            local bag = opened(function(c) return nextBag:Create(c) end)
-            local bank = opened(function(c) return nextBank:Create(c) end)
-            db.smallChain = layout
-            chain:Update(ctx())
-            finishTweens()
-            bag:Draw(ctx(), { sortedItems = {}, tabs = { [1] = { categories = { { name = "A" }, { name = "B" } },
-              items = { item("0_1", "A"), item("0_2", "B") },
-              freeSpace = { showAll = false, buttons = { { slotkey = "9_1", count = 30 } } } } } }, function() end)
-            bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "C" } },
-              items = { item("6_1", "C") } } } }, function() end)
-            render:Flush()
-            finishTweens()
-            -- The braid twisted all the way.
-            for _ = 1, 60 do chain:Turn(1 / 60) end
-            assert.is_true(chain.coupling ~= nil and chain.coupling.amount == 1, "braided")
-            local ppu = layoutHelper.PixelsPerUnit()
-            local function left(panel)
-              return layoutHelper.Rect(panel.frame).left * ppu
-            end
-            -- Each bag's grip away from the other: the backpack's right, the bank's left.
-            for _, sized in ipairs({ bag, bank }) do
-              local other = sized == bag and bank or bag
-              local side = sized == bag and "RIGHT" or "LEFT"
-              for _, wider in ipairs({ 37, 101, 213, 333 }) do
-                local at = left(other)
-                gripTo(sized, side, sized.frame:GetWidth() + wider)
-                for frame = 1, 45 do
-                  step(1 / 60)
-                  chain:Turn(1 / 60)
-                  local why = string.format("the %s's grip let go %d wider, frame %d", sized == bag and "backpack" or "bank", wider,
-                    frame)
-                  assert.are.equal(at, left(other), "the bag beside it still: " .. why)
-                  assert.is_false(tween:IsPlaying(bag) or tween:IsPlaying(bank), "nothing glides into a spot: " .. why)
-                  assert.is_true(chain.coupling ~= nil and chain.coupling.target == 1, "braided: " .. why)
-                end
-                finishTweens()
-              end
-            end
-          end)
-        end
-      end
-
-      -- With Clamp Bags to Screen on, a grip let go a little wider than the screen's edge leaves room for at the width it snaps
-      -- to puts its place back on the screen: both its edges glide (snapTo's toX), the chained side too, and the bag beside it
-      -- moves with it, settled as it ends.
-      it("takes the bag beside it along where a grip let go moves both its edges", function()
-        local layoutHelper = dofile("spec/helpers/layout.lua")
-        finally(layoutHelper.UseScreen(2560, 1440, 0.71))
-        db.bagScale = 125
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        chainBank(bag, bank)
-        local function between()
-          return (bag.frame:GetLeft() - (bank.frame:GetLeft() + bank.frame:GetWidth())) * 1.25
-        end
-        local gap = chain:SmallGap(bank, bag)
-        assert.is_true(math.abs(between() - gap) < 1)
-        local left = bag.placeX
-        gripTo(bag, "RIGHT", bag.frame:GetWidth() + 101)
-        assert.is_true(bag.placeX < left - 10, "its place put back on the screen: " .. left .. " to " .. bag.placeX)
-        local frames = 0
-        while bag.sizeGliding do
-          step(1 / 60)
-          frames = frames + 1
-          assert.is_true(math.abs(between() - gap) < 1, "frame " .. frames .. ": " .. between() .. " apart, not " .. gap)
-        end
-        finishTweens()
-        assert.is_true(frames > 5)
-        assert.is_true(math.abs(between() - gap) < 1)
-        assert.are.same({ bank:SmallPlace() }, { bank.placeX, bank.placeY })
-        assert.is_not_nil(chain.coupling)
-      end)
-
-      it("keeps the grip it is dragged by while a chain forms, until it is let go", function()
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        press(bank.grips.RIGHT)
-        db.smallChain = "backpack"
-        chain:UpdateCoupling()
-        assert.is_true(bank.grips.RIGHT:IsShown())
-        release(bank.grips.RIGHT)
-        assert.is_false(bank.grips.RIGHT:IsShown())
-        local _ = bag
-      end)
-
-      -- The chain moves no bag the player is sizing: it places itself once let go.
-      it("leaves a bag being sized where it is", function()
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        chainBank(bag, bank)
-        press(bank.grips.LEFT)
-        sizeTo(bank, "LEFT", 620, 480)
-        chain:Update(ctx())
-        assert.is_false(tween:IsPlaying(bank))
-        chain:Update(ctx(), true)
-        assert.are.same({ 620, 480 }, { bank.frame:GetWidth(), bank.frame:GetHeight() })
-        release(bank.grips.LEFT)
-      end)
-
-      -- While a bag is sized, where it is comes from its frame: the backpack chained beside the bank
-      -- stays beside the bank's chained side, level with its bottom as it is now (docs/next-bag-anchor.md), and the
-      -- braid spans the gap there.
-      it("works out where it is from its frame while it is sized", function()
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        db.smallChain = "companion"
-        chain:Update(ctx())
-        finishTweens()
-        local x = bag:SmallPlace()
-        local bankTop = select(2, topLeft(bank))
-        press(bank.grips.LEFT)
-        sizeTo(bank, "LEFT", 620, 480)
-        local bx, by = bag:SmallPlace()
-        assert.are.equal(x, bx, "the backpack's spot beside the bank's chained side")
-        assert.are.equal(math.min(UIParent:GetHeight(), bankTop - 480 + bag.frame:GetHeight()), by,
-          "level with the bank's bottom as it is now")
-        local gap = bag:SmallLeft() - (bank.frame:GetLeft() + 620)
-        chain:Turn(0.016)
-        assert.are.equal(gap / 2, bag.braid.half)
-        release(bank.grips.LEFT)
-      end)
-
-      -- Chained bags share a bottom line (docs/next-bag-anchor.md): a grip that moves the anchor's bottom leaves the bag beside
-      -- it where it is while it is dragged, and glides it level once it is let go.
-      it("glides the bag beside it level once a grip that moved its bottom is let go", function()
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        chainBank(bag, bank)
-        local bagTop = select(2, topLeft(bag))
-        local bankAt = { topLeft(bank) }
-        press(bag.grips.RIGHT)
-        sizeTo(bag, "RIGHT", bag.frame:GetWidth(), 900)
-        assert.are.equal(bagTop - 900 + bank.frame:GetHeight(), select(2, bank:SmallPlace()), "its spot level with it")
-        assert.are.same(bankAt, { topLeft(bank) }, "left where it was while the grip is dragged")
-        release(bag.grips.RIGHT)
-        step(1 / 60)
-        assert.is_true(tween:IsPlaying(bank), "gliding level")
-        finishTweens()
-        local _, bankTop = topLeft(bank)
-        assert.are.equal(bagTop - 900, bankTop - bank.frame:GetHeight(), "their bottoms level")
-        assert.are.same({ bank:SmallPlace() }, { bank.placeX, bank.placeY })
-      end)
-
-      it("does not chain a backpack too wide to sit beside the bank on the screen", function()
-        db.sizes[BACKPACK] = { 1000, 480 }
-        db.places[BANK] = { 400, 900 }
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local x, y = chain:ChainedPlace(bag, bank, bank.placeX, bank.placeY)
-        assert.is_nil((chain:Dropped(bag, x, y)))
-      end)
-
-      it("sits beside a partner of any width", function()
-        db.sizes[BANK] = { 620, 480 }
-        db.sizes[BACKPACK] = { 560, 480 }
-        local bag = nextBag:Create(ctx())
-        local bank = nextBank:Create(ctx())
-        local gap = chain:SmallGap(bank, bag)
-        assert.are.same({ 1000 - gap - 620, 900 }, { chain:ChainedPlace(bank, bag, 1000, 900) })
-        assert.are.same({ 100 + 620 + gap, 900 }, { chain:ChainedPlace(bag, bank, 100, 900) })
-      end)
-
-      it("braids across the gap between bags of any width", function()
-        db.sizes[BANK] = { 620, 480 }
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        chainBank(bag, bank)
-        local gap = bag:SmallLeft() - (bank:SmallLeft() + 620)
-        assert.are.equal(gap / 2, bank.braid.half)
-      end)
-    end)
-
     -- Autosize Bags (Appearance → Size, next-small-autosize.md). Asked: "it should make it so the bag grows on the vertical
     -- (Y axis) to hold all items + free space the user currently has, keeping the X size as is"; then, of the plan: "follow
     -- live", "yes always at least as tall as tab rail", "yes move the bag up just enough", "yes vendor bag too".
@@ -4891,96 +3795,6 @@ describe("BetterBags Next's small mode", function()
         for i = 1, n do table.insert(items, item("0_" .. i, "A")) end
         return { sortedItems = {}, tabs = { [1] = { categories = { { name = "A" }, { name = name } }, items = items } } }
       end
-
-      -- dragTo drags panel by its title row and drops it with its top left at x, y on the screen.
-      local function dragTo(panel, x, y)
-        panel.mover:GetScript("OnDragStart")(panel.mover, "LeftButton")
-        local f, s = panel.frame, panel:Scale()
-        f:_SetRect(x / s, y / s - f:GetHeight(), f:GetWidth(), f:GetHeight())
-        panel.mover:GetScript("OnDragStop")(panel.mover)
-      end
-
-      -- bankTab is the bank's tab of n items.
-      local function bankTab(bank, n)
-        local items = {}
-        for i = 1, n do table.insert(items, item("6_" .. i, "Ore")) end
-        return { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" } }, items = items } } }
-      end
-
-      -- Reported (#1267): "When windows are linked/chained together in BetterBags Next with 'Clamp Bags to Screen' disabled,
-      -- dragging the windows around causes them to become misaligned with each other." The bag beside an anchor was kept on the
-      -- screen by itself (clampPlace), while the client moved the anchor the player dragged past the screen's edge.
-      describe("a chained pair dragged past the screen's edge, Clamp Bags to Screen off (#1267)", function()
-        -- pair opens the backpack holding nBag items, the bank holding nBank chained beside it, the backpack the anchor.
-        local function pair(nBag, nBank)
-          db.clamp = false
-          db.smallChain = "backpack"
-          local bag = holds(nBag)
-          local bank = nextBank:Create(ctx())
-          bank:Show(ctx())
-          bank:Draw(ctx(), bankTab(bank, nBank), function() end)
-          settle()
-          assert.are.equal(bag, chain:SmallAnchorOf(bank), "the bank chained beside the backpack")
-          return bag, bank
-        end
-
-        -- stands is where panel's top left is on the screen: where the client moves it while dragged (its rect), else where it
-        -- is anchored.
-        local function stands(panel)
-          local s = panel:Scale()
-          if panel.moving then
-            return panel.frame:GetLeft() * s, panel.frame:GetTop() * s
-          end
-          local x, y = topLeft(panel)
-          return x * s, y * s
-        end
-
-        -- off is how far the bank stands from its spot beside the backpack as the backpack stands now.
-        local function off(bag, bank)
-          local x, y = chain:ChainedPlace(bank, bag, stands(bag))
-          local bx, by = stands(bank)
-          return math.max(math.abs(bx - x), math.abs(by - y))
-        end
-
-        -- drag drags panel by its title row through each top in tops at x, a frame at each, and drops it.
-        local function drag(panel, x, tops, each)
-          panel.mover:GetScript("OnDragStart")(panel.mover, "LeftButton")
-          local f, s = panel.frame, panel:Scale()
-          for _, y in ipairs(tops) do
-            f:_SetRect(x / s, y / s - f:GetHeight(), f:GetWidth(), f:GetHeight())
-            panel.mover:GetScript("OnUpdate")(panel.mover, 1 / 60)
-            each(y)
-          end
-          panel.mover:GetScript("OnDragStop")(panel.mover)
-        end
-
-        it("keeps the bag beside an anchor dragged past the screen's bottom beside it, and both on the screen once dropped", function()
-          local bag, bank = pair(8, 4)
-          dragTo(bag, 1200, 700)
-          settle()
-          assert.is_true(off(bag, bank) < 1, "beside it")
-          drag(bag, 1200, { 400, 200, 60, 20 }, function(y)
-            assert.is_true(off(bag, bank) < 1, "beside it, its top at " .. y .. ": " .. off(bag, bank))
-          end)
-          settle()
-          assert.is_true(off(bag, bank) < 1, "beside it once dropped")
-          for _, panel in ipairs({ bag, bank }) do
-            assert.is_true(top(panel) - panel.frame:GetHeight() >= -0.5, "its bottom on the screen")
-          end
-        end)
-
-        it("keeps a taller bag beside an anchor dragged past the screen's top beside it, dropped there too", function()
-          local bag, bank = pair(8, 80)
-          assert.is_true(bank.frame:GetHeight() > bag.frame:GetHeight(), "the bank the taller")
-          local screen = UIParent:GetHeight()
-          drag(bag, 1200, { screen - 300, screen - 50, screen + 100, screen + 300 }, function(y)
-            assert.is_true(off(bag, bank) < 1, "beside it, its top at " .. y .. ": " .. off(bag, bank))
-          end)
-          settle()
-          assert.is_true(off(bag, bank) < 1, "beside it once dropped")
-          assert.is_true(top(bag) <= screen + 0.5, "the backpack's top on the screen")
-        end)
-      end)
 
       -- Never placed, it holds its own side's bottom corner where a bag of the default size has it (docs/next-bag-anchor.md).
       it("opens as tall as its header, what it holds and its footer, as wide as it was, over the bottom it holds", function()
@@ -5332,537 +4146,6 @@ describe("BetterBags Next's small mode", function()
         assert.is_nil(db.sizes[BACKPACK])
       end)
 
-      -- Chained bags share a bottom line (docs/next-bag-anchor.md): level is their bottoms.
-      it("keeps the bag chained beside it level with it as its top moves", function()
-        finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-        local bag = holds(8)
-        local bank = nextBank:Create(ctx())
-        bank:Show(ctx())
-        db.smallChain = "backpack"
-        chain:Update(ctx())
-        settle()
-        local function level()
-          local a, b = layoutHelper.Rect(bag.frame).bottom, layoutHelper.Rect(bank.frame).bottom
-          return math.abs(a - b) < 0.01, a .. ", " .. b
-        end
-        assert.is_true(level())
-        holding(bag, 80)
-        step(1 / 60)
-        assert.is_true(bag.sizeGliding)
-        local y0 = layoutHelper.Rect(bag.frame).top
-        while bag.sizeGliding do
-          step(1 / 60)
-          render:Flush()
-          local ok, why = level()
-          assert.is_true(ok, "level on the way: " .. why)
-        end
-        settle()
-        assert.is_true(layoutHelper.Rect(bag.frame).top > y0, "its top moved, up from its bottom")
-        assert.is_true(level())
-        assert.are.same({ chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }, { bank.placeX, bank.placeY })
-      end)
-
-      it("glides a chained pair's heights one at a time, level all the way", function()
-        finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-        local bag = holds(8)
-        local bank = nextBank:Create(ctx())
-        bank:Show(ctx())
-        db.smallChain = "backpack"
-        chain:Update(ctx())
-        settle()
-        local function level()
-          return math.abs(layoutHelper.Rect(bag.frame).bottom - layoutHelper.Rect(bank.frame).bottom) < 0.01
-        end
-        holding(bag, 80)
-        bank:Draw(ctx(), bankTab(bank, 60), function() end)
-        render:Flush()
-        local both = false
-        for frame = 1, 120 do
-          step(1 / 60)
-          render:Flush()
-          both = both or (bag.sizeGliding and bank.sizeGliding)
-          assert.is_true(level(), "level, frame " .. frame)
-        end
-        assert.is_false(both, "one at a time")
-        settle()
-        assert.are.equal(fitted(bag), bag.frame:GetHeight())
-        assert.are.equal(fitted(bank), bank.frame:GetHeight())
-        assert.is_true(level())
-      end)
-
-      -- Found by the bug review: switching to small, the backpack beside a companion took its spot from the companion's top for
-      -- the companion's old height, glided there, and jumped 184 pixels as the switch ended.
-      it("switches a chained pair to small level all the way there, the backpack beside a companion", function()
-        finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-        db.size = "full"
-        db.smallChain = "companion"
-        local bag = holds(64)
-        local bank = nextBank:Create(ctx())
-        bank:Draw(ctx(), bankTab(bank, 8), function() end)
-        bank:Show(ctx())
-        settle()
-        nextPanel:SetSize(ctx(), "small")
-        local last
-        for _ = 1, 200 do
-          if bag.morph == nil then break end
-          step(1 / 60)
-          render:Flush()
-          if bag.morph ~= nil then last = layoutHelper.Rect(bag.frame).top end
-        end
-        settle()
-        local a, b = layoutHelper.Rect(bag.frame).bottom, layoutHelper.Rect(bank.frame).bottom
-        assert.is_true(math.abs(a - b) < 0.01, "level: " .. a .. ", " .. b)
-        local t = layoutHelper.Rect(bag.frame).top
-        assert.is_true(math.abs(last - t) < 0.01, "the switch glided it there: " .. last .. ", " .. t)
-      end)
-
-      -- Found by the bug review: a companion whose size glide moved the backpack beside it (its centered top following its
-      -- height, or its edge for a name) saved nowhere where the backpack went, so once the companion closed the backpack's next
-      -- height glide took it back to where it was saved, its left edge jumping as the glide ended. Their bottoms level now
-      -- (docs/next-bag-anchor.md), the companion's height no longer moves it: it stays where it is, and holds its bottom.
-      for _, how in ipairs({ "its height", "a name", "a Bag Scale", "height, closed by Escape" }) do
-        it("keeps the backpack where a companion's " .. how .. " left it, once the companion closes", function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          db.fitNames = how == "a name"
-          local bank = nextBank:Create(ctx())
-          bank:Draw(ctx(), bankTab(bank, 4), function() end)
-          bank:Show(ctx())
-          settle()
-          local bag = holds(8)
-          db.smallChain = "companion"
-          chain:Update(ctx())
-          settle()
-          -- As a drop beside the bank saves it (StopMove).
-          db.corners[BACKPACK] = cornerFor(bag, bag.placeX, bag.placeY)
-          local x0, y0 = bag.placeX, bag.placeY
-          if how == "a name" then
-            local long = string.rep("W", 70)
-            bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" },
-              { name = long } }, items = { item("6_1", "Ore"), item("6_2", long) } } } }, function() end)
-          elseif how == "a Bag Scale" then
-            db.bagScale = 85
-            chain:ScalesChanged(ctx())
-          else
-            bank:Draw(ctx(), bankTab(bank, 60), function() end)
-          end
-          render:Flush()
-          settle()
-          local x1, y1 = bag.placeX, bag.placeY
-          local b1 = y1 - bag.frame:GetHeight() * bag:Scale()
-          if how == "its height" or how == "height, closed by Escape" then
-            assert.are.same({ x0, y0 }, { x1, y1 }, "level with the bank's bottom, which the bank holds: not moved")
-          else
-            assert.is_true(x1 ~= x0 or y1 ~= y0, "moved with the bank")
-          end
-          if how == "height, closed by Escape" then
-            -- Escape hides it at once, with no slide; the client fires its OnHide (OnHidden), the mock does not.
-            bank.frame:Hide()
-            bank.frame:GetScript("OnHide")(bank.frame)
-          else
-            bank:Hide(ctx())
-          end
-          settle()
-          holding(bag, 40)
-          local left = layoutHelper.Rect(bag.frame).left
-          for frame = 1, 60 do
-            step(1 / 60)
-            render:Flush()
-            assert.is_true(math.abs(layoutHelper.Rect(bag.frame).left - left) < 0.01, "its left edge still, frame " .. frame)
-          end
-          settle()
-          assert.are.same({ x1, b1 }, { bag.placeX, bag.placeY - bag.frame:GetHeight() * bag:Scale() }, "its bottom still")
-        end)
-      end
-
-      -- Found by the second bug review: the chain kept which bag was chained only where it updated, which a pair chained by a
-      -- size switch or a drop never did, so closing the companion saved nothing; the backpack's next height glide slid it 550
-      -- units to its default place, or back to where it was dropped.
-      for _, how in ipairs({ "switching to small", "a drop, the companion's glide cut short by its close" }) do
-        it("keeps the backpack where it stands as its companion closes, chained by " .. how, function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          local bag, bank
-          if how == "switching to small" then
-            db.size = "full"
-            db.smallChain = "companion"
-            bag = holds(8)
-            bank = nextBank:Create(ctx())
-            bank:Draw(ctx(), bankTab(bank, 8), function() end)
-            bank:Show(ctx())
-            settle()
-            nextPanel:SetSize(ctx(), "small")
-            settle()
-          else
-            bank = nextBank:Create(ctx())
-            bank:Draw(ctx(), bankTab(bank, 4), function() end)
-            bank:Show(ctx())
-            settle()
-            bag = holds(8)
-            local wx, wy = chain:ChainedPlace(bag, bank, bank:SmallPlace())
-            dragTo(bag, wx + 3, wy - 3)
-            settle()
-            assert.are.equal("companion", db.smallChain)
-            bank:Draw(ctx(), bankTab(bank, 80), function() end)
-            render:Flush()
-            for _ = 1, 4 do
-              step(1 / 60)
-              render:Flush()
-            end
-            assert.is_true(bank.sizeGliding, "the bank's height glides as it closes")
-          end
-          bank:Hide(ctx())
-          settle()
-          local x1 = bag.placeX
-          local b1 = bag.placeY - bag.frame:GetHeight()
-          holding(bag, 40)
-          local left = layoutHelper.Rect(bag.frame).left
-          for frame = 1, 60 do
-            step(1 / 60)
-            render:Flush()
-            assert.is_true(math.abs(layoutHelper.Rect(bag.frame).left - left) < 0.01, "its left edge still, frame " .. frame)
-          end
-          settle()
-          assert.are.same({ x1, b1 }, { bag.placeX, bag.placeY - bag.frame:GetHeight() }, "its bottom still")
-        end)
-      end
-
-      -- A backpack closed beside its companion keeps the place it had (where it was dropped) as the companion closes after it.
-      -- A name widening the companion moves it (their bottoms level, the companion's height no longer does).
-      it("leaves a closed backpack's place as it was as its companion closes after it", function()
-        finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-        db.fitNames = true
-        local bank = nextBank:Create(ctx())
-        bank:Draw(ctx(), bankTab(bank, 4), function() end)
-        bank:Show(ctx())
-        settle()
-        local bag = holds(8)
-        db.smallChain = "companion"
-        chain:Update(ctx())
-        settle()
-        db.corners[BACKPACK] = cornerFor(bag, bag.placeX, bag.placeY)
-        local saved = { db.corners[BACKPACK][1], db.corners[BACKPACK][2], db.corners[BACKPACK][3], db.corners[BACKPACK][4] }
-        local x0 = bag.placeX
-        local long = string.rep("W", 70)
-        bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" },
-          { name = long } }, items = { item("6_1", "Ore"), item("6_2", long) } } } }, function() end)
-        render:Flush()
-        settle()
-        assert.is_true(bag.placeX ~= x0, "carried with the bank's edge")
-        bag:Hide(ctx())
-        settle()
-        bank:Hide(ctx())
-        settle()
-        assert.are.same(saved, db.corners[BACKPACK])
-      end)
-
-      -- Found by the third bug review: the client fires OnHide as the slide's end hides the companion, and that saved the backpack
-      -- again, with the top its own growth had raised it to meanwhile; and a backpack raised beside its companion kept that raise.
-      -- Holding its bottom (docs/next-bag-anchor.md), the mirror: pushed down to keep its top on the screen, it goes back up.
-      for _, clamp in ipairs({ false, true }) do
-        for _, how in ipairs({ "as it closes", "as its slide ends" }) do
-          it("goes back up to its spot beside a companion once that closes, pushed down " .. how .. ", Clamp Bags to Screen "
-            .. (clamp and "on" or "off"), function()
-            db.clamp = clamp
-            db.places[BANK] = { 100, 900 }
-            local bank = nextBank:Create(ctx())
-            bank:Draw(ctx(), bankTab(bank, 4), function() end)
-            bank:Show(ctx())
-            settle()
-            -- The client fires OnHide as a shown frame hides; the mock does not.
-            local hide = bank.frame.Hide
-            override(bank.frame, "Hide", function(f)
-              local was = f:IsShown()
-              hide(f)
-              if was then f:GetScript("OnHide")(f) end
-            end)
-            local bag = holds(how == "as it closes" and 80 or 8)
-            db.smallChain = "companion"
-            chain:Update(ctx())
-            settle()
-            assert.are.equal(900, top(bank))
-            local spot = top(bank) - bank.frame:GetHeight()
-            bank:Hide(ctx())
-            if how == "as its slide ends" then
-              holding(bag, 80)
-            end
-            settle()
-            -- Pushed down by Autosize Bags as the slide ends (clampPlace), or, Clamp Bags to Screen off as it closes, by its glide
-            -- back within reach once the bank lets it go (FollowReach): it hung from the bank, never pushed down alone (#1267), its
-            -- top 246 past the screen's, its title row with it. Within reach it would keep where it stood.
-            assert.is_true(top(bag) - bag.frame:GetHeight() < spot, "pushed down")
-            holding(bag, 8)
-            settle()
-            assert.are.equal(spot, top(bag) - bag.frame:GetHeight(), "back up to its spot beside the bank")
-          end)
-        end
-      end
-
-      -- Found by the second bug review: its glide back within reach, started on top of its height glide, placed its frame each
-      -- frame with that glide, its top 280 up, 214 down and 147 back up.
-      it("glides back within reach after its height glide, not with it, when a companion lets it go", function()
-        db.clamp = false
-        db.places[BANK] = { 100, 900 }
-        local bank = nextBank:Create(ctx())
-        bank:Draw(ctx(), bankTab(bank, 4), function() end)
-        bank:Show(ctx())
-        settle()
-        local bag = holds(8)
-        db.smallChain = "companion"
-        chain:Update(ctx())
-        settle()
-        holding(bag, 80)
-        for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-        assert.is_true(bag.sizeGliding, "its height glides")
-        bank:Hide(ctx())
-        local both = 0
-        for _ = 1, 40 do
-          tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60)
-          render:Flush()
-          if bag.sizeGliding and tween:IsPlaying(bag) then
-            both = both + 1
-          end
-        end
-        assert.are.equal(0, both, "one glide at a time")
-        settle()
-        assert.are.equal("kept", select(3, bag:ReachPlace(bag.placeX, bag.placeY)), "within reach")
-      end)
-
-      -- Found by the fourth bug review: the slide's end saved the backpack's place a second time, after its close had, and what
-      -- had changed in the slide's 0.24 s was saved over it: the companion's top where a shrinking glide the close cut short was
-      -- going, a second companion opened meanwhile, a drop.
-      describe("as a companion's close slide ends (the client fires its OnHide)", function()
-        local function firesOnHide(panel)
-          local hide = panel.frame.Hide
-          override(panel.frame, "Hide", function(f)
-            local was = f:IsShown()
-            hide(f)
-            if was then f:GetScript("OnHide")(f) end
-          end)
-        end
-
-        -- chained opens a bank that comes to hold n items and a backpack beside it, its place saved where it is, as a drop does.
-        local function chained(n)
-          local bank = nextBank:Create(ctx())
-          bank:Draw(ctx(), bankTab(bank, 4), function() end)
-          bank:Show(ctx())
-          settle()
-          bank:Draw(ctx(), bankTab(bank, n), function() end)
-          render:Flush()
-          settle()
-          firesOnHide(bank)
-          local bag = holds(8)
-          db.smallChain = "companion"
-          chain:Update(ctx())
-          settle()
-          db.corners[BACKPACK] = cornerFor(bag, bag.placeX, bag.placeY)
-          return bank, bag
-        end
-
-        local function savedCorner()
-          local c = db.corners[BACKPACK]
-          return { c[1], c[2], c[3], c[4] }
-        end
-
-        it("keeps the place its close saved where it cut a glide lowering the companion's top short", function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          local bank, bag = chained(50)
-          bank:Draw(ctx(), bankTab(bank, 4), function() end)
-          render:Flush()
-          for _ = 1, 2 do
-            step(1 / 60)
-            render:Flush()
-          end
-          bank:Hide(ctx())
-          local saved = savedCorner()
-          settle()
-          assert.are.same(saved, db.corners[BACKPACK])
-          local stood = top(bag) - bag.frame:GetHeight()
-          holding(bag, 9)
-          settle()
-          assert.are.equal(stood, top(bag) - bag.frame:GetHeight(), "its bottom where it stood")
-        end)
-
-        it("keeps the place its close saved as another companion opens while it slides out", function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          local OTHER = 77
-          db.places[OTHER] = { 300, 1000 }
-          local bank, bag = chained(4)
-          local other = nextBank:Create(ctx())
-          other.kind = OTHER
-          firesOnHide(other)
-          other:Draw(ctx(), bankTab(other, 4), function() end)
-          local x0 = bag.placeX
-          bank:Hide(ctx())
-          local saved = savedCorner()
-          other:Show(ctx())
-          settle()
-          assert.is_true(bag.placeX ~= x0, "beside the other companion now")
-          assert.are.same(saved, db.corners[BACKPACK])
-        end)
-
-        -- Found by the fifth bug review: a parent hiding it mid-slide (Alt+Z) cuts the close short, and it comes back open with
-        -- no Show; its next close, Escape's, saved nothing, and the backpack's next height glide took it back down 175 units.
-        -- widened gives the bank a section name it widens for (Fit Names While Open), its right edge moving the backpack beside
-        -- it (their bottoms level, docs/next-bag-anchor.md: its height no longer moves it).
-        local function widened(bank)
-          local long = string.rep("W", 70)
-          bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" },
-            { name = long } }, items = { item("6_1", "Ore"), item("6_2", long) } } } }, function() end)
-          render:Flush()
-          settle()
-        end
-
-        it("saves where the backpack stands as Escape closes a companion whose close a parent's hide cut short", function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          db.fitNames = true
-          local bank, bag = chained(4)
-          bank:Hide(ctx())
-          step(1 / 60)
-          render:Flush()
-          for _, panel in ipairs({ bank, bag }) do panel.frame:GetScript("OnHide")(panel.frame) end
-          for _, panel in ipairs({ bank, bag }) do panel.frame:GetScript("OnShow")(panel.frame) end
-          settle()
-          assert.is_true(bank.frame:IsShown() and not bank.closing, "open again")
-          local x0 = bag.placeX
-          widened(bank)
-          local x1, y1 = bag.placeX, bag.placeY
-          assert.is_true(x1 ~= x0, "moved with the bank")
-          bank.frame:Hide()
-          settle()
-          assert.are.same(cornerFor(bag, x1, y1), db.corners[BACKPACK])
-        end)
-
-        -- Opened again as it slides out, it is open: its next close saves again, Escape's too.
-        it("saves where the backpack stands as Escape closes a companion opened again as it slid out", function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          db.fitNames = true
-          local bank, bag = chained(4)
-          bank:Hide(ctx())
-          step(1 / 60)
-          bank:Show(ctx())
-          settle()
-          local x0 = bag.placeX
-          widened(bank)
-          local x1, y1 = bag.placeX, bag.placeY
-          assert.is_true(x1 ~= x0, "moved with the bank")
-          bank.frame:Hide()
-          settle()
-          assert.are.same(cornerFor(bag, x1, y1), db.corners[BACKPACK])
-        end)
-
-        for _, clamp in ipairs({ false, true }) do
-          it("keeps a drop made while it slides out, Clamp Bags to Screen " .. (clamp and "on" or "off"), function()
-            finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-            db.clamp = clamp
-            local bank, bag = chained(4)
-            bank:Hide(ctx())
-            step(1 / 60)
-            render:Flush()
-            dragTo(bag, 1100, 1000)
-            local saved = savedCorner()
-            settle()
-            assert.are.same(saved, db.corners[BACKPACK])
-          end)
-        end
-      end)
-
-      -- A companion's close finishes part way through a size switch (PrepareResize ends it), its OnHidden before it or the backpack
-      -- has the size the switch gives it: nothing is saved for the backpack then, but what the close saved as it started (a
-      -- small one's; one never small has no place yet).
-      for _, to in ipairs({ "small", "full" }) do
-        it("saves nothing more for the backpack as a companion's close ends in a switch to " .. to, function()
-          finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-          db.size = to == "small" and "full" or "small"
-          db.smallChain = "companion"
-          holds(8)
-          local bank = nextBank:Create(ctx())
-          bank:Draw(ctx(), bankTab(bank, 8), function() end)
-          bank:Show(ctx())
-          settle()
-          local hide = bank.frame.Hide
-          override(bank.frame, "Hide", function(f)
-            local was = f:IsShown()
-            hide(f)
-            if was then f:GetScript("OnHide")(f) end
-          end)
-          bank:Hide(ctx())
-          local saved = db.corners[BACKPACK]
-          saved = saved and { saved[1], saved[2], saved[3], saved[4] }
-          assert.has_no.errors(function() nextPanel:SetSize(ctx(), to) end)
-          settle()
-          assert.are.same(saved, db.corners[BACKPACK])
-        end)
-      end
-
-      -- Found by the third bug review: a parent hiding the companion (Alt+Z) is no close, and saved the backpack's place.
-      it("saves nothing as a parent hides a companion and shows it again", function()
-        finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-        db.fitNames = true
-        local bank = nextBank:Create(ctx())
-        bank:Draw(ctx(), bankTab(bank, 4), function() end)
-        bank:Show(ctx())
-        settle()
-        local bag = holds(8)
-        db.smallChain = "companion"
-        chain:Update(ctx())
-        settle()
-        db.corners[BACKPACK] = cornerFor(bag, bag.placeX, bag.placeY)
-        local saved = { db.corners[BACKPACK][1], db.corners[BACKPACK][2], db.corners[BACKPACK][3], db.corners[BACKPACK][4] }
-        local x0 = bag.placeX
-        -- A name widens the bank, its right edge moving the backpack beside it (docs/next-bag-anchor.md: their bottoms level,
-        -- its height no longer does).
-        local long = string.rep("W", 70)
-        bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" },
-          { name = long } }, items = { item("6_1", "Ore"), item("6_2", long) } } } }, function() end)
-        render:Flush()
-        settle()
-        assert.is_true(bag.placeX ~= x0, "moved with the bank")
-        -- Alt+Z: UIParent hides; each frame's own flag stays set; the client fires each OnHide, then each OnShow.
-        bank.frame:GetScript("OnHide")(bank.frame)
-        bag.frame:GetScript("OnHide")(bag.frame)
-        bank.frame:GetScript("OnShow")(bank.frame)
-        bag.frame:GetScript("OnShow")(bag.frame)
-        settle()
-        bag:Hide(ctx())
-        settle()
-        bank:Hide(ctx())
-        settle()
-        assert.are.same(saved, db.corners[BACKPACK])
-      end)
-
-      -- Found by the second bug review: dragged off its companion, the backpack stayed the chain's bag beside it, and its own
-      -- height glide's end saved the top it rose to, so it never went back down to where it was dropped.
-      for _, how in ipairs({ "the bank closes", "the bank's height glides" }) do
-        it("goes back down to where it was dropped after it is dragged off its companion and " .. how, function()
-          db.clamp = false
-          local bank = nextBank:Create(ctx())
-          bank:Draw(ctx(), bankTab(bank, 4), function() end)
-          bank:Show(ctx())
-          settle()
-          local bag = holds(8)
-          db.smallChain = "companion"
-          chain:Update(ctx())
-          settle()
-          dragTo(bag, 1200, 400)
-          settle()
-          assert.are.equal("apart", db.smallChain)
-          local dropped = cornerFor(bag, 1200, 400)
-          assert.are.same(dropped, db.corners[BACKPACK])
-          holding(bag, 80)
-          settle()
-          assert.is_true(top(bag) > 400, "it rose as it grew")
-          if how == "the bank closes" then
-            bank:Hide(ctx())
-          else
-            bank:Draw(ctx(), bankTab(bank, 60), function() end)
-          end
-          settle()
-          holding(bag, 8)
-          settle()
-          assert.are.same(dropped, db.corners[BACKPACK], "where it was dropped, saved")
-          assert.are.equal(400, top(bag), "back down where it was dropped")
-        end)
-      end
-
       -- Found by the second bug review: a grip let go took its place from the top it had been raised to, so a raised bag a grip
       -- made shorter stayed up until its height next changed. Holding its bottom (docs/next-bag-anchor.md), the mirror: pushed
       -- down to keep its top on the screen, a grip that makes it shorter lets it back up.
@@ -5884,32 +4167,6 @@ describe("BetterBags Next's small mode", function()
         end)
       end
 
-      -- Found by the second bug review: a chained bag's grip let go saved its left edge with a top it had once been dropped at.
-      it("saves a chained bag's place where it stands as its grip is let go", function()
-        finally(layoutHelper.UseScreen(1920, 1200, 0.64))
-        local bank = nextBank:Create(ctx())
-        bank:Draw(ctx(), bankTab(bank, 4), function() end)
-        bank:Show(ctx())
-        settle()
-        db.corners[BACKPACK] = { 100, 300 - smallHeight(), "LEFT", "BOTTOM" }
-        local bag = holds(8)
-        db.smallChain = "companion"
-        chain:Update(ctx())
-        settle()
-        assert.is_true(bag.placeY > 300)
-        local f = bag.frame
-        local px, py = topLeft(bag)
-        press(bag.grips.RIGHT)
-        f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", px, py)
-        f:SetSize(columnsWidth(5) + 5, f:GetHeight())
-        f:GetScript("OnSizeChanged")(f, columnsWidth(5) + 5, f:GetHeight())
-        release(bag.grips.RIGHT)
-        settle()
-        -- Its spot, on the side it held (docs/next-bag-anchor.md: sizing keeps its side).
-        assert.are.same(cornerFor(bag, bag.placeX, bag.placeY, "LEFT"), db.corners[BACKPACK], "saved where it stands")
-      end)
-
       -- Found by the second bug review: a bag that was small before took the height of the width it had then, and glided again.
       it("switches back to small in one glide after its names asked for another width while it was full", function()
         inColumns()
@@ -5929,48 +4186,6 @@ describe("BetterBags Next's small mode", function()
         assert.are.equal(fitted(bag), bag.frame:GetHeight())
         assert.are.equal(0, snaps(), "nothing more to glide once it has switched")
       end)
-
-      -- As a grip's snap leaves the bag chained beside it alone (next-small-resize.md §14g, from the third bug review): a glide of
-      -- its height alone, its bottom where it was left (docs/next-bag-anchor.md), moves nothing beside it, and the braid stays
-      -- twisted.
-      for _, screen in ipairs({ { 2560, 1440, 0.71, 125 }, { 1920, 1080, 1, 85 } }) do
-        it(string.format("never moves the bag chained beside it as its height glides with its bottom still, %dx%d at %s, Bag Scale %d%%",
-          screen[1], screen[2], screen[3], screen[4]), function()
-          finally(layoutHelper.UseScreen(screen[1], screen[2], screen[3]))
-          db.bagScale = screen[4]
-          db.clamp = false
-          db.places[BANK] = { 200, UIParent:GetHeight() / 2 }
-          local bank = nextBank:Create(ctx())
-          bank:Draw(ctx(), bankTab(bank, 4), function() end)
-          bank:Show(ctx())
-          settle()
-          local bag = holds(8)
-          db.smallChain = "companion"
-          chain:Update(ctx())
-          settle()
-          for _ = 1, 60 do chain:Turn(1 / 60) end
-          assert.is_true(chain.coupling ~= nil and chain.coupling.amount == 1, "braided")
-          local ppu = layoutHelper.PixelsPerUnit()
-          local at = layoutHelper.Rect(bag.frame).left * ppu
-          local bottom0 = layoutHelper.Rect(bank.frame).bottom
-          bank:Draw(ctx(), bankTab(bank, 30), function() end)
-          render:Flush()
-          step(1 / 60)
-          assert.is_true(bank.sizeGliding, "its height glides")
-          for frame = 1, 45 do
-            step(1 / 60)
-            render:Flush()
-            chain:Turn(1 / 60)
-            assert.are.equal(at, layoutHelper.Rect(bag.frame).left * ppu, "the bag beside it still, frame " .. frame)
-            assert.is_false(tween:IsPlaying(bag), "nothing glides into a spot, frame " .. frame)
-            assert.is_true(chain.coupling ~= nil and chain.coupling.target == 1, "braided, frame " .. frame)
-          end
-          settle()
-          local h, unit = bank.frame:GetHeight(), bank:PixelUnit()
-          assert.is_true(h >= fitted(bank) - 1e-6 and h < fitted(bank) + 2 * unit, "as tall as what it shows, in whole pixels")
-          assert.is_true(math.abs(layoutHelper.Rect(bank.frame).bottom - bottom0) < 0.01, "its bottom still")
-        end)
-      end
 
       it("leaves a full panel the screen's height", function()
         db.size = "full"
@@ -6052,7 +4267,7 @@ describe("BetterBags Next's small mode", function()
           local bag = holds(8)
           for scale = 50, 150, 5 do
             db.bagScale = scale
-            chain:ScalesChanged(ctx())
+            panels:ScalesChanged(ctx())
             for _, n in ipairs({ 13, 40 }) do
               holding(bag, n)
               settle()
@@ -6209,9 +4424,9 @@ describe("BetterBags Next's small mode", function()
     end)
 
     -- Asked: shrinking, the border appeared while the feather was still there, "making it look like
-    -- the feathering is spilled out": a "2 step" animation, the size with the feather and the beam
-    -- first, then the border.
-    it("shrinks first, its feather fading and its beam shortening, and shows its border only once small", function()
+    -- the feathering is spilled out": a "2 step" animation, the size with the feather first, then the
+    -- border.
+    it("shrinks first, its feather fading, and shows its border only once small", function()
       db.size = "full"
       local bag = opened(function(c) return nextBag:Create(c) end)
       click(bag)
@@ -6219,11 +4434,9 @@ describe("BetterBags Next's small mode", function()
       assert.is_true(bag.feather:IsShown())
       between(strength(bag.feather), 0, 1, "feather")
       assert.are.equal(0, edgeAlpha(bag), "no border while it shrinks")
-      between(bag.ribbonLength, style.RIBBON_LENGTH, style.Small.Ribbon, "beam")
       step(style.Time.Morph / 2 + 0.001)
       assert.are.equal(0, strength(bag.feather), "the feather is gone once it is small")
       assert.are.equal(smallHeight(), bag.frame:GetHeight())
-      assert.are.equal(style.Small.Ribbon, bag.ribbonLength)
       assert.are.equal(0, edgeAlpha(bag))
       step(style.Time.MorphFade / 2)
       between(edgeAlpha(bag), 0, 1, "the border fades in")
@@ -6232,16 +4445,14 @@ describe("BetterBags Next's small mode", function()
       finishTweens()
       assert.is_false(bag.feather:IsShown())
       assert.are.equal(1, strength(bag.feather))
-      assert.are.equal(1, strength(bag.outerFeather), "ready for a full panel's flights")
       assert.are.equal(1, edgeAlpha(bag))
-      assert.are.equal(style.Small.Ribbon, bag.ribbonLength)
     end)
 
-    -- The same in reverse: the border goes first, then the size with the feather and the beam.
+    -- The same in reverse: the border goes first, then the size with the feather.
     -- Asked, of the version that let the border go before moving: "it doesn't feel good that it
     -- doesn't start moving right away": the border fades out during the move, then the feathers fade
     -- in, "basically the inverse of shrinking".
-    it("grows at once, its border fading out on the way, then fades its feathers in", function()
+    it("grows at once, its border fading out on the way, then fades its feather in", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       local w, h0 = UIParent:GetWidth(), UIParent:GetHeight()
       local x0 = topLeft(bag)
@@ -6253,17 +4464,13 @@ describe("BetterBags Next's small mode", function()
       between(edgeAlpha(bag), 0, 1, "the border fades out on the way")
       local _, _, h = body(bag)
       between(h, smallHeight(), h0, "height")
-      between(bag.ribbonLength, style.Small.Ribbon, style.RIBBON_LENGTH, "beam")
       assert.are.equal(0, strength(bag.feather), "no feather while it grows")
-      assert.are.equal(0, strength(bag.outerFeather))
       step(style.Time.Morph / 2 + 0.001)
       assert.are.same({ w - style.BODY_WIDTH, h0, h0 }, { body(bag) }, "at its edge")
       assert.are.equal(0, edgeAlpha(bag), "no border once it is there")
-      assert.are.equal(style.RIBBON_LENGTH, bag.ribbonLength)
       assert.are.equal(0, strength(bag.feather))
       step(style.Time.MorphFade / 2)
-      between(strength(bag.feather), 0, 1, "the feathers fade in")
-      assert.are.equal(0, strength(bag.outerFeather), "no far feather at its screen edge")
+      between(strength(bag.feather), 0, 1, "the feather fades in")
       assert.are.same({ w - style.BODY_WIDTH, h0, h0 }, { body(bag) })
       assert.are.equal(0, edgeAlpha(bag))
       finishTweens()
@@ -6274,8 +4481,6 @@ describe("BetterBags Next's small mode", function()
       assert.are.equal(1, strength(bag.feather))
       for _, edge in ipairs(bag.edges) do assert.is_false(edge:IsShown()) end
       assert.is_true(bag.docked)
-      assert.are.equal(style.RIBBON_LENGTH, bag.ribbonLength)
-      assert.are.equal(1, strength(bag.outerFeather))
     end)
 
     -- Its border outlines its body, not the frame: a full panel's frame reaches over its feather.
@@ -6316,29 +4521,6 @@ describe("BetterBags Next's small mode", function()
       assert.are.equal(1, strength(bag.feather))
     end)
 
-    -- A full panel at its screen edge has no far feather. Shrinking from its edge, then growing back
-    -- to a spot beside its partner (chained meanwhile), its far feather fades in from nothing at the
-    -- fade's pace, though the near one has only half to go.
-    it("fades each feather in at the fade's pace when it grows back to a spot beside its partner", function()
-      db.size = "full"
-      local layout = "apart"
-      override(stubs.database, "GetNextChain", function() return layout end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      opened(function(c) return nextBank:Create(c) end)
-      click(bag)
-      step(style.Time.Morph / 2)
-      assert.are.equal(0, strength(bag.outerFeather))
-      layout = "left"
-      click(bag)
-      step(style.Time.Morph + 0.001)
-      assert.are_not.equal(0, bag.offset, "beside its partner")
-      step(style.Time.MorphFade / 2 + 0.001)
-      between(strength(bag.outerFeather), 0, 1, "far feather")
-      finishTweens()
-      assert.are.equal(1, strength(bag.outerFeather))
-      assert.is_true(bag.outerFeather:IsShown())
-    end)
-
     it("turns around from where it is while its border fades in", function()
       db.size = "full"
       local bag = opened(function(c) return nextBag:Create(c) end)
@@ -6365,13 +4547,11 @@ describe("BetterBags Next's small mode", function()
       step(style.Time.Morph / 2)
       local x, y, h = body(bag)
       local feather = strength(bag.feather)
-      local ribbon = bag.ribbonLength
       click(bag)
       local x2, y2, h2 = body(bag)
       assert.is_true(math.abs(x2 - x) < 1e-6 and math.abs(y2 - y) < 1e-6 and math.abs(h2 - h) < 1e-6,
         "it starts back from where it was")
       assert.is_true(math.abs(strength(bag.feather) - feather) < 1e-6)
-      assert.is_true(math.abs(bag.ribbonLength - ribbon) < 1e-6)
       -- No border to fade (it had none yet): it glides back at once.
       step(0.01)
       local _, _, hNext = body(bag)
@@ -6477,38 +4657,10 @@ describe("BetterBags Next's small mode", function()
       assert.are.equal(style.BODY_WIDTH, bag.frame:GetWidth())
     end)
 
-    -- A full pair chained on one edge braids its ribbons (next.md §12); small panels are not
-    -- chained yet, so it lets go at once, and braids again once both are full and in place.
-    it("lets go of a chained pair's braid at once, and braids again when they grow back", function()
-      db.size = "full"
-      override(stubs.database, "GetNextChain", function() return "right" end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      assert.is_not_nil(chain.coupling)
-      click(bag)
-      assert.is_nil(chain.coupling)
-      assert.are.equal(0, bank.braid.amount)
-      finishTweens()
-      assert.is_nil(chain.coupling)
-      click(bag)
-      step(style.Time.Morph / 2)
-      assert.are.equal("on its way", chain:UpdateCoupling(), "not while they still glide to their places")
-      assert.is_nil(chain.coupling)
-      finishTweens()
-      assert.is_not_nil(chain.coupling)
-      assert.are.equal(1, chain.coupling.amount)
-      assert.are.equal(chain:RestOffset(bank), bank.offset)
-    end)
   end)
 
-  -- Dragged close to its partner, a small bag chains to it (docs/next-small-mode.md, "Chaining by
-  -- dragging them together"): the one dropped beside is the anchor; dragging the anchor moves both,
-  -- dragging the other lets it go; their ribbons braid across the gap.
-  describe("chaining small bags", function()
-    local function step(seconds)
-      tween.driver:GetScript("OnUpdate")(tween.driver, seconds)
-    end
-
+  -- Small bags never chain (asked: "remove the ability to chain windows entirely"): each is placed where it is dropped.
+  describe("beside another bag", function()
     local function opened(create)
       local panel = create(ctx())
       panel:Show(ctx())
@@ -6537,306 +4689,28 @@ describe("BetterBags Next's small mode", function()
       stopDrag(panel)
     end
 
-    -- Where a bank sits chained beside the backpack, and the backpack beside a bank.
-    local function besideBag(bag, bank)
-      return bag.placeX - chain:SmallGap(bag, bank) - style.BODY_WIDTH, bag.placeY
-    end
-
-    local function besideBank(bank, bag)
-      return bank.placeX + style.BODY_WIDTH + chain:SmallGap(bag, bank), bank.placeY
-    end
-
-    it("keeps chained bags apart by both tab rails, never closer than the minimum", function()
-      local bag = nextBag:Create(ctx())
-      local bank = nextBank:Create(ctx())
-      assert.are.equal(style.Small.MinGap, chain:SmallGap(bag, bank))
-      override(bag.tabs, "Width", function() return 120 end)
-      override(bank.tabs, "Width", function() return 90 end)
-      assert.are.equal(120 + 90 + 2 * style.TAB_HOVER + style.Chain.TabMargin, chain:SmallGap(bag, bank))
-    end)
-
-    -- Their bottoms aligned (docs/next-bag-anchor.md); of the same height here, their tops too.
-    it("chains a bag dropped beside its partner's facing side, gliding it into place, their bottoms aligned", function()
+    -- Asked: "remove the ability to chain windows entirely": a bag dropped beside its partner's facing side stays where
+    -- it was dropped, and the partner moves alone.
+    it("leaves a bag dropped beside its partner where it was dropped, each moving alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = besideBag(bag, bank)
-      drag(bank, x - style.Small.SnapReach + 1, y + style.Small.SnapRise - 1)
-      assert.are.equal("backpack", db.smallChain, "the backpack is the anchor")
+      local bx, by = topLeft(bag)
+      local x, y = bag.placeX - 64 - style.BODY_WIDTH - 20, bag.placeY + 30
+      drag(bank, x, y)
       finishTweens()
       assert.are.same({ x, y }, { topLeft(bank) })
       assert.are.same(cornerFor(bank, x, y), db.corners[BANK])
-      assert.is_not_nil(chain.coupling)
-      assert.are.equal(bag, chain.coupling.anchor)
-      assert.are.equal(bank, chain.coupling.chained)
-      assert.are.equal(1, chain.coupling.amount)
-    end)
-
-    it("chains the backpack dropped beside a companion, the companion the anchor", function()
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local x, y = besideBank(bank, bag)
-      drag(bag, x + 20, y - 30)
-      assert.are.equal("companion", db.smallChain)
+      assert.are.same({ bx, by }, { topLeft(bag) })
+      assert.is_true(bank.grips.LEFT:IsShown() and bank.grips.RIGHT:IsShown(), "both grips, beside the backpack")
+      assert.is_true(bag.grips.LEFT:IsShown() and bag.grips.RIGHT:IsShown())
+      drag(bag, bx + 100, by)
       finishTweens()
-      assert.are.same({ x, y }, { topLeft(bag) })
-      assert.are.equal(bank, chain.coupling.anchor)
+      assert.are.same({ x, y }, { topLeft(bank) }, "the bank stays where it was dropped")
     end)
 
-    it("does not chain a bag dropped too far, too high, or facing away", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = besideBag(bag, bank)
-      drag(bank, x - style.Small.SnapReach - 1, y)
-      assert.are.equal("apart", db.smallChain)
-      drag(bank, x, y - style.Small.SnapRise - 1)
-      assert.are.equal("apart", db.smallChain)
-      -- On the backpack's right: the bank's inner side faces away from it.
-      drag(bank, bag.placeX + style.BODY_WIDTH + chain:SmallGap(bag, bank) - 400, y)
-      assert.are.equal("apart", db.smallChain)
-      finishTweens()
-      assert.is_nil(chain.coupling)
-    end)
-
-    it("does not chain a pair that would not fit on the screen", function()
-      -- The bank's spot is 30 off the screen's left edge: dropped at the edge, it is within reach.
-      UIParent:_SetRect(0, 0, 990, 1200)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = besideBag(bag, bank)
-      assert.are.equal(-30, x)
-      drag(bank, 0, y)
-      assert.are.equal("apart", db.smallChain)
-    end)
-
-    it("braids their ribbons across the gap between them, the chained bag showing the knot", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = besideBag(bag, bank)
-      drag(bank, x, y)
-      finishTweens()
-      local half = chain:SmallGap(bag, bank) / 2
-      assert.are.equal(half, bag.braid.half)
-      assert.are.equal(half, bank.braid.half)
-      assert.is_true(bank.braid.chained)
-      assert.is_false(bag.braid.chained)
-    end)
-
-    -- Asked: "still want the sparkles between them/coming out the side". Between them, never over the
-    -- other bag: a sparkle is born up to 24 out of its bag's inner side and drifts at most its speed
-    -- times its life.
-    it("keeps its edge sparkles in the gap while braided, and lets them drift as before once apart", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local gap = chain:SmallGap(bag, bank)
-      for _, panel in ipairs({ bag, bank }) do
-        local o = panel.edgeSparkles.options
-        assert.is_true(24 + o.Speed[2] * o.Life[2] < gap, "within the gap: " .. o.Speed[2] * o.Life[2])
-      end
-      bank:Hide(ctx())
-      finishTweens()
-      assert.are.same({ 14, 36 }, bag.edgeSparkles.options.Speed)
-      assert.are.same({ 2.4, 4.2 }, bag.edgeSparkles.options.Life)
-    end)
-
-    it("moves both when the anchor is dragged, the braid kept, and saves both places", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      assert.is_not_nil(chain.coupling)
-      startDrag(bag)
-      moveTo(bag, 1000, 1000)
-      local gap = chain:SmallGap(bag, bank)
-      assert.are.same({ 1000 - gap - style.BODY_WIDTH, 1000 }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling)
-      stopDrag(bag)
-      assert.are.same(cornerFor(bag, 1000, 1000), db.corners[BACKPACK])
-      assert.are.same(cornerFor(bank, 1000 - gap - style.BODY_WIDTH, 1000), db.corners[BANK])
-      assert.is_nil(bag.mover:GetScript("OnUpdate"), "it stops following once let go")
-      assert.are.equal("kept", chain:UpdateCoupling())
-    end)
-
-    it("lets the other bag go when it is dragged, and chains it again when dropped back beside", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = besideBag(bag, bank)
-      startDrag(bank)
-      assert.are.equal("apart", db.smallChain)
-      assert.are.equal(0, chain.coupling.target, "the braid comes apart as soon as it is dragged")
-      moveTo(bank, 100, 900)
-      stopDrag(bank)
-      finishTweens()
-      assert.is_nil(chain.coupling)
-      assert.are.same(cornerFor(bank, 100, 900), db.corners[BANK])
-      drag(bank, x + 10, y)
-      finishTweens()
-      assert.are.equal("backpack", db.smallChain)
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("opens a companion beside its open anchor, and the pair braids", function()
-      db.smallChain = "backpack"
-      db.places[BACKPACK] = { 1200, 1000 }
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = nextBank:Create(ctx())
-      bank:Show(ctx())
-      finishTweens()
-      assert.are.same({ 1200 - chain:SmallGap(bag, bank) - style.BODY_WIDTH, 1000 }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("opens a companion beside where its anchor was left, before the anchor opens", function()
-      db.smallChain = "backpack"
-      db.places[BACKPACK] = { 1200, 1000 }
-      local bag = nextBag:Create(ctx())
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      assert.are.same({ 1200 - chain:SmallGap(bag, bank) - style.BODY_WIDTH, 1000 }, { topLeft(bank) })
-      assert.is_nil(chain.coupling)
-      bag:Show(ctx())
-      assert.is_nil(chain.coupling, "not while the backpack still slides in")
-      finishTweens()
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("opens the backpack beside the open companion it was chained to", function()
-      db.smallChain = "companion"
-      db.places[BANK] = { 100, 900 }
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      assert.are.same({ 100 + style.BODY_WIDTH + chain:SmallGap(bag, bank), 900 }, { topLeft(bag) })
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("lets go of the braid when one of the pair closes, and braids again when it opens", function()
-      db.smallChain = "backpack"
-      opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      bank:Hide(ctx())
-      finishTweens()
-      assert.is_nil(chain.coupling)
-      assert.are.equal("backpack", db.smallChain, "still chained")
-      bank:Show(ctx())
-      finishTweens()
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("glides the chained bag to its new spot when the gap changes", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      override(bag.tabs, "Width", function() return 140 end)
-      chain:Update(ctx())
-      step(0.05)
-      local x = topLeft(bank)
-      local wanted = besideBag(bag, bank)
-      assert.is_true(x ~= wanted, "it glides there")
-      finishTweens()
-      assert.are.same({ wanted, bag.placeY }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    -- Found by the third bug review: a glide into a spot reads the spot each frame (its anchor's size may glide meanwhile), and a
-    -- bank closing is no longer the backpack's anchor (the chain's companion is an open one), so the spot became the
-    -- backpack's saved place and it jumped back 10 units. Let go by its anchor, it goes on to the spot it read last.
-    it("glides on to its spot as the anchor it glides beside closes", function()
-      db.smallChain = "companion"
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      -- Where it was dropped: its place saved at its spot.
-      db.places[BACKPACK] = { bag.placeX, bag.placeY }
-      override(bank.tabs, "Width", function() return 140 end)
-      chain:Update(ctx())
-      assert.is_true(tween:IsPlaying(bag), "it glides to its new spot")
-      local spot = { bag:SmallPlace() }
-      assert.is_true(spot[1] > db.places[BACKPACK][1], "the spot moved right")
-      step(0.05)
-      local before = topLeft(bag)
-      bank:Hide(ctx())
-      step(1 / 60)
-      local after = topLeft(bag)
-      assert.is_true(after >= before, "on toward its spot, not back: " .. before .. " to " .. after)
-      finishTweens()
-      assert.are.same(spot, { topLeft(bag) })
-      assert.are.same(spot, { bag.placeX, bag.placeY })
-    end)
-
-    -- A slide or a switch is never cut short: the slide's end says the bag has shown (a bank open
-    -- waits for it to read the bank).
-    it("glides a chained bag to a spot that moved while it slid in only once it is in", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = nextBank:Create(ctx())
-      local shown = 0
-      bank:Show(ctx(), nil, function() shown = shown + 1 end)
-      override(bag.tabs, "Width", function() return 140 end)
-      chain:Update(ctx())
-      assert.are.equal(0, shown)
-      finishTweens()
-      assert.are.equal(1, shown)
-      assert.are.same({ besideBag(bag, bank) }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("glides a chained bag to a spot that moved while it switched size only once it has", function()
-      db.size = "full"
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      nextPanel:SetSize(ctx(), "small")
-      step(style.Time.Morph / 2)
-      override(bag.tabs, "Width", function() return 140 end)
-      chain:Update(ctx())
-      assert.is_not_nil(bank.morph)
-      assert.is_false(tween:IsPlaying(bank))
-      assert.is_nil(chain.coupling, "not while they switch size")
-      finishTweens()
-      assert.are.same({ besideBag(bag, bank) }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling)
-    end)
-
-    it("leaves a bag chained to a closed backpack where it is when its spot moves", function()
-      db.smallChain = "backpack"
-      local bag = nextBag:Create(ctx())
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = topLeft(bank)
-      override(bank.tabs, "Width", function() return 140 end)
-      chain:Update(ctx())
-      finishTweens()
-      assert.are.same({ x, y }, { topLeft(bank) })
-      local _ = bag
-    end)
-
-    it("takes a partner still gliding into place along when the anchor is dragged", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local x, y = besideBag(bag, bank)
-      drag(bank, x + 40, y)
-      step(style.Time.Glide / 3)
-      startDrag(bag)
-      moveTo(bag, 1000, 1000)
-      -- Its glide does not pull it back toward its old spot.
-      step(0.01)
-      assert.are.same({ 1000 - chain:SmallGap(bag, bank) - style.BODY_WIDTH, 1000 }, { topLeft(bank) })
-      stopDrag(bag)
-    end)
-
-    it("keeps each size's chain: switching to full and back braids the small pair again", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      nextPanel:SetSize(ctx(), "full")
-      finishTweens()
-      assert.is_nil(chain.coupling, "full bags follow the full chain, which keeps them apart")
-      assert.are.equal("backpack", db.smallChain)
-      nextPanel:SetSize(ctx(), "small")
-      finishTweens()
-      assert.is_not_nil(chain.coupling)
-      assert.are.same({ besideBag(bag, bank) }, { topLeft(bank) })
-    end)
   end)
 
-  -- The Size tab (docs/next-appearance-size.md): its sliders send next/ScalesChanged, which the chain
+  -- The Size tab (docs/next-appearance-size.md): its sliders send next/ScalesChanged, which NextPanels
   -- listens to, once, for every panel.
   describe("the Size tab's scales", function()
     local handlers
@@ -6882,7 +4756,7 @@ describe("BetterBags Next's small mode", function()
         bag:Draw(ctx(), slots[BACKPACK], function() end)
         render:Flush()
         assert.are.equal(2, #handlers["next/ScalesChanged"],
-          "listened to once by the chain, and once by the Food & Drink bar (food-drink.md §3)")
+          "listened to once by NextPanels, and once by the Food & Drink bar (food-drink.md §3)")
         assert.are.equal(8, perRow(bag))
         db.iconScale = 150
         scalesChanged()
@@ -6994,10 +4868,6 @@ describe("BetterBags Next's small mode", function()
         local x, y = topLeft(panel)
         local s = panel.frame:GetScale()
         return x * s, y * s
-      end
-
-      local function near(a, b)
-        return math.abs(a - b) < 1e-6
       end
 
       -- The client moves a frame with the mouse: its rect in its own units.
@@ -7119,7 +4989,7 @@ describe("BetterBags Next's small mode", function()
 
       -- Found by the bug review: with Fit Names While Open on, the redraw a new scale asks for (ApplyScales) glided the panel
       -- toward the width its names take at the new scale before it was refitted, and the refit leaves a gliding panel alone
-      -- (chain:Update), so it kept its old scale. It is refitted first, then drawn.
+      -- (NextPanels:Update), so it kept its old scale. It is refitted first, then drawn.
       for _, case in ipairs({ { 105, "saved" }, { 150, "saved" }, { 150, "a name no step holds" } }) do
         it("takes a new scale at once while open with Fit Names While Open on, " .. case[1] .. "%, " .. case[2], function()
           db.fitNames = true
@@ -7145,39 +5015,6 @@ describe("BetterBags Next's small mode", function()
         end)
       end
 
-      it("chains small bags side by side on the screen, the gap and the braid at their scale", function()
-        db.bagScale = 50
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        assert.are.equal(style.Small.MinGap * 0.5, chain:SmallGap(bag, bank))
-        override(bag.tabs, "Width", function() return 120 end)
-        override(bank.tabs, "Width", function() return 90 end)
-        local gap = (120 + 90 + 2 * style.TAB_HOVER + style.Chain.TabMargin) * 0.5
-        assert.are.equal(gap, chain:SmallGap(bag, bank))
-        local bx, by = onScreen(bag)
-        local x, y = bx - gap - bodyWidth() * 0.5, by
-        dragTo(bank, x - 10, y + 10)
-        assert.are.equal("backpack", db.smallChain)
-        finishTweens()
-        local cx, cy = onScreen(bank)
-        assert.is_true(near(x, cx) and near(y, cy), "beside it")
-        assert.is_not_nil(chain.coupling)
-        chain:applyCoupling()
-        assert.is_true(near(gap / 2 / 0.5, bank.braid.half), "half the gap, in its own units")
-        assert.is_true(near(gap / 2 / 0.5, bag.braid.half))
-      end)
-
-      it("does not chain a bag whose spot beside its partner is off the screen at its scale", function()
-        db.bagScale = 150
-        db.places[BACKPACK] = { 500, 1100 }
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local x = 500 - chain:SmallGap(bag, bank) - bodyWidth() * 1.5
-        assert.is_true(x < 0)
-        dragTo(bank, 0, 1100)
-        assert.are.equal("apart", db.smallChain)
-      end)
-
       it("glides its scale with its size when it switches, nothing jumping", function()
         db.size = "full"
         db.bagScale = 50
@@ -7200,63 +5037,6 @@ describe("BetterBags Next's small mode", function()
         finishTweens()
         assert.are.equal(1, bag.frame:GetScale())
         assert.are.same({ "TOPRIGHT", UIParent, "TOPRIGHT", 0, 0 }, { bag.frame:GetPoint(1) })
-      end)
-
-      it("glides a chained bag into its spot on the screen", function()
-        db.bagScale = 50
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bx, by = onScreen(bag)
-        local x, y = bx - chain:SmallGap(bag, bank) - bodyWidth() * 0.5, by
-        dragTo(bank, x - 10, y + 10)
-        tween:Step(style.Time.Glide / 2)
-        local mx, my = onScreen(bank)
-        assert.is_true(mx > x - 10 and mx < x and my < y + 10 and my > y, "on its way: " .. mx .. ", " .. my)
-        finishTweens()
-      end)
-
-      it("brings a chained bag along beside its anchor as the anchor is dragged, the braid between them", function()
-        db.bagScale = 50
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bx, by = onScreen(bag)
-        local gap = chain:SmallGap(bag, bank)
-        dragTo(bank, bx - gap - bodyWidth() * 0.5, by)
-        finishTweens()
-        assert.is_not_nil(chain.coupling)
-        bag.mover:GetScript("OnDragStart")(bag.mover, "LeftButton")
-        -- The client moves the backpack: its rect in its own units.
-        bag.frame:_SetRect(1400 / 0.5, 1000 / 0.5 - bag.frame:GetHeight(), bag.frame:GetWidth(), bag.frame:GetHeight())
-        bag.mover:GetScript("OnUpdate")(bag.mover, 0.016)
-        local cx, cy = onScreen(bank)
-        assert.is_true(near(1400 - gap - bodyWidth() * 0.5, cx) and near(1000, cy), "beside it: " .. cx .. ", " .. cy)
-        chain:applyCoupling()
-        assert.is_true(near(gap / 2 / 0.5, bank.braid.half), "the braid across the gap as it is now")
-        bag.mover:GetScript("OnDragStop")(bag.mover)
-      end)
-
-      it("chains the backpack beside a companion on the screen, at their scale", function()
-        db.bagScale = 50
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local kx, ky = onScreen(bank)
-        local x = kx + bodyWidth() * 0.5 + chain:SmallGap(bag, bank)
-        dragTo(bag, x + 10, ky - 10)
-        assert.are.equal("companion", db.smallChain)
-        finishTweens()
-        local cx, cy = onScreen(bag)
-        assert.is_true(near(x, cx) and near(ky, cy), "beside it")
-      end)
-
-      it("does not chain the backpack whose spot beside a companion ends past the screen at its scale", function()
-        db.bagScale = 150
-        db.places[BANK] = { 500, 1200 }
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local wx = 500 + bodyWidth() * 1.5 + chain:SmallGap(bag, bank)
-        assert.is_true(wx + bodyWidth() * 1.5 > UIParent:GetWidth() and wx + bodyWidth() <= UIParent:GetWidth())
-        dragTo(bag, wx, 1200)
-        assert.are.equal("apart", db.smallChain)
       end)
 
       it("starts a switch to full size from where the small panel is on the screen, at its size there", function()
@@ -7578,24 +5358,6 @@ describe("BetterBags Next's small mode", function()
       end)
     end)
 
-    -- Chained bags hold the same bottom line, each growing up on its own.
-    it("lines a chained bag up with its anchor by their bottoms", function()
-      db.autosize = true
-      local bag = holds(64)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      settle()
-      assert.are_not.equal(bag.frame:GetHeight(), bank.frame:GetHeight(), "of different heights")
-      local bx, by = topLeft(bag)
-      local x, y = chain:ChainedPlace(bank, bag, bx, by)
-      dragTo(bank, x + 10, y - 10)
-      assert.are.equal("backpack", db.smallChain)
-      settle()
-      assert.are.equal(bottom(bag), bottom(bank))
-      holding(bag, 8)
-      settle()
-      assert.are.equal(bottom(bag), bottom(bank), "still, as the anchor shrinks")
-    end)
-
     -- Where it was left before (a top left) is taken over as it first shows: it stays where it was, and holds its bottom from
     -- then on.
     for _, case in ipairs({ { 300, "LEFT" }, { 1400, "RIGHT" } }) do
@@ -7721,117 +5483,6 @@ describe("BetterBags Next's small mode", function()
         assert.are.same({ 1400, 1150 }, { topLeft(bag) })
       end)
 
-      -- Chained bags line up by the edge their anchor holds: its top, each growing down on its own.
-      it("lines a chained bag up with an anchor holding its top by their tops", function()
-        db.autosize = true
-        db.corners[BACKPACK] = { 1700, 1000, "RIGHT", "TOP" }
-        local bag = holds(64)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        settle()
-        assert.are_not.equal(bag.frame:GetHeight(), bank.frame:GetHeight(), "of different heights")
-        local bx, by = topLeft(bag)
-        local x, y = chain:ChainedPlace(bank, bag, bx, by)
-        assert.are.equal(by, y, "its spot's top the anchor's")
-        dragTo(bank, x + 10, y - 10)
-        assert.are.equal("backpack", db.smallChain)
-        settle()
-        assert.are.equal(select(4, edges(bag)), select(4, edges(bank)))
-        holding(bag, 8)
-        settle()
-        assert.are.equal(select(4, edges(bag)), select(4, edges(bank)), "still, as the anchor shrinks")
-      end)
-
-      -- topPair opens a backpack holding a top right corner and a bank chained beside it, of another height.
-      local function topPair(autosize)
-        db.autosize = autosize
-        db.clamp = false
-        db.corners[BACKPACK] = { 1700, 1000, "RIGHT", "TOP" }
-        local bag = holds(64)
-        local bank = nextBank:Create(ctx())
-        local list = {}
-        for i = 1, 4 do table.insert(list, item("6_" .. i, "Ore")) end
-        bank:Draw(ctx(), { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" } },
-          items = list } } }, function() end)
-        bank:Show(ctx())
-        settle()
-        db.smallChain = "backpack"
-        chain:Update(ctx())
-        settle()
-        return bag, bank
-      end
-
-      -- Found by the bug review: dragged by its title it holds a bottom corner once dropped, and the bag beside it, carried by
-      -- their tops on the way, jumped to line up by their bottoms (446 units at once). It glides there, as a drop beside a
-      -- partner does.
-      it("glides the bag beside it level by their bottoms once it is dropped by its title, never jumping", function()
-        local bag, bank = topPair(true)
-        assert.are_not.equal(bag.frame:GetHeight(), bank.frame:GetHeight(), "of different heights")
-        assert.are.equal(select(4, edges(bag)), select(4, edges(bank)), "tops level")
-        bag.mover:GetScript("OnDragStart")(bag.mover, "LeftButton")
-        local f = bag.frame
-        local x, y = topLeft(bag)
-        f:_SetRect(x - 400, y - 50 - f:GetHeight(), f:GetWidth(), f:GetHeight())
-        bag.mover:GetScript("OnUpdate")(bag.mover, 0.016)
-        local during = { edges(bank) }
-        bag.mover:GetScript("OnDragStop")(bag.mover)
-        assert.are.equal("BOTTOM", db.corners[BACKPACK][4])
-        assert.are.same(during, { edges(bank) }, "where the drag carried it, as it is dropped")
-        step(1 / 60)
-        assert.is_true(tween:IsPlaying(bank), "gliding level")
-        settle()
-        assert.are.equal(bottom(bag), bottom(bank), "their bottoms level")
-        assert.are.equal("backpack", db.smallChain)
-      end)
-
-      -- Found by the bug review of that glide: it glided wherever the bag beside it had a new spot, so a drop the screen's edge
-      -- moves (Autosize Bags keeping all of it on the screen) moved the anchor at once and slid its partner after it, and at a
-      -- Bag Scale whose gap is a fraction of a pixel an ordinary drop glided it a pixel. Only a drop that changes the edge the
-      -- pair lines up by glides; any other moves the pair together, as before.
-      for _, scale in ipairs({ 100, 90, 115 }) do
-        it("moves the bag beside it with it at once where the drop keeps the edge it held, Bag Scale " .. scale .. "%", function()
-          db.autosize = true
-          db.clamp = false
-          db.bagScale = scale
-          local bag = holds(8)
-          local bank = nextBank:Create(ctx())
-          bank:Show(ctx())
-          settle()
-          db.smallChain = "backpack"
-          chain:Update(ctx())
-          settle()
-          local f = bag.frame
-          for i, top in ipairs({ 1350, 900.37, 700.81, 650.5 }) do
-            bag.mover:GetScript("OnDragStart")(bag.mover, "LeftButton")
-            local left = 1100 + i * 7.29
-            local s = bag:Scale()
-            f:_SetRect(left / s, top / s - f:GetHeight(), f:GetWidth(), f:GetHeight())
-            bag.mover:GetScript("OnUpdate")(bag.mover, 0.016)
-            bag.mover:GetScript("OnDragStop")(bag.mover)
-            assert.is_false(tween:IsPlaying(bank), "no glide, dropped at " .. top)
-            assert.is_true(math.abs(bottom(bag) - bottom(bank)) < 1, "level at once, dropped at " .. top)
-            settle()
-          end
-        end)
-      end
-
-      -- Its Shift-click keeps the edge it lines up with its anchor by (HeldEdge): its top beside an anchor holding a top corner.
-      it("keeps the bag beside it level by their tops as that bag's Shift-click glides it to its default size", function()
-        db.sizes[BANK] = { style.BODY_WIDTH + 100, 500 }
-        local bag, bank = topPair(false)
-        assert.are.equal(select(4, edges(bag)), select(4, edges(bank)))
-        override(_G, "IsShiftKeyDown", function() return true end)
-        local grip = bank.grips.LEFT
-        grip:GetScript("OnMouseUp")(grip, "LeftButton")
-        step(1 / 60)
-        assert.is_true(bank.sizeGliding)
-        while bank.sizeGliding do
-          step(1 / 60)
-          assert.is_true(math.abs(select(4, edges(bag)) - select(4, edges(bank))) <= 1, "level by their tops")
-        end
-        settle()
-        assert.are.equal(select(4, edges(bag)), select(4, edges(bank)))
-      end)
-
       it("keeps its top where a grip let go bounces its height back, Autosize Bags on", function()
         db.autosize = true
         db.clamp = false
@@ -7896,7 +5547,7 @@ describe("BetterBags Next's small mode", function()
         db.corners[BACKPACK] = { 1700, 1000, "RIGHT", "TOP" }
         holds(16)
         db.clamp = true
-        chain:ClampChanged(ctx())
+        panels:ClampChanged(ctx())
         settle()
         assert.are.same({ 1700, 1000, "RIGHT", "TOP" }, db.corners[BACKPACK])
       end)
@@ -8152,343 +5803,30 @@ describe("BetterBags Next's small mode", function()
       assert.are.equal("locked", bag:ResetSize("RIGHT"))
       assert.are.same({ 700, 500 }, db.sizes[BACKPACK], "Shift-click does not reset it")
       assert.are.same({ x0, y0 }, { topLeft(bag) })
-      assert.are.equal("Locked in place: unlock it with its anchor button.", chain:Tooltip(bag))
+      assert.are.equal("Locked in place: unlock it with its anchor button.", bag:TitleMoveHint())
       click(bag)
       assert.is_false(bag:Held())
       assert.is_true(bag.grips.LEFT:IsShown() and bag.grips.RIGHT:IsShown())
-      assert.are.equal("Drag to move it.", chain:Tooltip(bag))
+      assert.are.equal("Drag to move it.", bag:TitleMoveHint())
       bag.mover:GetScript("OnDragStart")(bag.mover, "LeftButton")
       assert.is_true(bag.frame._moving)
       bag.mover:GetScript("OnDragStop")(bag.mover)
     end)
 
-    -- Asked: "anchoring the chained bag (the one sitting beside its partner) unchains it, the same as dragging it does"; and
-    -- "locking a bag holds the bag chained beside it too".
-    it("unchains the bag that sits beside its partner as its anchor shows", function()
-      db.smallChain = "backpack"
+    -- Bags never chain (asked: "remove the ability to chain windows entirely"): locking a bag locks that bag alone, the bag
+    -- beside it moved and sized as before.
+    it("locks only its own bag, never the bag beside it", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       local bank = opened(function(c) return nextBank:Create(c) end)
-      assert.are.equal(bag, chain:SmallAnchorOf(bank))
-      click(bank)
-      assert.are.equal("apart", db.smallChain)
-      assert.is_nil(chain:SmallAnchorOf(bank))
-    end)
-
-    it("unchains the backpack chained beside a companion that is not open, as its anchor shows", function()
-      db.smallChain = "companion"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      click(bag)
-      assert.are.equal("apart", db.smallChain, "it would sit beside the next companion that opens")
-    end)
-
-    it("keeps the chain of a bag whose anchor shows where the bag beside it is the other", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      opened(function(c) return nextBank:Create(c) end)
-      click(bag)
-      assert.are.equal("backpack", db.smallChain, "the backpack anchors the pair")
-    end)
-
-    it("never chains a bag whose anchor shows, dropped beside its partner", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      click(bank)
-      local x, y = chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY)
-      dragTo(bank, x, y)
-      assert.are.equal("apart", db.smallChain)
-    end)
-
-    -- A locked bag cannot be dragged: its chain is asked directly (chain:Dropped), as a drop would.
-    it("never chains a locked bag dropped beside its partner", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      click(bank)
-      click(bank)
-      local x, y = chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY)
-      assert.is_nil((chain:Dropped(bank, x, y)))
-      assert.are.equal("apart", db.smallChain)
-    end)
-
-    it("holds the bag chained beside a locked bag", function()
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
+      dragTo(bank, bag.placeX - 64 - style.BODY_WIDTH, bag.placeY)
+      finishTweens()
       click(bag)
       click(bag)
-      assert.is_true(bank:Held())
-      assert.is_false(bank:StartMove())
-      assert.is_false(bank.grips.LEFT:IsShown(), "its grips hidden too")
-      assert.are.equal("Locked beside the Backpack.", chain:Tooltip(bank))
-      click(bag)
+      assert.is_true(bag:Held())
       assert.is_false(bank:Held())
-      assert.is_true(bank.grips.LEFT:IsShown())
-    end)
-
-    -- Found by the second bug review: anchoring a chained bag part way through its height's glide saved its corner from its place
-    -- at the glide's height less its height at rest, its bottom off its partner's; it dropped at its next height change.
-    it("saves its bottom level with its partner's as it is anchored part way through its height's glide", function()
-      db.autosize = true
-      db.smallChain = "companion"
-      local function contents(n)
-        local list = {}
-        for i = 1, n do table.insert(list, item("0_" .. i, "Herbs")) end
-        return { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = list } } }
-      end
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local bag = nextBag:Create(ctx())
-      bag:Draw(ctx(), contents(8), function() end)
-      bag:Show(ctx())
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      local level = select(2, topLeft(bank)) - bank.frame:GetHeight()
-      bag:Draw(ctx(), contents(64), function() end)
-      render:Flush()
-      for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-      assert.is_true(bag.sizeGliding, "its height part way through its glide")
-      click(bag)
-      assert.are.equal("apart", db.smallChain, "unchained")
-      assert.are.equal(level, db.corners[BACKPACK][2], "its bottom level with the bank's")
-      assert.are.equal(level, select(3, squareAt(bag)), "its square there")
-      finishTweens()
-      bag:Draw(ctx(), contents(30), function() end)
-      render:Flush()
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      assert.are.equal(level, select(2, topLeft(bag)) - bag.frame:GetHeight(), "still there as its height changes")
-    end)
-
-    -- Found by the second bug review: locking a bag already anchored (chained to none) set the chain "apart", letting go of
-    -- another companion chained beside the backpack.
-    it("keeps another companion chained beside the backpack as a bag already anchored is locked", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      dragTo(bank, 100, 900)
-      click(bank)
-      local other = opened(function(c) return nextBank:Create(c) end)
-      other.kind = 77
-      local x, y = chain:ChainedPlace(other, bag, bag.placeX, bag.placeY)
-      dragTo(other, x, y)
-      finishTweens()
-      assert.are.equal("backpack", db.smallChain)
-      click(bank)
-      assert.are.equal("locked", db.anchors[BANK])
-      assert.are.equal("backpack", db.smallChain, "the other companion's chain kept")
-      assert.are.equal(bag, chain:SmallAnchorOf(other))
-    end)
-
-    -- Found by the second bug review: a bag freed where the chain sits it beside a partner (layout "backpack", set by another
-    -- companion's drop) was chained at once but left where it was drawn, and jumped beside the backpack at the next move.
-    -- Freed, it follows the chain's rule: it glides into its spot beside its partner, and the pair braids.
-    it("glides a freed bag into the spot the chain gives it beside its partner, and braids", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      dragTo(bank, 100, 900)
-      click(bank)
-      click(bank)
-      local other = opened(function(c) return nextBank:Create(c) end)
-      other.kind = 77
-      local x, y = chain:ChainedPlace(other, bag, bag.placeX, bag.placeY)
-      dragTo(other, x, y)
-      finishTweens()
-      other:Hide(ctx())
-      finishTweens()
-      click(bank)
-      assert.is_nil(db.anchors[BANK], "free")
-      assert.is_true(tween:IsPlaying(bank), "gliding into its spot")
-      finishTweens()
-      local spot = { chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }
-      assert.are.same(spot, { topLeft(bank) })
-      assert.are.same(spot, { bank.placeX, bank.placeY })
-      assert.is_not_nil(chain.coupling, "braided")
-    end)
-
-    -- Found by the third bug review: freed part way through its open slide, its glide into its spot replaced the slide, whose end
-    -- says it has shown (onShown, next/PanelShown: a bank's contents wait for it), so it never finished opening. Busy, it is owed
-    -- the glide (spotMoved), which its slide's end pays (chain:Arrived).
-    it("finishes opening a bag freed part way through its open slide, then glides it into its spot", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      dragTo(bank, 100, 900)
-      click(bank)
-      click(bank)
-      bank:Hide(ctx())
-      finishTweens()
-      db.smallChain = "backpack"
-      local shown = 0
-      bank:Show(ctx(), nil, function() shown = shown + 1 end)
-      for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-      assert.is_true(tween:IsPlaying(bank), "its open slide")
-      click(bank)
-      assert.is_nil(db.anchors[BANK], "free")
-      finishTweens()
-      assert.are.equal(1, shown, "it finished opening")
-      assert.is_nil(bank.onShown)
-      assert.are.same({ chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling, "braided")
-    end)
-
-    -- Found by the third bug review: freed part way through its height's glide, its glide into its spot started from where the
-    -- size glide ends and both placed it each frame: it jumped 187 units in the frame of the click.
-    it("finishes its height's glide where it was freed, then glides into its spot", function()
-      db.autosize = true
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = nextBank:Create(ctx())
-      local function tabbed(n)
-        local list = {}
-        for i = 1, n do table.insert(list, item("6_" .. i, "Ore")) end
-        return { sortedItems = {}, tabs = { [bank:GetCurrentTabID()] = { categories = { { name = "Ore" } }, items = list } } }
-      end
-      bank:Draw(ctx(), tabbed(8), function() end)
-      bank:Show(ctx())
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      dragTo(bank, 100, 900)
-      finishTweens()
-      click(bank)
-      click(bank)
-      db.smallChain = "backpack"
-      bank:Draw(ctx(), tabbed(64), function() end)
-      render:Flush()
-      for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-      assert.is_true(bank.sizeGliding, "its height glides")
-      local x0, y0 = topLeft(bank)
-      click(bank)
-      assert.are.same({ x0, y0 }, { topLeft(bank) }, "the click moves it nowhere")
-      local spotGlide = false
-      for frame = 1, 40 do
-        tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60)
-        assert.is_false(bank.sizeGliding and tween:IsPlaying(bank), "one glide at a time, frame " .. frame)
-        if bank.sizeGliding then
-          assert.are.equal(x0, (topLeft(bank)), "its height glides where it was, frame " .. frame)
-        end
-        spotGlide = spotGlide or tween:IsPlaying(bank)
-      end
-      assert.is_true(spotGlide, "it glided into its spot after")
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      assert.are.same({ chain:ChainedPlace(bank, bag, bag.placeX, bag.placeY) }, { topLeft(bank) })
-      assert.is_not_nil(chain.coupling, "braided")
-    end)
-
-    -- As the third bug review found for a freed bag: a grip let go on an anchor glided the bag beside it level on top of its open
-    -- slide, which then never finished. It is owed the glide, paid as its slide ends.
-    it("finishes opening the bag beside an anchor whose grip moved its bottom as it opened, then glides it level", function()
-      db.autosize = false
-      db.smallChain = "backpack"
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = nextBank:Create(ctx())
-      local shown = 0
-      bank:Show(ctx(), nil, function() shown = shown + 1 end)
-      for _ = 1, 3 do tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60) end
-      assert.is_true(tween:IsPlaying(bank), "its open slide")
-      -- The right grip pressed, the client sizing it 900 tall from its top left, let go.
-      local grip, f = bag.grips.RIGHT, bag.frame
-      grip:GetScript("OnMouseDown")(grip, "LeftButton")
-      local left, top = topLeft(bag)
-      f:_SetRect(left, top - 900, f:GetWidth(), 900)
-      f:GetScript("OnSizeChanged")(f, f:GetWidth(), 900)
-      grip:GetScript("OnMouseUp")(grip, "LeftButton")
-      finishTweens()
-      assert.are.equal(1, shown, "it finished opening")
-      local _, bagTop = topLeft(bag)
-      local _, bankTop = topLeft(bank)
-      assert.are.equal(bagTop - bag.frame:GetHeight(), bankTop - bank.frame:GetHeight(), "their bottoms level")
-    end)
-
-    -- A click in its close slide's 0.24 s frees it without a glide into its spot, which would fight the slide; it opens there.
-    it("does not glide a bag freed as it closes into its spot", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      dragTo(bank, 100, 900)
-      click(bank)
-      click(bank)
-      local other = opened(function(c) return nextBank:Create(c) end)
-      other.kind = 77
-      local x, y = chain:ChainedPlace(other, bag, bag.placeX, bag.placeY)
-      dragTo(other, x, y)
-      finishTweens()
-      other:Hide(ctx())
-      finishTweens()
-      bank:Hide(ctx())
-      assert.is_true(bank.closing)
-      local glides = 0
-      override(bank, "GlideTo", function() glides = glides + 1 end)
-      click(bank)
-      assert.is_nil(db.anchors[BANK], "free")
-      assert.are.equal(0, glides)
-      finishTweens()
-      assert.is_false(bank.frame:IsShown(), "closed")
-    end)
-
-    -- Found by the bug review: another companion dropped beside the backpack sets the layout to "backpack", which chained every
-    -- companion, the anchored bank too: it was drawn beside the backpack, its square left where its corner is.
-    for _, state in ipairs({ "shown", "locked" }) do
-      it("keeps a " .. state .. " bank where it holds as another companion is dropped beside the backpack", function()
-        local OTHER = 77
-        local bag = opened(function(c) return nextBag:Create(c) end)
-        local bank = opened(function(c) return nextBank:Create(c) end)
-        dragTo(bank, 100, 900)
-        local held = { db.corners[BANK][1], db.corners[BANK][2], db.corners[BANK][3], db.corners[BANK][4] }
-        click(bank)
-        if state == "locked" then click(bank) end
-        local other = opened(function(c) return nextBank:Create(c) end)
-        other.kind = OTHER
-        local x, y = chain:ChainedPlace(other, bag, bag.placeX, bag.placeY)
-        dragTo(other, x, y)
-        assert.are.equal("backpack", db.smallChain, "the other companion chains to the backpack")
-        finishTweens()
-        assert.is_nil(chain:SmallAnchorOf(bank), "the anchored bank is not chained")
-        assert.are.same({ 100, 900 }, { topLeft(bank) })
-        assert.are.same(held, db.corners[BANK])
-        bag.mover:GetScript("OnDragStart")(bag.mover, "LeftButton")
-        bag.frame:_SetRect(1300, 900 - bag.frame:GetHeight(), bag.frame:GetWidth(), bag.frame:GetHeight())
-        bag.mover:GetScript("OnUpdate")(bag.mover, 0.016)
-        bag.mover:GetScript("OnDragStop")(bag.mover)
-        assert.are.same({ 100, 900 }, { topLeft(bank) }, "the backpack dragged does not carry it")
-        assert.are.same(held, db.corners[BANK])
-      end)
-    end
-
-    -- Found by the bug review: a companion closing while the backpack beside it glided to a new height saved the backpack's
-    -- corner from its height part way through the glide, so it jumped at its next height change.
-    it("saves the backpack's bottom level with a companion that closes while the backpack's height glides", function()
-      db.autosize = true
-      db.smallChain = "companion"
-      local function contents(n)
-        local list = {}
-        for i = 1, n do table.insert(list, item("0_" .. i, "Herbs")) end
-        return { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = list } } }
-      end
-      local bank = opened(function(c) return nextBank:Create(c) end)
-      local bag = nextBag:Create(ctx())
-      bag:Draw(ctx(), contents(8), function() end)
-      bag:Show(ctx())
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      local level = select(2, topLeft(bank)) - bank.frame:GetHeight()
-      assert.are.equal(level, select(2, topLeft(bag)) - bag.frame:GetHeight(), "level beside the bank")
-      bag:Draw(ctx(), contents(64), function() end)
-      render:Flush()
-      tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60)
-      tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60)
-      tween.driver:GetScript("OnUpdate")(tween.driver, 1 / 60)
-      assert.is_true(bag.sizeGliding, "its height part way through its glide")
-      bank:Hide(ctx())
-      assert.are.equal(level, db.corners[BACKPACK][2], "its bottom level with the bank's")
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      bag:Draw(ctx(), contents(30), function() end)
-      render:Flush()
-      finishTweens()
-      render:Flush()
-      finishTweens()
-      assert.are.equal(level, select(2, topLeft(bag)) - bag.frame:GetHeight(), "still there as its height changes")
+      assert.is_true(bank.grips.LEFT:IsShown() and bank.grips.RIGHT:IsShown())
+      assert.is_true(bank:StartMove())
+      bank.mover:GetScript("OnDragStop")(bank.mover)
     end)
 
     -- Found by the bug review: a parent's hide (Alt+Z) part way through the close slide cuts the close short and leaves the

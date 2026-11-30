@@ -61,7 +61,7 @@ LoadBetterBagsModule("render/scrollbox.lua")
 local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
   { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
   { "NextScreenCard", "next/screencard.lua" }, { "NextCurrencyTracker", "next/currencytracker.lua" }, { "NextCurrencyStrip", "next/currencystrip.lua" }, { "Async", "core/async.lua" }, { "FoodDrink", "data/fooddrink.lua" }, { "NextFoodDrinkBar", "next/fooddrinkbar.lua" }, { "NextBag", "next/bag.lua" }, { "NextBank", "next/bank.lua" } }
@@ -73,7 +73,7 @@ end
 local nextBag = addon:GetModule("NextBag")
 local nextBank = addon:GetModule("NextBank")
 local nextDrag = addon:GetModule("NextDrag")
-local chain = addon:GetModule("NextChain")
+local panels = addon:GetModule("NextPanels")
 local style = addon:GetModule("NextStyle")
 local tween = addon:GetModule("NextTween")
 local render = addon:GetModule("Render")
@@ -127,9 +127,9 @@ describe("BetterBags Next, pixel perfect", function()
     tween:Init()
     motion:Init()
     nextDrag:Init()
-    chain:Init()
+    panels:Init()
     sent, buttons, placed = {}, {}, {}
-    db = { size = "small", places = {}, sizes = {}, smallChain = "apart", view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID },
+    db = { size = "small", places = {}, sizes = {}, view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID },
       active = { [BACKPACK] = 1, [BANK] = 10 } }
     slots = {
       [BACKPACK] = { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" }, { name = "Ore" }, { name = "Cloth" } },
@@ -187,9 +187,6 @@ describe("BetterBags Next, pixel perfect", function()
     override(stubs.database, "SetNextSmallSize", function(_, kind, w, h)
       db.sizes[kind] = w ~= nil and { w, h } or nil
     end)
-    override(stubs.database, "GetNextSmallChain", function() return db.smallChain end)
-    override(stubs.database, "SetNextSmallChain", function(_, chained) db.smallChain = chained end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- The Size tab's scales (docs/next-appearance-size.md), in percent.
     db.iconScale, db.bagScale, db.theme = 100, 100, "Default"
     override(stubs.database, "GetNextTheme", function() return db.theme end)
@@ -335,22 +332,19 @@ describe("BetterBags Next, pixel perfect", function()
   end
 
   -- Found by the pixel check in game: a small backpack whose Bag Scale was changed from 90% to 95% while it was
-  -- open had its ribbon and its lines off the grid (their left edges), each still as long as it was rounded to
-  -- the old scale's grid. The slider redraws and refits every open panel (chain:ScalesChanged); everything is
-  -- on whole pixels of the new grid, alone and chained.
-  for _, chained in ipairs({ "apart", "chained" }) do
-    it("puts a small panel back on whole pixels when its Bag Scale changes while it is open, " .. chained, function()
-      db.size, db.bagScale, db.smallChain = "small", 90, chained
-      useScreen(3396, 1362, 0.65)
-      local bag, bank = bags()
-      for _, scale in ipairs({ 95, 85, 100, 115 }) do
-        db.bagScale = scale
-        chain:ScalesChanged(ctx())
-        assert.are.same({}, offGrid(bag), "the backpack at " .. scale .. "%")
-        assert.are.same({}, offGrid(bank), "the bank at " .. scale .. "%")
-      end
-    end)
-  end
+  -- open had parts off the grid, each still placed on the old scale's grid. The slider redraws and refits every
+  -- open panel (NextPanels:ScalesChanged); everything is on whole pixels of the new grid.
+  it("puts a small panel back on whole pixels when its Bag Scale changes while it is open", function()
+    db.size, db.bagScale = "small", 90
+    useScreen(3396, 1362, 0.65)
+    local bag, bank = bags()
+    for _, scale in ipairs({ 95, 85, 100, 115 }) do
+      db.bagScale = scale
+      panels:ScalesChanged(ctx())
+      assert.are.same({}, offGrid(bag), "the backpack at " .. scale .. "%")
+      assert.are.same({}, offGrid(bank), "the bank at " .. scale .. "%")
+    end
+  end)
 
   for _, scale in ipairs({ 50, 85, 115, 150 }) do
     it("puts a small panel on whole pixels at a Bag Scale of " .. scale .. "%", function()
@@ -363,7 +357,7 @@ describe("BetterBags Next, pixel perfect", function()
         bag:Hide(ctx())
         bank:Hide(ctx())
         finishTweens()
-        chain:Init()
+        panels:Init()
       end
     end)
   end
@@ -378,22 +372,20 @@ describe("BetterBags Next, pixel perfect", function()
     end)
   end
 
-  it("chains small bags side by side on whole pixels", function()
-    db.size, db.smallChain = "small", "backpack"
+  it("places small bags side by side on whole pixels", function()
+    db.size = "small"
     useScreen(3396, 1362, 0.65)
     local bag, bank = bags()
-    chain:Update(ctx(), true)
+    panels:Update(ctx(), true)
     assert.are.same({}, offGrid(bag))
     assert.are.same({}, offGrid(bank))
   end)
 
-  it("chains full bags side by side on whole pixels", function()
+  it("places full bags at their edges on whole pixels", function()
     db.size = "full"
-    override(stubs.database, "GetNextChain", function() return "right" end)
     useScreen(3396, 1362, 0.65)
     local bag, bank = bags()
-    chain:Update(ctx(), true)
-    assert.is_not_nil(chain:Pair(), "chained")
+    panels:Update(ctx(), true)
     assert.are.same({}, offGrid(bag))
     assert.are.same({}, offGrid(bank))
   end)
@@ -422,7 +414,7 @@ describe("BetterBags Next, pixel perfect", function()
       bag:Hide(ctx())
       bank:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end
   end)
 
@@ -466,7 +458,7 @@ describe("BetterBags Next, pixel perfect", function()
       bag:Hide(ctx())
       bank:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end
     _G.geterrorhandler = savedHandler
     _G._loadedAddOns = nil
@@ -498,7 +490,7 @@ describe("BetterBags Next, pixel perfect", function()
       bag:Hide(ctx())
       bank:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end
     _G.ElvUI = savedElvUI
     _G.geterrorhandler = savedHandler
@@ -579,7 +571,7 @@ describe("BetterBags Next, pixel perfect", function()
       bag:Hide(ctx())
       bank:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end
     db.theme = "Default"
   end)
@@ -633,7 +625,7 @@ describe("BetterBags Next, pixel perfect", function()
         db.bagScale = 100
         bag:Hide(ctx())
         finishTweens()
-        chain:Init()
+        panels:Init()
       end)
     end
 
@@ -675,7 +667,7 @@ describe("BetterBags Next, pixel perfect", function()
         bag:Hide(ctx())
         bank:Hide(ctx())
         finishTweens()
-        chain:Init()
+        panels:Init()
       end)
     end
 
@@ -1285,7 +1277,7 @@ describe("BetterBags Next, pixel perfect", function()
         bag:StopSizing()
         bag:Hide(ctx())
         finishTweens()
-        chain:Init()
+        panels:Init()
       end
     end)
 
@@ -1337,7 +1329,7 @@ describe("BetterBags Next, pixel perfect", function()
         bag:StopSizing()
         bag:Hide(ctx())
         finishTweens()
-        chain:Init()
+        panels:Init()
       end
     end)
 
@@ -1415,7 +1407,7 @@ describe("BetterBags Next, pixel perfect", function()
           for scale = 50, 150, 5 do
             db.sizes[BACKPACK] = { w, 600 }
             db.bagScale = scale
-            chain:ScalesChanged(ctx())
+            panels:ScalesChanged(ctx())
             bag:FitSmall()
             settle()
             local places = placesOf(bag)
@@ -1505,7 +1497,7 @@ describe("BetterBags Next, pixel perfect", function()
         assert.are.same({}, offGrid(bag), scale .. "%")
         bag:Hide(ctx())
         finishTweens()
-        chain:Init()
+        panels:Init()
       end
     end)
   end)
@@ -1540,7 +1532,7 @@ describe("BetterBags Next, pixel perfect", function()
       assert.are.equal(0, flying())
       bag:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end)
 
     -- The toggle asks for a recalculation, which can wait behind another unit; a redraw of what was read before lands first.
@@ -1556,7 +1548,7 @@ describe("BetterBags Next, pixel perfect", function()
       assert.are.equal(0, flying())
       bag:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end)
 
     it("flies what changed place in the same view", function()
@@ -1568,7 +1560,7 @@ describe("BetterBags Next, pixel perfect", function()
       assert.is_true(flying() > 0)
       bag:Hide(ctx())
       finishTweens()
-      chain:Init()
+      panels:Init()
     end)
   end)
 
@@ -1589,20 +1581,20 @@ describe("BetterBags Next, pixel perfect", function()
         it("leaves its icons on whole pixels, " .. screenName(screen) .. ", " .. dt .. " s a step", function()
           useScreen(screen[1], screen[2], screen[3])
           db.size, db.bagScale = "small", 100
-          chain:ScalesChanged(ctx())
+          panels:ScalesChanged(ctx())
           local bag = open(function(c) return nextBag:Create(c) end, BACKPACK)
           bag:Draw(ctx(), grid())
           settle()
           for _, scale in ipairs({ 95, 90, 85, 80 }) do
             db.bagScale = scale
-            chain:ScalesChanged(ctx())
+            panels:ScalesChanged(ctx())
             if dt > 0 then motion:Step(dt) end
           end
           settle()
           assert.are.same({}, offGrid(bag))
           bag:Hide(ctx())
           finishTweens()
-          chain:Init()
+          panels:Init()
         end)
       end
     end

@@ -56,10 +56,22 @@ describe("NextStyle", function()
         "SEARCH_GAP", "SearchEdge", "SearchIcon", "CONTENT_TOP", "FOOTER", "SECTION_HEADER",
         "SECTION_SPACING", "TAB_HEIGHT", "TAB_SPACING", "TAB_MIN_WIDTH", "TAB_PADDING",
         "TAB_HOVER", "TAB_ICON", "TAB_ICON_GAP", "TAB_GROUP_GAP", "Color", "Time", "RISE", "Small",
-        "SPARKLE_TEXTURE", "RIBBON_LENGTH", "Chain", "Cloud", "CLOUD_GLOW",
+        "SPARKLE_TEXTURE", "Cloud", "CLOUD_GLOW",
       }
+      -- What went with chaining the bags and the title ribbon (asked: "remove the ability to chain windows entirely";
+      -- "ditch the 'spike' that comes out from the side"): v0.7.0's RIBBON_LENGTH and Chain are not compared either.
+      local REMOVED = { ["Time.Fly"] = true, ["Time.Enter"] = true, ["Time.Couple"] = true, ["Time.Uncouple"] = true,
+        ["Small.Ribbon"] = true, ["Small.SnapReach"] = true, ["Small.SnapRise"] = true, ["Small.MinGap"] = true,
+        -- And the title's spark, its join puff and its row's sparkles (asked: "get rid of the strong sparkles that spin off the
+        -- titles ... along with that point glow").
+        ["Time.Shimmer"] = true, ["Time.ShimmerEvery"] = true, ["Time.Absorb"] = true, ["Small.SparkSpread"] = true,
+        ["Cloud.Swell"] = true, ["Cloud.JoinSwell"] = true, ["Cloud.Join"] = true }
       -- Every value v0.7.0 had is the same; a table may hold more now (new palette colors, theme keys).
       local function contains(a, b, path)
+        if REMOVED[path] then
+          assert.is_nil(b, path)
+          return
+        end
         if type(a) ~= "table" or a[1] ~= nil then
           assert.are.same(a, b, path)
           return

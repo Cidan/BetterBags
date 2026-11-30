@@ -55,7 +55,7 @@ for _, m in ipairs({ { "NextStyle", "next/style.lua" }, { "NextTween", "next/twe
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" },
   { "NextScrollBar", "next/controls/scrollbar.lua" }, { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" },
   { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" }, { "NextDockCard", "next/dockcard.lua" },
-  { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" },
+  { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" },
   { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
   { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
@@ -183,7 +183,7 @@ describe("BetterBags Next's currencies", function()
     override(stubs.items, "GetAllSlotInfo", function() return { [BACKPACK] = slotInfo } end)
     override(stubs.items, "ExpireRecentItems", function() return false end)
     -- Its anchor free (docs/next-bag-anchor.md): a full-size bag shows none.
-    for name, value in pairs({ GetGroupsEnabled = false, GetActiveGroup = 1, GetNextChain = "apart",
+    for name, value in pairs({ GetGroupsEnabled = false, GetActiveGroup = 1,
       GetNextSize = "full", GetInBagSearch = true, GetBagView = 2, GetNextAnchorState = "free", GetNextIconScale = 100 }) do
       override(stubs.database, name, function() return value end)
     end

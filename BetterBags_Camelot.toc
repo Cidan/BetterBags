@@ -209,7 +209,7 @@ next\content.lua
 next\dockcard.lua
 next\dock.lua
 next\drag.lua
-next\chain.lua
+next\panels.lua
 next\uipanels.lua
 next\ornaments.lua
 next\categorypicker.lua

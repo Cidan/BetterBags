@@ -1,9 +1,8 @@
 # BetterBags Next (experimental)
 
-An experiment in a new bag design: full-height panels that slide in from the edges of the screen,
-the backpack from the right and the bank from the left, each with its tabs down its inner side,
-the categories in one column of big icons, and a title with a ribbon of light and sparkles drifting
-out of the window. It replaces only how the bags are drawn: the item data, the item buttons and the
+BetterBags Next is an experimental bag design displaying full-height panels that slide in from the screen edges (the
+backpack from the right and the bank from the left), each with tabs along its inner side, categories in one column of
+large icons, and sparkles drifting from the feathered edge, along with a title inside a soft glow. It replaces only how the bags are drawn: the item data, the item buttons and the
 settings that feed the data are the classic bags'. Off unless the player turns it on (**BetterBags
 Next (experimental)** in the settings, or `/bb next`), which applies after a reload.
 
@@ -19,7 +18,7 @@ next/
 ├── tabs.lua      # NextTabs: panel inner-edge tab rail (tabs as wide as the widest name; icon beside the body, name outward)
 ├── content.lua   # NextContent: the canvas: sections in one column, laid out through Motion
 ├── drag.lua      # NextDrag: moving sections by their headers: reorder, to a tab, to the other bag
-├── chain.lua     # NextChain: the backpack and its companion apart on opposite edges, or chained on one
+├── panels.lua    # NextPanels: backpack and companions, each at its edge, repositioned on screen changes
 ├── uipanels.lua  # NextUIPanels: Blizzard's UI panels (Character pane, Dressing Room...) open beside the panels
 ├── categorypicker.lua # NextCategoryPicker: an item dropped on a bag's title, into a category or a new one
 ├── glass.lua     # NextGlass: a theme's body as smoked glass: tint, light, rain, lightning (Panel.Glass)
@@ -38,7 +37,7 @@ frame, the bag behaviors, the menu button and the render pipeline) and before `c
 
 `NextPanel:Create(proto, opts)` builds a panel for `opts.side` (`"RIGHT"` or `"LEFT"`), and
 everything mirrors with it: the edge it is anchored to and slides from, the feathered edge, the
-tabs, the title and its ribbon, the sparkles, the header buttons and the footer. A kind makes its
+tabs, the title, the sparkles, the header buttons and the footer. A kind makes its
 prototype with `NextPanel:Extend(proto, name)` and overrides what differs: `GetHeaderButtons`,
 `CreateMoney`, `RefreshTabs`, `OnTabClicked`, `OnTabDragged`, `GetCurrentTabID`, `OnShowing`,
 `OnSlidOut`, `WatchKind`, `Refresh` and `Sort` (and `watchesCooldowns`), and what a right click on
@@ -55,18 +54,17 @@ Docked at full height, a panel spans from the screen's top to its bottom, unless
 
 ## A small panel's place and its anchor
 
-A small panel is anchored to a corner (`HeldCorner`, saved as `nextSmallCorners`: its side and its edge), so it grows away from that corner:
-dragged by its title, the bottom left or bottom right, by the half of the screen it was placed on; dragged by its anchor
-square, any of the four, by the square's quadrant (up from a bottom corner, down from a top one). `SmallPlace` works its top
-left out from the corner and its size; chained bags align by the edge their anchor is anchored to. The backpack's and the bank's
-anchor button (where their sort
-button was; their titles sort on a right click) cycles free, shown (the classic bags' blue square, `Anchor:CreateSquare`, on
-the corner: when dragged, the bag moves with the square) and locked (the bag neither moves nor resizes, nor does the bag chained beside it,
-`Held`). The rules are in `.claude/rules/next-bag-anchor.md` §30.
+A small panel anchors to a corner (`HeldCorner`, stored in `nextSmallCorners` as a side and an edge) and expands away from
+that corner. Dragging the title selects bottom-left or bottom-right by screen half; dragging the anchor square selects any of
+the four corners by quadrant (expanding upward from a bottom corner or downward from a top corner). `SmallPlace` calculates
+the top-left position from the corner and panel size. On the backpack and bank, the anchor button occupies the former sort
+button position (right-clicking either title sorts) and cycles through three states: free, shown (the classic bags' blue
+square via `Anchor:CreateSquare` at the corner, where dragging the square moves the bag), and locked (`Held`, disabling
+movement and resizing). The rules are in `.claude/rules/next-bag-anchor.md` §30.
 
 On a screen of another size (`followScreen`, issue #1383), a saved corner is read from the screen edges matching its side and edge: a right corner preserves its distance from the screen's right edge, a top corner preserves its distance from the screen's top edge, and a left or bottom corner preserves its saved coordinate. Each corner is stored with the screen dimensions (`nextSmallCorners[kind].width`, `.height`). On a screen that is smaller along an axis, the small panel also shifts back toward that anchored edge as far as required for its far edge, and its tab rail on that side, to remain on the screen. No coordinates are saved during this adjustment, so the small panel returns to its original position on the original screen. A corner saved without screen dimensions is placed at its saved coordinates. The rules are documented in `.claude/rules/next-bag-anchor.md` §30a.
 
-When Clamp Bags to Screen is off, `ReachPlace` constrains a strip of a small panel's title row to the screen: `const.BAG_REACH` (32 UIParent units) of the draggable segment of the title row between the bag button and the header buttons horizontally, and 32 UIParent units of the title row vertically (all of the segment or the row when it is shorter). `clampPlace` applies `ReachPlace` to every placement (a drop, an open, a screen change, a grip release, a reset, and a glide), allowing a small panel to extend past any screen edge while part of the panel's title row remains reachable on the screen. A drop saves the adjusted position; an open and a screen change do not save the adjusted position. A bag chained beside an open anchor is exempt from `ReachPlace` and moves with the anchor; when the anchor closes, `chain:Released` glides a released bag that is out of reach back within reach. The rules are documented in `.claude/rules/next-bag-anchor.md` §30a.
+When Clamp Bags to Screen is off, `ReachPlace` constrains a strip of a small panel's title row to the screen: `const.BAG_REACH` (32 UIParent units) of the draggable segment of the title row between the bag button and the header buttons horizontally, and 32 UIParent units of the title row vertically (all of the segment or the row when it is shorter). `clampPlace` applies `ReachPlace` to every placement (a drop, an open, a screen change, a grip release, a reset, and a glide), allowing a small panel to extend past any screen edge while part of the panel's title row remains reachable on the screen. BetterBags saves the adjusted position on a drop, but not on an open or a screen change. `.claude/rules/next-bag-anchor.md` §30a documents these rules.
 
 ## Frame replacement
 
@@ -119,13 +117,12 @@ Each companion names the frame of Blizzard's it stands in for (`opts.standIn`: `
 `GuildBankFrame`). Blizzard's UI panel manager still lays that frame out, shown and never seen, so `uipanels.lua`
 (`NextUIPanels`) reports BetterBags Next's position to the manager: while a full companion is open, its frame occupies no
 room in the layout and the layout's left edge (`LEFT_OFFSET`) moves past what BetterBags Next covers there, so the
-Character pane, the Dressing Room and every other Blizzard panel open beside it, not under it. `NextChain:Update` and
-`NextPanel:SetSize` update it (`.claude/rules/next-uipanels.md`).
+Character pane, the Dressing Room and every other Blizzard panel open beside it, not under it. Both `NextPanels:Update` and
+`NextPanel:SetSize` update that reported position (`.claude/rules/next-uipanels.md`).
 
-Each companion also names the interactions it opens at (`opts.interactions`: the vendor `Merchant`, the guild bank
-`GuildBanker`, the bank `Banker` and, with a Warband bank, `AccountBanker`). Chained to a closed backpack, a companion
-defers opening until the backpack opened by its interaction opens, unless every one of those interactions is set not to open the backpack
-(`NextChain:WaitsForAnchor`, `.claude/rules/interaction-bags.md` §3).
+Panels register with `NextPanels` by role (`opts.role`: `"backpack"`, or `"companion"` for the bank, vendor, and guild
+bank). `NextPanels` stores the panel list, repositions every open panel when the screen, a bag's scales, Fit Names While
+Open, Autosize Bags, or Clamp Bags to Screen change, and reports the open companion to `NextUIPanels`.
 
 ## Drawing
 
@@ -150,17 +147,13 @@ the width the player chose (saved, its default, or where a resize grip was relea
 any section's name is cut short: `NextPanel:FitWidth`, which queries the canvas `NextContent:NameCells` for how many cells
 its names require there, increasing one step at a time (more cells can mean more columns, each narrower), never past the
 screen. Its minimum fits its whole title (`MinWidth`, `measureTitle`; a vendor's name that is a secret retains the
-fixed minimum width). It is fitted as it opens (opened again as it slides out too) and as a grip is released;
-while it is open, only with Fit Names While Open on (`FollowNames`, which glides it as a grip's snap does and saves
-nothing; the fit defers while the panel or the open bag chained to it is not settled, rechecking each frame until it
-executes, so a chained pair glides one at a time, and fits a new title a frame later, so a bank tab's name and sections
-are fitted in one glide). A refit (a theme, the screen, a scale) ends a size glide first, and refits a panel whose size
-glides. The bag chained to a panel moves with its size glide only where the glide moves the side it hangs from (a
-grip's snap never does), and a bag gliding into its spot beside its anchor tracks the spot as the anchor glides,
-while that bag is still its anchor. It lays out at rest for the
-width it last applied (`RestingLayoutWidth`). The rules are in `.claude/rules/next-small-resize.md` §14g (the snap, the bag chained beside
-it, `RestingLayoutWidth`), its continuation in `.claude/rules/next-small-names.md` (the names) and
-`.claude/rules/next-columns.md` §7a.
+fixed minimum width). Width fitting runs when the panel opens (including when reopened while sliding out) and on grip
+release. While open, fitting runs only with Fit Names While Open enabled (`FollowNames`), gliding the panel like a grip snap
+without saving. `FollowNames` defers while the panel is unsettled, rechecking each frame until the fit runs, and delays a new
+title by one frame so a bank tab's name and sections fit in one glide. A refit from a theme, screen, or scale change ends an
+active size glide first and refits that panel. At rest, the panel lays out at its last applied width (`RestingLayoutWidth`).
+The rules are documented in `.claude/rules/next-small-resize.md` §14g (the snap, `RestingLayoutWidth`),
+`.claude/rules/next-small-names.md` (the names), and `.claude/rules/next-columns.md` §7a.
 
 ## A small panel's height
 

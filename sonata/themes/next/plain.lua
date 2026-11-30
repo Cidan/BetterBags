@@ -23,8 +23,8 @@ local sonataNext = addon:GetModule('SonataNext')
 --     slider and dropdown art, MinimalTab tabs, Blizzard_Menu's menus, today's popup; Retail and WoW: Forever
 --     (Clients.Retail) and every Classic client (Clients.Classic) each their own close button, menus and popup border.
 --   The client's own fonts, copied (their file, flags, color and shadow) at Default's sizes.
--- The bags' side tabs are Blizzard's list rows: Blizzard has no sideways text tabs. No sparkles, feather, wash, ribbon,
--- cloud, glow or braid. Data only.
+-- The bags' side tabs are Blizzard's list rows: Blizzard has no sideways text tabs. No sparkles, feather, wash, cloud or
+-- glow. Data only.
 
 -- UIPanelButtonNoTooltipTemplate: one file in three pieces, its caps 12 wide (TexCoords measured by Blizzard's XML);
 -- UIPanelButton_OnMouseDown and OnDisable draw the Down and Disabled files the same way.
@@ -251,7 +251,7 @@ sonataNext:RegisterTheme({
   },
 
   -- Blizzard's windows open without a bounce.
-  Motion = { Ease = { Open = "outCubic", Enter = "outCubic" } },
+  Motion = { Ease = { Open = "outCubic" } },
 
   -- The original bags' window (DefaultPanelTemplate, asked: "the stone window background"): the rock, the frame over the
   -- content as the original raised it (Sonata's Default: NineSlice at +500), the streaks, the bag icon.
@@ -271,8 +271,6 @@ sonataNext:RegisterTheme({
   Header = {
     Title = { Font = "Title", Justify = "CENTER" },
     TitleGlow = false,
-    Ribbon = false,
-    Spark = false,
     Cloud = false,
     Buttons = {
       Color = "ButtonIcon", HoverColor = "White", ArtColor = "White", ArtHoverColor = "White", DisabledAlpha = 0.4,
@@ -322,8 +320,6 @@ sonataNext:RegisterTheme({
   Footer = { Line = false },
 
   Sparkles = false,
-
-  Chain = { Braid = false, Color = "Gold", KnotColor = "Gold" },
 
   Dock = {
     -- The popup's background (GameDialog.lua).

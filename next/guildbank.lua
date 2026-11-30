@@ -147,9 +147,8 @@ function nextGuildBank:Create(ctx)
     title = L:G("Guild Bank"),
     openSound = SOUNDKIT.GUILD_VAULT_OPEN,
     closeSound = SOUNDKIT.GUILD_VAULT_CLOSE,
-    chainRole = "companion",
+    role = "companion",
     standIn = "GuildBankFrame",
-    interactions = { "GuildBanker" },
   })
   g.closeRequested = false
   g.wipeWhenHidden = false

@@ -63,7 +63,7 @@ LoadBetterBagsModule("render/scrollbox.lua")
 local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
   { "NextScreenCard", "next/screencard.lua" }, { "NextCurrencyTracker", "next/currencytracker.lua" }, { "NextCurrencyStrip", "next/currencystrip.lua" }, { "Async", "core/async.lua" }, { "FoodDrink", "data/fooddrink.lua" }, { "NextFoodDrinkBar", "next/fooddrinkbar.lua" }, { "NextBag", "next/bag.lua" },
   { "NextBank", "next/bank.lua" }, { "NextButton", "next/controls/button.lua" }, { "NextInput", "next/controls/input.lua" },
@@ -282,7 +282,6 @@ describe("NextDrag", function()
     override(stubs.database, "GetGroupsEnabled", function() return true end)
     override(stubs.database, "GetActiveGroup", function(_, kind) return db.active[kind] end)
     override(stubs.database, "SetActiveGroup", function(_, kind, id) db.active[kind] = id end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- No tab order saved (docs/next-batch-2.md §5).
     override(stubs.database, "GetNextTabOrder", function() return {} end)
     override(stubs.database, "GetNextSize", function() return "full" end)
@@ -2170,9 +2169,7 @@ describe("NextDrag", function()
     end)
 
     -- Found in review: with anything but an item held, the title said a drop would file it, and a click did nothing.
-    it("offers nothing while what is held is not an item of yours, and clicks as before", function()
-      local clicks = 0
-      override(addon:GetModule("NextChain"), "Click", function() clicks = clicks + 1 end)
+    it("offers nothing while what is held is not an item of yours, and a click opens nothing", function()
       _G._cursorHasItem, _G._cursorType, _G._cursorItemID = true, "merchant", 3
       local title = backpack.titleButton
       title:GetScript("OnEnter")(title)
@@ -2182,7 +2179,6 @@ describe("NextDrag", function()
       title:GetScript("OnLeave")(title)
       title:GetScript("OnClick")(title, "LeftButton")
       assert.are.same({}, opened)
-      assert.are.equal(1, clicks, "the title's own click")
     end)
 
     it("lights its own glow, not the title's, and says what a drop does while an item is held over it", function()

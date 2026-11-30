@@ -790,7 +790,6 @@ articles:Define({
     } },
     { heading = L:G("Anchor Square") },
     { text = L:G("While the BetterBags Next anchor square is shown, dragging the square moves the bag to the pixel and sets its anchored corner to Top Left, Top Right, Bottom Left, or Bottom Right according to the screen quadrant of the square's center. Dragging the bag's title while the square is shown places the square on a bottom corner, and right-clicking the square locks the bag.") },
-    { text = L:G("Showing the anchor or locking a bag that is chained beside its partner unchains that bag in place. Locking an anchor bag also locks the bag chained beside it.") },
     { heading = L:G("Screen Clamping") },
     { text = L:G("Clamp Bags to Screen prevents bag windows from being moved or growing past the edges of your screen. In the classic bags, this applies to bag windows and their attached slot panels. In BetterBags Next, Clamp Bags to Screen applies to Small Bags and any side tabs extending past their inner edge; Full Size Bags already rest at the screen edges.") },
     { setting = "clampBagsToScreen" },
@@ -859,9 +858,10 @@ articles:Define({
   keywords = { L:G("auto open"), L:G("open bags"), L:G("close bags"), L:G("vendor"), L:G("mailbox"), L:G("trade"),
     L:G("auction house"), L:G("open and close"), L:G("leave alone"), L:G("interactions"),
     L:G("mailbox bags"), L:G("vendor open"),
-    L:G("pop up"), L:G("pops up"), L:G("opens by itself")
+    L:G("pop up"), L:G("pops up"), L:G("opens by itself"), L:G("on its own")
   },
   questions = { L:G("How do I stop my bags opening at the mailbox?"), L:G("Why do my bags open at a vendor?"),
+    L:G("How do I stop my backpack from opening on its own?"),
     L:G("How do I keep my bags open after the bank?"),
     L:G("How do I make my bags open automatically at the mailbox or auction house?"),
     L:G("How do I stop my backpack from opening when I talk to a vendor?"),
@@ -883,7 +883,7 @@ articles:Define({
       L:G("Open Only opens your Backpack when the interaction window opens and leaves your Backpack open when that window closes."),
       L:G("Leave Alone leaves your Backpack as it is when the interaction window opens and closes; if your Backpack is already open, BetterBags still updates item dimming and stack unmerging during the visit and clears those updates afterward."),
     } },
-    { text = L:G("Pressing Escape still closes your Backpack regardless of which choice is set. In BetterBags Next, a companion window chained to the right side of the Backpack opens immediately from its own edge instead of being delayed until the Backpack opens when all of its interactions are set to Leave Alone.") },
+    { text = L:G("Under any Interactions choice, pressing Escape still closes your Backpack.") },
     { heading = L:G("Available Windows") },
     { text = L:G("Each setting in the Interactions section is shown only on game clients that include that window.") },
     { list = {

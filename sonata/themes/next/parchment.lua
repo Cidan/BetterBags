@@ -10,7 +10,7 @@ local sonataNext = addon:GetModule('SonataNext')
 -- of Moonlight's parchment art (textures/moonlight/parchment.png, away from its burnt edges); the text
 -- is dark, in Blizzard's parchment text colors (PARCHMENT_MATERIAL_TEXT_COLOR and its title color, as
 -- the bags' Parchment theme uses), with no shadow; lines, bars and glows are ink and sealing wax, drawn
--- normally rather than added as light; and there are no sparkles, shimmer or cloud. The paper's color,
+-- normally rather than added as light; and there are no sparkles or cloud. The paper's color,
 -- for the feather and the tabs, is the art's average (measured: 0.83, 0.78, 0.70). Data only
 -- (next-themes.md).
 sonataNext:RegisterTheme({
@@ -122,8 +122,6 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Color = "Seal", Alpha = 0.12, BlendMode = "BLEND" },
-    Ribbon = { Color = "Seal", BlendMode = "BLEND", Glow = { { 0, 0.8 }, { 1, 0.3 }, { -1, 0.3 } } },
-    Spark = false,
     Cloud = false,
     -- The glyphs (settings, close) in ink; the colored icons in their own colors (inked, they turned
     -- into black shapes: asked, with a screenshot).
@@ -154,8 +152,6 @@ sonataNext:RegisterTheme({
   },
 
   Sparkles = false,
-
-  Chain = { Color = "Seal", BeadColor = "Seal", KnotColor = "Seal" },
 
   Drag = { Shadow = { Color = "Black", Alpha = 0.25 } },
 

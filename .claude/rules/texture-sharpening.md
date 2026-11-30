@@ -119,7 +119,7 @@ last test.
   alone; frames that draw themselves left out, unless they are the root; set again every time.
 - `spec/frames/item_spec.lua` ("drawing without the client's sharpening"): an item's and a free slot's full draw, with
   a texture made by an `item/Updated` handler; the holder left out of its window's walk.
-- `spec/next/bag_spec.lua` (a panel's footer line, spark, a section's and the header's art after a draw).
+- `spec/next/bag_spec.lua` (a panel's footer line, title glow, a section's and the header's art after a draw).
 - `spec/next/vendor_spec.lua` (a card's icon and a texture on its button).
 - `spec/next/guildbank_spec.lua` (a guild bank button's texture).
 - `spec/frames/bag_draw_ownership_spec.lua` (a classic window's frame, content and a child's texture).

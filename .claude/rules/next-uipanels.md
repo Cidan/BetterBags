@@ -4,6 +4,15 @@ paths:
   - "spec/next/uipanels_spec.lua"
   - "spec/helpers/uipanels.lua"
 ---
+> **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
+> §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
+> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
+> records removed behavior; next-panels.md §12d lists what was removed.
+
 ## 27. Blizzard's UI panels beside BetterBags Next (`next/uipanels.lua`, `NextUIPanels`)
 
 Reported: opening the Next vendor moved the Character pane over by the width of Blizzard's merchant frame, not the
@@ -29,10 +38,8 @@ did the same (the Dressing Room, the Friends list, the group finder...).
 - **Where it covers the left edge** (`NextUIPanels:Room`, in UIParent's units, at rest: never where a panel is in its
   slide): a full companion at its edge, its body (`style.BODY_WIDTH`), then its tabs with their hover slide past a side
   rail standing outside it (`RAIL_OUT + tabs:Width() + TAB_HOVER`) or its feather (`FEATHER`), whichever reaches
-  further; both draw above Blizzard's panels. Chained `left` (next-chain.md §12a), the backpack beside it too: both
-  bodies, the gap between them (`chain:Gap`) and the backpack's far feather (`Chain.OuterFeather`). The ribbon reaches
-  further, but in the title's row, above where Blizzard's panels start (`TOP_OFFSET`, -116). Nothing while the companion
-  is chained beside the backpack on the right, or waits to go there (`waiting`).
+  further; both draw above Blizzard's panels. Bags never chain (next-panels.md §12): the companion found is always at
+  its own edge (`NextPanels:Companion`, the open one).
 - **The frame it stands in for takes no room** while its full companion is open: its `width` in the layout becomes
   `-(PANEl_SPACING_X + xoffset) / scale`, so the panel after it lands where it would (its own place plus its width, its x
   offset and the spacing). Whichever slot the manager put it in (the vendor's stays left, `pushable` 0; the bank's goes
@@ -83,10 +90,9 @@ did the same (the Dressing Room, the Friends list, the group finder...).
   `FriendsFrame.lua`, `Blizzard_ProfessionsCrafting.lua`); then, every time, they move by the shift (`Place`, which lays
   them out again only when the shift changed). The shift follows the screen's width too: found by the second bug review,
   a screen narrowed or widened (the room, in UIParent's units, the same) left the panels where the old width put them,
-  past the screen's edge or under the vendor. `NextChain:Update` calls it last (every open, close, flight, theme, tab
-  change, and `UI_SCALE_CHANGED`/`DISPLAY_SIZE_CHANGED`: the room follows what `Update` sends the panels to), and
-  `NextPanel:SetSize` as the panels switch size (a switch moves no panel through `Update`). `chain.lua` gets the module
-  as it calls it: `uipanels.lua` loads after it in every TOC, reading the chain.
+  past the screen's edge or under the vendor. `NextPanels:Update` calls it last (every open, close, theme, tab change,
+  and `UI_SCALE_CHANGED`/`DISPLAY_SIZE_CHANGED`), and `NextPanel:SetSize` as the panels switch size. `panels.lua` gets
+  the module as it calls it: `uipanels.lua` loads after it in every TOC, reading the open companion.
 - **The order of the two writes**: a classic client lays the panels out as each of UIParent's layout attributes is set
   (`UpdateUIPanelPositions.lua`), asking what fits between the two writes. `Place` writes first the one that leaves more
   room (`RIGHT_OFFSET_BUFFER` as the panels move right, `LEFT_OFFSET` as they move back), so every panel that fits at

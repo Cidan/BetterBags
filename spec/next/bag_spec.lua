@@ -56,7 +56,7 @@ LoadBetterBagsModule("render/scrollbox.lua")
 for _, m in ipairs({ { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
   { "NextScreenCard", "next/screencard.lua" }, { "NextCurrencyTracker", "next/currencytracker.lua" }, { "NextCurrencyStrip", "next/currencystrip.lua" }, { "Async", "core/async.lua" }, { "FoodDrink", "data/fooddrink.lua" }, { "NextFoodDrinkBar", "next/fooddrinkbar.lua" }, { "NextBag", "next/bag.lua" } }) do
   ResetModuleStub(m[1], m[2])
@@ -130,7 +130,6 @@ describe("NextBag", function()
     override(stubs.database, "GetGroupsEnabled", function() return groupsEnabled end)
     override(stubs.database, "GetActiveGroup", function() return activeGroup end)
     override(stubs.database, "SetActiveGroup", function(_, _, id) activeGroup = id end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- Each bag's Icon Scale (its page's Size tab), at 100%.
     override(stubs.database, "GetNextIconScale", function() return 100 end)
@@ -426,7 +425,7 @@ describe("NextBag", function()
     end)
   end)
 
-  -- The ribbon flows into a cloud round the title (asked: "flow into a bubble behind and around
+  -- A cloud round the title (asked: "flow into a bubble behind and around
   -- the word backpack, with the sparkles and glow ... don't drown the text", "seamless and not
   -- abrupt", "more like a cloud, no hard lines around it"; next.md §3).
   describe("the title's cloud", function()
@@ -459,36 +458,15 @@ describe("NextBag", function()
         assert.is_true(math.abs(t:GetAlpha() - base.a) <= base.a * C.Depth + 1e-9)
         assert.is_true(base.a <= 0.25, "faint: the title stays clear")
       end
-      local join = bag.cloud.join
-      assert.are.equal(style.CLOUD_GLOW, join:GetTexture())
-      -- Centered on the window's hard edge at the title's middle, by its top left in whole pixels
-      -- (docs/next-pixel-perfect.md).
-      local _, fontHeight = bag.title:GetFont()
-      local middle = style.TITLE_TOP + math.floor(fontHeight / 2)
-      local half = math.floor(join:GetWidth() / 2)
-      assert.are.same({ "TOPLEFT", bag.body, "TOPLEFT", -half, -(middle - math.floor(join:GetHeight() / 2)) },
-        { join:GetPoint(1) })
-      assert.are.equal(C.Join.A, join:GetAlpha())
-      -- Back to front: the puffs, the ribbon, the join's puff.
-      local function sub(t) return select(2, t:GetDrawLayer()) end
-      assert.is_true(sub(bag.cloud.puffs[1].texture) < sub(bag.ribbon))
-      assert.is_true(sub(bag.ribbon) < sub(join))
     end)
 
-    -- Asked: the bar's glow went "a tad bit too far into the window, should stop flush with the
-    -- hard edge of the window".
-    it("ends the ribbon and its glow flush with the window's hard edge, where the cloud begins", function()
+    -- Asked: "ditch the 'spike' that comes out from the side": no line runs out of the window; the cloud begins at the
+    -- window's hard edge.
+    it("draws no line out of the window, its cloud beginning at the window's hard edge", function()
       local bag = nextBag:Create(ctx())
-      local lines = 0
       for _, t in ipairs(bag.frame._textures) do
-        if t._width == 300 and t._height == 2 then
-          lines = lines + 1
-          -- Its right edge at the body's left edge, the window's hard edge (docs/next-pixel-perfect.md).
-          local point, to, relative, x = t:GetPoint(1)
-          assert.are.same({ "TOPRIGHT", bag.body, "TOPLEFT", 0 }, { point, to, relative, x }, "every line of its glow")
-        end
+        assert.is_false(t:IsShown() and t._width == 300 and t._height == 2, "no ribbon line")
       end
-      assert.are.equal(7, lines)
       assert.is_nil(bag.cloud.tail, "nothing of it goes on into the window")
       assert.are.equal(edge, bag.cloud.puffs[1].base.x - C.Puffs[1].F * span(bag), "the cloud begins there")
     end)
@@ -504,8 +482,6 @@ describe("NextBag", function()
 
     it("breathes slowly, each puff out of step with the others", function()
       local bag = opened()
-      tween:Stop(bag.spark)
-      bag:SetCloudSwell(0)
       local driver = bag.cloud.driver
       local seen, rose = {}, {}
       for step = 1, 200 do
@@ -529,77 +505,7 @@ describe("NextBag", function()
       for i = 1, #bag.cloud.puffs do assert.is_true(rose[i], "puff " .. i .. " drifts up and down") end
     end)
 
-    -- The shimmer glides in along the ribbon, easing to rest just inside the cloud, before the
-    -- title; there it grows and fades while the cloud swells and settles: nothing jumps, nothing
-    -- crosses the title.
-    it("glides the shimmer into the cloud, where it settles while the cloud swells", function()
-      local bag = opened()
-      tween:Stop(bag.spark)
-      bag:playShimmer()
-      local driver = tween.driver
-      local samples = {}
-      local function cloudAlpha()
-        local sum = 0
-        for _, puff in ipairs(bag.cloud.puffs) do sum = sum + puff.texture:GetAlpha() / puff.base.a end
-        return sum / #bag.cloud.puffs
-      end
-      local total = style.Time.ShimmerEvery
-      for _ = 1, math.ceil(total / 0.02) do
-        driver:GetScript("OnUpdate")(driver, 0.02)
-        local _, to, _, x = bag.spark:GetPoint(1)
-        table.insert(samples, { to = to, x = x, a = bag.spark:GetAlpha(), size = bag.spark:GetWidth(),
-          join = bag.cloud.join:GetAlpha(), cloud = cloudAlpha(), swell = bag.cloud.swell })
-      end
-      local lit = {}
-      for _, s in ipairs(samples) do
-        if s.a > 0 then table.insert(lit, s) end
-      end
-      assert.is_true(#lit > 20)
-      assert.is_true(lit[1].x < -0.9 * 300, "from the far end of the ribbon")
-      local stop = lit[#lit].x
-      assert.are.equal(0, stop, "at rest where the ribbon ends, at the window's edge")
-      local peakJoin, peakSwell = 0, 0
-      for i = 2, #samples do
-        local s, p = samples[i], samples[i - 1]
-        -- What shows: between shimmers the spark waits unseen.
-        if s.a > 0 and p.a > 0 then
-          assert.is_true(s.x >= p.x - 1e-9, "only ever inward")
-          assert.is_true(s.x - p.x <= 300 * 0.05, "no jump")
-          assert.is_true(math.abs(s.size - p.size) < 2, "grows smoothly")
-        end
-        assert.is_true(math.abs(s.join - p.join) < 0.1, "the join's puff never steps")
-        assert.is_true(math.abs(s.swell - p.swell) < 0.1, "the cloud never steps")
-        peakJoin, peakSwell = math.max(peakJoin, s.join), math.max(peakSwell, s.swell)
-      end
-      -- Easing to rest: the last steps in are short.
-      local arrived
-      for i, s in ipairs(samples) do
-        if s.x == stop and not arrived then arrived = i end
-      end
-      assert.is_true(samples[arrived].x - samples[arrived - 1].x < 2, "eases to rest")
-      assert.is_true(peakJoin > C.Join.A + 0.3, "the join's puff swells as it arrives")
-      assert.is_true(peakSwell > 0.9, "the cloud swells")
-      local brightest = 0
-      for _, s in ipairs(samples) do brightest = math.max(brightest, s.cloud) end
-      assert.is_true(brightest > (1 + C.Swell * 0.9) * (1 - C.Depth), "its puffs brighten with it")
-      -- Settling: quick at first, then gently. Halfway through, most of the growth, the fade and
-      -- the cloud's easing back are done.
-      local settle = {}
-      for i = arrived, math.min(#samples, arrived + math.floor(style.Time.Absorb / 0.02 + 0.5)) do
-        table.insert(settle, samples[i])
-      end
-      local half, biggest = settle[math.floor(#settle / 2)], 0
-      for _, x in ipairs(settle) do biggest = math.max(biggest, x.size) end
-      local grownFirst = (half.size - settle[1].size) / (biggest - settle[1].size)
-      assert.is_true(grownFirst > 0.6, "grows quickly, then gently: " .. grownFirst)
-      assert.is_true(half.a < 0.45, "fades quickly, then gently: " .. half.a)
-      assert.is_true(half.swell < 0.4, "the cloud eases back quickly, then gently: " .. half.swell)
-      local final = samples[#samples]
-      assert.is_true(final.a < 1e-6 and final.swell < 1e-6, "and settles")
-      assert.are.equal(C.Join.A, final.join)
-    end)
-
-    it("sparkles out of the cloud above and below the title, never over it, most near the ribbon", function()
+    it("sparkles out of the cloud above and below the title, never over it, most near the window's hard edge", function()
       local bag = opened()
       local e = bag.cloudSparkles
       assert.is_not_nil(e.frame:GetScript("OnUpdate"))
@@ -614,13 +520,11 @@ describe("NextBag", function()
         if ty > 0 then above = above + 1 else below = below + 1 end
         if tx < width(bag) / 2 then nearHalf = nearHalf + 1 end
       end
-      assert.is_true(nearHalf > 170, "most near the ribbon: " .. nearHalf)
+      assert.is_true(nearHalf > 170, "most near the window's hard edge: " .. nearHalf)
       assert.is_true(above > 90 and below > 90, "above and below")
       bag.frame:Hide()
       bag.frame:GetScript("OnHide")(bag.frame)
       assert.is_nil(e.frame:GetScript("OnUpdate"))
-      assert.are.equal(C.Join.A, bag.cloud.join:GetAlpha())
-      assert.are.equal(0, bag.cloud.swell)
     end)
   end)
 
@@ -792,11 +696,11 @@ describe("NextBag", function()
     it("starts its sparkles while open, and stops them when it hides", function()
       local bag = nextBag:Create(ctx())
       bag:Show(ctx())
-      assert.is_not_nil(bag.sparkles.frame:GetScript("OnUpdate"))
+      assert.is_not_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"))
       assert.is_not_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"))
       bag.frame:Hide()
       bag.frame:GetScript("OnHide")(bag.frame)
-      assert.is_nil(bag.sparkles.frame:GetScript("OnUpdate"))
+      assert.is_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"))
       assert.is_nil(bag.edgeSparkles.frame:GetScript("OnUpdate"))
     end)
 
@@ -968,7 +872,7 @@ describe("NextBag", function()
         return texture:IsSnappingToPixelGrid() or texture:GetTexelSnappingBias() > 0
       end
       local section = bag.content.order[1]
-      local parts = { bag.footerLine, bag.spark, section.frame:CreateTexture(), bag.titleButton:CreateTexture(),
+      local parts = { bag.footerLine, bag.titleGlow, section.frame:CreateTexture(), bag.titleButton:CreateTexture(),
         bag.headerButtons[1]:CreateTexture() }
       for _, t in ipairs(parts) do
         t:SetSnapToPixelGrid(true)
@@ -1650,18 +1554,15 @@ describe("NextBag", function()
     -- menu", with its tooltip saying so; then its sort button gave its place to its anchor button (docs/next-bag-anchor.md).
     it("sorts the backpack from a right click on its title, and says so", function()
       local bag = opened()
-      local chained, sounds = 0, {}
-      override(addon:GetModule("NextChain"), "Click", function() chained = chained + 1 return "alone" end)
+      local sounds = {}
       override(_G, "PlaySound", function(sound) table.insert(sounds, sound) end)
       local title = bag.titleButton
       assert.are.same({ "LeftButtonUp", "RightButtonUp" }, title._registeredClicks)
       title:GetScript("OnClick")(title, "RightButton")
       assert.are.equal(1, #sentNamed("bags/SortBackpack"))
       assert.are.same({ SOUNDKIT.UI_BAG_SORTING_01 }, sounds, "the sort button's sound")
-      assert.are.equal(0, chained, "a right click does not chain")
       title:GetScript("OnClick")(title, "LeftButton")
       assert.are.equal(1, #sentNamed("bags/SortBackpack"), "a left click does not sort")
-      assert.are.equal(1, chained, "a left click still chains")
       title:GetScript("OnEnter")(title)
       local lines = GameTooltip.lines
       assert.are.equal("Right-click to sort your bags.", lines[#lines].text)

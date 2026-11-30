@@ -65,7 +65,6 @@ sonataNext:RegisterTheme({
     SearchFillFocus = { 0.08, 0.26, 0.39, 1 },
     Shadow = { 0, 0.02, 0.05, 0.9 },
     ButtonIcon = { 0.78, 0.92, 1, 1 },
-    Bead = { 1, 0.95, 0.82, 1 },
     -- Derived from the search fill, as Default's are from its own (0.89, 1.15, 0.71 of it; the track 1.5).
     ControlFill = { 0.053, 0.178, 0.276, 1 },
     ControlHover = { 0.069, 0.23, 0.357, 1 },
@@ -112,7 +111,7 @@ sonataNext:RegisterTheme({
 
   Motion = {
     -- Sections settle into place like snow, a touch past and back.
-    Time = { Cascade = 0.4, Stagger = 0.05, Hover = 0.2, ShimmerEvery = 5 },
+    Time = { Cascade = 0.4, Stagger = 0.05, Hover = 0.2 },
     Ease = { Cascade = "outBackSoft" },
     Rise = 10,
   },
@@ -206,12 +205,8 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "Ice", Alpha = 0.25, X = 24, Y = 14, BlendMode = "ADD" },
-    Ribbon = { Length = 300, Thickness = 2, Color = "Gold", BlendMode = "ADD",
-      Glow = { { 0, 0.9 }, { 2, 0.3 }, { -2, 0.3 }, { 4, 0.1 }, { -4, 0.1 } } },
-    -- A snowflake gliding in along the gold ribbon into the frosty mist round the title.
-    Spark = { Texture = "Flake", Size = 24, Growth = 16, Color = "White", BlendMode = "ADD" },
+    -- A frosty mist round the title.
     Cloud = {
-      Join = { Size = 34, Color = "Gold", A = 0.3 },
       Puffs = {
         { F = 0.45, Y = 0, W = false, Wide = 1.15, H = 60, Color = "Ice", A = 0.08 },
         { F = 0.10, Y = 5, W = 54, H = 50, Color = "Frost", A = 0.16 },
@@ -260,12 +255,6 @@ sonataNext:RegisterTheme({
     TwinkleDepth = 0.4,
     Shrink = 0.2,
     WobbleSpeed = 1.6,
-  },
-
-  Chain = {
-    Color = "Gold",
-    BeadColor = "Frost",
-    KnotColor = "Ice",
   },
 
   Drag = {

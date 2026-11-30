@@ -217,7 +217,6 @@ local theme = {
     Gold = { 1, 0.82, 0, 1 },
     Muted = { 0.6, 0.6, 0.6, 1 },
     ButtonIcon = { 1, 1, 1, 1 },
-    Bead = { 1, 1, 1, 1 },
     Shadow = "$ShadowColor",
     Scrim = { 0, 0, 0, 0.5 },
   },
@@ -324,7 +323,7 @@ local theme = {
   },
 
   -- ElvUI's frames appear where they go: no bounce.
-  Motion = { Ease = { Open = "outCubic", Enter = "outCubic" } },
+  Motion = { Ease = { Open = "outCubic" } },
 
   Panel = {
     Fill = { Color = "Body" },
@@ -338,8 +337,6 @@ local theme = {
     Title = { Font = "Title" },
     TitleGlow = false,
     ItemDrop = { Highlight = { Texture = "Highlight", Color = "Accent", Alpha = 0.5, X = 12, Y = 4, BlendMode = "ADD" } },
-    Ribbon = false,
-    Spark = false,
     Cloud = false,
     -- Its bag buttons (Modules/Bags/Bags.lua:2512-2543): squares on the default template, the art inside its border,
     -- the edge in the value color under the pointer; BetterBags' glyphs in white inside. Its close button bare: its art
@@ -381,8 +378,6 @@ local theme = {
   Footer = { Line = false },
 
   Sparkles = false,
-
-  Chain = { Braid = false, Color = "Accent", BeadColor = "Accent", KnotColor = "Accent" },
 
   Drag = { Shadow = { Color = "Black", Alpha = 0.6, Spread = 4 } },
 
