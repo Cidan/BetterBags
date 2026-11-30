@@ -468,6 +468,118 @@ describe("PerfSessions", function()
         assert.is_truthy(text:find("player", 1, true))
       end)
 
+      -- Issue #1385: Blizzard asks the item buttons again for Feed Pet only on CURRENT_SPELL_CAST_CHANGED and
+      -- UPDATE_SPELL_TARGET_ITEM_CONTEXT (WoW: Forever's Blizzard_Game/Mainline/EventImplementation.lua), so a capture records
+      -- those, the pet appearing and levelling, the player's casts (Call Pet, Revive Pet, Feed Pet) and the client's error
+      -- messages (a food refused), each with what decides the dimming at that moment.
+      describe("the pet and a spell targeting an item", function()
+        local PET_EVENTS = { "CURRENT_SPELL_CAST_CHANGED", "UPDATE_SPELL_TARGET_ITEM_CONTEXT", "PET_UI_UPDATE",
+          "PET_BAR_UPDATE", "UI_ERROR_MESSAGE" }
+        -- UNIT_HEALTH and UNIT_FLAGS for the pet: a revived pet's death state changes with no other of these events.
+        local PET_UNIT_EVENTS = { UNIT_PET = "player", UNIT_LEVEL = "pet", UNIT_HEALTH = "pet", UNIT_FLAGS = "pet",
+          UNIT_SPELLCAST_START = "player",
+          UNIT_SPELLCAST_STOP = "player", UNIT_SPELLCAST_SUCCEEDED = "player", UNIT_SPELLCAST_FAILED = "player",
+          UNIT_SPELLCAST_INTERRUPTED = "player" }
+        local saved
+
+        local function set(tbl, key, value)
+          table.insert(saved, { tbl, key, rawget(tbl, key) })
+          tbl[key] = value
+        end
+
+        before_each(function()
+          saved = {}
+        end)
+
+        after_each(function()
+          for i = #saved, 1, -1 do
+            saved[i][1][saved[i][2]] = saved[i][3]
+          end
+        end)
+
+        -- A hunter with a level 58 pet, Feed Pet's cursor up (WoW: Forever's ItemUtil.lua: ItemContextEnum.FeedPet = 17).
+        local function feedingPet()
+          local asked = {}
+          set(_G.MockUnits, "pet", true)
+          set(_G, "UnitIsDead", function(unit) table.insert(asked, "dead:" .. unit) return false end)
+          set(_G, "UnitLevel", function(unit) return unit == "pet" and 58 or 80 end)
+          set(_G.C_Spell, "GetTargetSpellID", function() return 6991 end)
+          set(_G.C_Spell, "IsSpellUsable", function(spell) table.insert(asked, "usable:" .. spell) return true, false end)
+          set(_G.ItemButtonUtil, "GetItemContext", function() return 17 end)
+          return asked
+        end
+
+        it("listens to them only while a capture runs, each unit's for its unit", function()
+          local frame = perfSessions.petEventFrame
+          local units = {}
+          set(frame, "RegisterUnitEvent", function(me, event, unit)
+            units[event] = unit
+            _G.__mockWidgetMethods.RegisterUnitEvent(me, event, unit)
+          end)
+          perfSessions:StartCapture()
+          for _, name in ipairs(PET_EVENTS) do
+            assert.is_truthy(frame:IsEventRegistered(name), name)
+            assert.is_nil(units[name], name .. " is not a unit's")
+          end
+          for name, unit in pairs(PET_UNIT_EVENTS) do
+            assert.are.equal(unit, units[name], name)
+            assert.is_truthy(frame:IsEventRegistered(name), name)
+          end
+          perfSessions:StopCapture()
+          for _, name in ipairs(PET_EVENTS) do
+            assert.is_false(frame:IsEventRegistered(name), name)
+          end
+          for name in pairs(PET_UNIT_EVENTS) do
+            assert.is_false(frame:IsEventRegistered(name), name)
+          end
+        end)
+
+        it("leaves out an event the client does not have", function()
+          _G.C_EventUtils = { IsEventValid = function(name) return name ~= "UPDATE_SPELL_TARGET_ITEM_CONTEXT" and name ~= "UNIT_PET" end }
+          local frame = perfSessions.petEventFrame
+          perfSessions:StartCapture()
+          assert.is_false(frame:IsEventRegistered("UPDATE_SPELL_TARGET_ITEM_CONTEXT"))
+          assert.is_false(frame:IsEventRegistered("UNIT_PET"))
+          assert.is_truthy(frame:IsEventRegistered("CURRENT_SPELL_CAST_CHANGED"))
+          perfSessions:StopCapture()
+        end)
+
+        it("reads whether a pet exists, is dead, its level, the targeting spell, the item context and Feed Pet's use", function()
+          local asked = feedingPet()
+          assert.are.same({ exists = true, dead = false, level = 58, targetSpellID = 6991, itemContext = 17,
+            feedPetUsable = true }, perfSessions:PetState())
+          assert.are.same({ "dead:pet", "usable:6991" }, asked)
+        end)
+
+        it("reads no pet, and leaves out what the client does not have", function()
+          set(_G.MockUnits, "pet", nil)
+          set(_G, "UnitIsDead", function() return false end)
+          set(_G, "UnitLevel", function(unit) return unit == "pet" and 0 or 80 end)
+          set(_G.C_Spell, "GetTargetSpellID", nil)
+          set(_G.C_Spell, "IsSpellUsable", nil)
+          set(_G, "ItemButtonUtil", nil)
+          assert.are.same({ exists = false, dead = false, level = 0 }, perfSessions:PetState())
+        end)
+
+        it("names each in the trace, with what decides the dimming and its payload", function()
+          feedingPet()
+          perfSessions:StartCapture()
+          local frame = perfSessions.petEventFrame
+          frame:GetScript("OnEvent")(frame, "UNIT_PET", "player")
+          local session = perfSessions:StopCapture()
+          local trace = addon:GetModule("PerfFormat"):OpenTrace(session)
+          local found
+          for i = 1, trace:Count() do
+            if trace:Get(i).name == "[pet] UNIT_PET" then found = trace:Get(i) end
+          end
+          assert.is_truthy(found)
+          local text = trace:Text(found.args)
+          assert.is_truthy(text:find("{dead=false, exists=true, feedPetUsable=true, itemContext=17, level=58, targetSpellID=6991}",
+            1, true), text)
+          assert.is_truthy(text:find('"player"', 1, true), text)
+        end)
+      end)
+
       it("says which character pane shows", function()
         _G.CharacterFrame, _G.GwCharacterWindow = nil, nil
         assert.equal("no character pane", perfSessions:CharacterPane())

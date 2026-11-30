@@ -316,6 +316,8 @@ function debugWindow:CreateDumpFrame()
         -- The quest log's objectives as the client answered them, and the item names read from them
         -- (data/questitems.lua, quest-items.md).
         questItems = addon:GetModule('QuestItems'):Dump(),
+        -- The hunter pet and what decides the dimming for Feed Pet (issue #1385).
+        pet = itemProbe:Pet(),
       }
       -- The bank's items exist only while it is open.
       local bankInfo = itemsModule.slotInfo[const.BAG_KIND.BANK]

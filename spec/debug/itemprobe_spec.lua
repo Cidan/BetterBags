@@ -372,6 +372,67 @@ describe("ItemProbe", function()
     assert.are.same({}, sets.sets)
   end)
 
+  -- Issue #1385: Blizzard dims for Feed Pet what C_PetInfo.CanPetEatItem(itemID) refuses (WoW: Forever's ItemUtil.lua), so a
+  -- dump records its answer for each item, beside the item level GetItemInfo returned: whether food the pet refuses for its
+  -- level is refused there.
+  it("records whether the pet can eat the item, by item ID as Blizzard asks", function()
+    local asked
+    override(_G, "C_PetInfo", { CanPetEatItem = function(itemID) asked = itemID return true end })
+    local p = itemProbe:Probe(0, 1)
+    assert.are.equal(42, asked)
+    assert.are.same({ n = 1, true }, p.petFood)
+  end)
+
+  it("records nothing about pet food on a client without C_PetInfo", function()
+    override(_G, "C_PetInfo", nil)
+    assert.is_nil(itemProbe:Probe(0, 1).petFood)
+  end)
+
+  -- What decides the dimming for Feed Pet (issue #1385): the item context is FeedPet while C_Spell.GetTargetSpellID() is Feed
+  -- Pet's (6991, WoW: Forever's ItemUtil.lua), and each item matches by what the pet eats.
+  it("records the pet, the spell targeting an item and the item context", function()
+    local units, spellAsked = {}, nil
+    local function unitAnswer(value)
+      return function(unit) table.insert(units, unit) return value end
+    end
+    override(_G, "UnitExists", unitAnswer(true))
+    override(_G, "UnitIsDead", unitAnswer(false))
+    override(_G, "UnitLevel", unitAnswer(58))
+    override(_G, "UnitCreatureFamily", unitAnswer("Boar"))
+    override(_G, "C_PetInfo", {
+      GetPetFoodTypes = function() return { "Meat", "Fish" } end,
+      GetPetHappiness = function() return 3, 125, 2 end,
+    })
+    override(_G.C_Spell, "GetTargetSpellID", function() return 6991 end)
+    override(_G.C_Spell, "IsSpellUsable", function(spell) spellAsked = spell return true, false end)
+    override(_G.ItemButtonUtil, "GetItemContext", function() return 17 end)
+    local pet = itemProbe:Pet()
+    assert.are.same({ "pet", "pet", "pet", "pet" }, units, "each unit read is the pet's")
+    assert.are.same({ n = 1, true }, pet.exists)
+    assert.are.same({ n = 1, false }, pet.dead)
+    assert.are.same({ n = 1, 58 }, pet.level)
+    assert.are.same({ n = 1, "Boar" }, pet.family)
+    assert.are.same({ n = 1, { "Meat", "Fish" } }, pet.foodTypes)
+    assert.are.same({ n = 3, 3, 125, 2 }, pet.happiness)
+    assert.are.same({ n = 1, 6991 }, pet.targetSpellID)
+    assert.are.same({ n = 1, 17 }, pet.itemContext)
+    assert.are.equal(6991, spellAsked, "whether Feed Pet can be cast")
+    assert.are.same({ n = 2, true, false }, pet.feedPetUsable)
+  end)
+
+  it("records no pet APIs a client does not have", function()
+    override(_G, "C_PetInfo", nil)
+    override(_G.C_Spell, "GetTargetSpellID", nil)
+    override(_G.ItemButtonUtil, "GetItemContext", nil)
+    override(_G, "UnitExists", function() return false end)
+    local pet = itemProbe:Pet()
+    assert.are.same({ n = 1, false }, pet.exists)
+    assert.is_nil(pet.foodTypes)
+    assert.is_nil(pet.happiness)
+    assert.is_nil(pet.targetSpellID)
+    assert.is_nil(pet.itemContext)
+  end)
+
   it("describes the client the probes were taken on", function()
     local client = itemProbe:Client()
     assert.are.same({ version = "10.0.0", build = "12345", date = "Jan 1 2024", interface = 100000 },

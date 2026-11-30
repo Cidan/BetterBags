@@ -198,6 +198,25 @@ perfSessions.CLIENT_UNIT_EVENTS = {
   'UNIT_MODEL_CHANGED', 'UNIT_INVENTORY_CHANGED', 'UNIT_PORTRAIT_UPDATE', 'UNIT_STATS',
 }
 
+-- PET_EVENTS are what changes the bags' dimming for Feed Pet (issue #1385): a spell targeting an item starting or ending
+-- (for a spell's targeting, Blizzard asks the item buttons again only on these two, WoW: Forever's
+-- Blizzard_Game/Mainline/EventImplementation.lua), the pet's frame and bar updating, and the client's error messages (a
+-- food refused). PET_UNIT_EVENTS are each with its unit: the player's pet changing, the pet's level, health and flags (a
+-- revived pet's death state changes with none of the others), and the player's casts (Call Pet, Revive Pet, Feed Pet). A
+-- capture records each as a "[pet]" call with what decides the dimming at that moment (PetState) and its payload.
+-- Registered only while a capture runs; BetterBags does not listen to them otherwise.
+perfSessions.PET_EVENTS = {
+  'CURRENT_SPELL_CAST_CHANGED', 'UPDATE_SPELL_TARGET_ITEM_CONTEXT', 'PET_UI_UPDATE', 'PET_BAR_UPDATE', 'UI_ERROR_MESSAGE',
+}
+perfSessions.PET_UNIT_EVENTS = {
+  { 'UNIT_PET', 'player' }, { 'UNIT_LEVEL', 'pet' }, { 'UNIT_HEALTH', 'pet' }, { 'UNIT_FLAGS', 'pet' },
+  { 'UNIT_SPELLCAST_START', 'player' }, { 'UNIT_SPELLCAST_STOP', 'player' }, { 'UNIT_SPELLCAST_SUCCEEDED', 'player' },
+  { 'UNIT_SPELLCAST_FAILED', 'player' }, { 'UNIT_SPELLCAST_INTERRUPTED', 'player' },
+}
+
+-- Feed Pet's spell ID, as WoW: Forever's ItemUtil.lua compares C_Spell.GetTargetSpellID() with it.
+local FEED_PET_SPELL_ID = 6991
+
 -- COLLECTION_EVENTS are the pet journal's, the appearance collection's and the toy box's: recorded
 -- during a capture with the collections' counts at that moment, so a capture shows when each has
 -- loaded against the bag reads. BetterBags does not listen to them otherwise.
@@ -384,6 +403,12 @@ function perfSessions:Init()
       perf:Exit(perf:Enter('[client] ' .. event, self:CharacterPane(), ...))
     end)
   end
+  if self.petEventFrame == nil then
+    self.petEventFrame = CreateFrame('Frame')
+    self.petEventFrame:SetScript('OnEvent', function(_, event, ...)
+      perf:Exit(perf:Enter('[pet] ' .. event, self:PetState(), ...))
+    end)
+  end
 
   if not self._eventsHooked then
     self._eventsHooked = true
@@ -494,11 +519,39 @@ function perfSessions:CharacterPane()
   return 'no character pane'
 end
 
--- WatchClient starts or stops recording the client's events (CLIENT_EVENTS).
+-- read calls an API a client may not have, and returns its first value; nil without it.
+---@param fn? function
+---@return any
+local function read(fn, ...)
+  if type(fn) ~= 'function' then
+    return nil
+  end
+  return (fn(...))
+end
+
+-- PetState reads what decides the bags' dimming for Feed Pet (issue #1385): whether a pet exists, whether it is dead, its
+-- level, the spell targeting an item, the item context (ItemContextEnum.FeedPet while that spell is Feed Pet, and each
+-- item then matched by C_PetInfo.CanPetEatItem: WoW: Forever's ItemUtil.lua), and whether Feed Pet can be cast. Nil for
+-- what the client does not have. Six fields: the trace keeps a table's first 8.
+---@return table
+function perfSessions:PetState()
+  local spell, util = _G.C_Spell, _G.ItemButtonUtil
+  return {
+    exists = UnitExists('pet'),
+    dead = UnitIsDead('pet'),
+    level = UnitLevel('pet'),
+    targetSpellID = read(spell and spell.GetTargetSpellID),
+    itemContext = read(util and util.GetItemContext),
+    feedPetUsable = read(spell and spell.IsSpellUsable, FEED_PET_SPELL_ID),
+  }
+end
+
+-- WatchClient starts or stops recording the client's events (CLIENT_EVENTS) and the pet's (PET_EVENTS).
 ---@param on boolean
 function perfSessions:WatchClient(on)
-  local frame = self.clientEventFrame
+  local frame, petFrame = self.clientEventFrame, self.petEventFrame
   frame:UnregisterAllEvents()
+  petFrame:UnregisterAllEvents()
   local valid = _G.C_EventUtils and _G.C_EventUtils.IsEventValid
   if not on or valid == nil then
     return
@@ -511,6 +564,16 @@ function perfSessions:WatchClient(on)
   for _, name in ipairs(self.CLIENT_UNIT_EVENTS) do
     if valid(name) then
       frame:RegisterUnitEvent(name, 'player')
+    end
+  end
+  for _, name in ipairs(self.PET_EVENTS) do
+    if valid(name) then
+      petFrame:RegisterEvent(name)
+    end
+  end
+  for _, event in ipairs(self.PET_UNIT_EVENTS) do
+    if valid(event[1]) then
+      petFrame:RegisterUnitEvent(event[1], event[2])
     end
   end
 end

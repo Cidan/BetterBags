@@ -225,6 +225,7 @@ describe("DebugWindow", function()
     override(itemProbe, "Player", function() return { level = { n = 1, 90 } } end)
     override(itemProbe, "ProbeEquipment", function() return { [15] = { equipmentSlot = 15 } } end)
     override(itemProbe, "BagNames", function() return { [0] = { name = "Backpack" } } end)
+    override(itemProbe, "Pet", function() return { level = { n = 1, 58 } } end)
     override(database, "GetDebugBackpackDump", function() return stored or {} end)
     override(constants, "BAG_KIND", { BACKPACK = 0, BANK = 1 })
     override(itemsModule, "slotInfo", { [0] = { itemsBySlotKey = {
@@ -254,6 +255,7 @@ describe("DebugWindow", function()
     assert.are.same({ [0] = { name = "Backpack" } }, extras.bagNames)
     assert.is_nil(extras.bank, "the bank is not open")
     assert.are.same({ sets = {} }, extras.equipmentSets, "the character's equipment sets (ItemProbe:EquipmentSets)")
+    assert.are.same({ level = { n = 1, 58 } }, extras.pet, "the hunter pet and the item context (ItemProbe:Pet, issue #1385)")
   end)
 
   -- Issue #1333: each dump keeps what it read of the character's equipment sets account wide, after those kept before,

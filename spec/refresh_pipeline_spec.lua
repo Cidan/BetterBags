@@ -2827,6 +2827,166 @@ describe("Refresh pipeline (ProcessRefresh) data-phase correctness", function()
       end)
     end)
 
+    -- Issue #1385. WoW: Forever's Feed Pet item context (Blizzard_FrameXMLUtil/ItemUtil.lua: ItemContextEnum.FeedPet = 17,
+    -- active while C_Spell.GetTargetSpellID() is 6991) matches an item by C_PetInfo.CanPetEatItem(itemID), which takes no
+    -- level, and Blizzard asks the item buttons again only as a targeting spell starts or ends. The game refuses food 30
+    -- or more levels below the pet ("That food's level is not high enough for your pet": Feed-O-Matic's FOM_DELTA_EATS,
+    -- Petopia's feeding guide).
+    describe("while Feed Pet targets an item", function()
+      -- ItemButtonUtil.ItemContextMatchResult and ItemContextEnum (ItemUtil.lua, forever branch).
+      local MATCH, MISMATCH, DOES_NOT_APPLY = 1, 2, 3
+      local ENCHANTING, FEED_PET = 15, 17
+      local itemContext, petLevel, eats, dead
+
+      before_each(function()
+        mockContainer[0] = { { itemID = 101, guid = "guid-101", count = 1 } }
+        itemContext, petLevel, eats, dead = FEED_PET, 40, { [101] = true }, false
+        override(_G, "ItemButtonUtil", {
+          Event = { ItemContextChanged = "ItemContextChanged" },
+          TriggerEvent = function() end,
+          ItemContextEnum = { Enchanting = ENCHANTING, CheckItemCondition = 16, FeedPet = FEED_PET },
+          ItemContextMatchResult = { Match = MATCH, Mismatch = MISMATCH, DoesNotApply = DOES_NOT_APPLY },
+          GetItemContext = function() return itemContext end,
+          -- ItemUtil.lua: CheckMatch(C_PetInfo.CanPetEatItem(C_Item.GetItemID(itemLocation))) while Feed Pet targets.
+          GetItemContextMatchResultForItem = function(location)
+            if itemContext == nil then return DOES_NOT_APPLY end
+            local bag, slot = location:GetBagAndSlot()
+            return eats[_G.C_Container.GetContainerItemID(bag, slot)] and MATCH or MISMATCH
+          end,
+        })
+        override(_G, "UnitLevel", function(unit) return unit == "pet" and petLevel or 60 end)
+        override(_G, "UnitIsDead", function(unit) return unit == "pet" and dead end)
+      end)
+
+      local function food(itemLevel)
+        return { bagid = 0, slotid = 1, itemInfo = { itemID = 101, itemLevel = itemLevel } }
+      end
+
+      it("dims food 30 or more levels below the pet", function()
+        assert.are.equal(MISMATCH, items:ResolveItemContextMatchResult(food(10)), "30 levels below")
+        assert.are.equal(MISMATCH, items:ResolveItemContextMatchResult(food(5)), "35 levels below")
+      end)
+
+      it("leaves food fewer than 30 levels below the pet alone", function()
+        assert.are.equal(MATCH, items:ResolveItemContextMatchResult(food(11)), "29 levels below")
+        assert.are.equal(MATCH, items:ResolveItemContextMatchResult(food(55)), "above the pet")
+      end)
+
+      it("leaves what the pet does not eat to Blizzard's answer", function()
+        eats = {}
+        assert.are.equal(MISMATCH, items:ResolveItemContextMatchResult(food(40)))
+      end)
+
+      -- ReadItemProperties fills an item level the client has no data for yet with 0, and the item is read again.
+      it("dims nothing by level before the item's level is read", function()
+        assert.are.equal(MATCH, items:ResolveItemContextMatchResult(food(0)))
+      end)
+
+      it("dims nothing by level in another item context", function()
+        itemContext = ENCHANTING
+        assert.are.equal(MATCH, items:ResolveItemContextMatchResult(food(1)))
+      end)
+
+      it("dims none of the bank's items by level", function()
+        mockContainer[6] = { { itemID = 101, guid = "guid-b101", count = 1 } }
+        local data = { bagid = 6, slotid = 1, itemInfo = { itemID = 101, itemLevel = 1 } }
+        assert.are.equal(MATCH, items:ResolveItemContextMatchResult(data))
+      end)
+
+      it("dims food too low for the pet in the backpack's sweep", function()
+        local getItemInfo = _G.C_Item.GetItemInfo
+        override(_G.C_Item, "GetItemInfo", function(itemID)
+          local values = { getItemInfo(itemID) }
+          values[4] = 10
+          return unpack(values, 1, 17)
+        end)
+        refreshBackpack()
+        assert.are.equal(MISMATCH, items.slotInfo[0].itemsBySlotKey["0_1"].itemContextMatchResult)
+      end)
+
+      -- Blizzard fires ItemContextChanged as a targeting spell starts or ends (EventImplementation.lua,
+      -- HandleCurrentSpellCastChanged), not as the pet changes; Feed Pet's matches follow the pet.
+      describe("the pet changing", function()
+        local triggered
+
+        before_each(function()
+          triggered = 0
+          override(addon, "TriggerItemContextChanged", function() triggered = triggered + 1 end)
+        end)
+
+        it("asks every shown item button again as a pet is summoned or dismissed, or levels", function()
+          items:WatchPet()
+          for _, event in ipairs({ "UNIT_PET", "PET_UI_UPDATE", "UNIT_LEVEL" }) do
+            assert.are.equal("asked", items:OnPetChanged(event), event)
+          end
+          assert.are.equal(3, triggered)
+        end)
+
+        it("asks again as the pet dies or is revived, and not on every change of its health", function()
+          dead = true
+          items:WatchPet()
+          assert.are.equal("unchanged", items:OnPetChanged("UNIT_HEALTH"), "still dead")
+          dead = false
+          assert.are.equal("asked", items:OnPetChanged("UNIT_HEALTH"), "revived")
+          assert.are.equal("unchanged", items:OnPetChanged("UNIT_HEALTH"), "healing")
+          dead = true
+          assert.are.equal("asked", items:OnPetChanged("UNIT_FLAGS"), "died")
+          assert.are.equal(2, triggered)
+        end)
+
+        it("reads the pet's death state on every event", function()
+          dead = true
+          items:WatchPet()
+          dead = false
+          assert.are.equal("asked", items:OnPetChanged("UNIT_PET"), "another pet, alive")
+          assert.are.equal("unchanged", items:OnPetChanged("UNIT_HEALTH"), "its health")
+          assert.are.equal(1, triggered)
+        end)
+
+        it("starts listening when the module is enabled", function()
+          items:OnEnable()
+          assert.is_not_nil(items.petFrame)
+        end)
+
+        it("asks nothing while Feed Pet does not target an item", function()
+          items:WatchPet()
+          itemContext = nil
+          assert.are.equal("not feeding", items:OnPetChanged("UNIT_PET"))
+          itemContext = ENCHANTING
+          assert.are.equal("not feeding", items:OnPetChanged("UNIT_PET"))
+          assert.are.equal(0, triggered)
+        end)
+
+        it("listens to the pet's events, each for its unit, from the frame it makes", function()
+          local units, plain = {}, {}
+          local createFrame = _G.CreateFrame
+          override(_G, "CreateFrame", function(...)
+            local frame = createFrame(...)
+            frame.RegisterUnitEvent = function(_, event, ...) units[event] = { ... } end
+            frame.RegisterEvent = function(_, event) plain[event] = true end
+            return frame
+          end)
+          items:WatchPet()
+          assert.are.same({ UNIT_PET = { "player" }, UNIT_LEVEL = { "pet" }, UNIT_HEALTH = { "pet" }, UNIT_FLAGS = { "pet" } },
+            units)
+          assert.are.same({ PET_UI_UPDATE = true }, plain)
+          items.petFrame:GetScript("OnEvent")(items.petFrame, "UNIT_PET", "player")
+          assert.are.equal(1, triggered, "an event reaches OnPetChanged")
+        end)
+
+        -- Only WoW: Forever's ItemUtil.lua has ItemContextEnum.FeedPet; elsewhere GetItemContext() is nil with no context.
+        it("listens to nothing and asks nothing on a client without Feed Pet's item context", function()
+          _G.ItemButtonUtil.ItemContextEnum = { Enchanting = ENCHANTING }
+          itemContext = nil
+          items.petFrame = nil
+          items:WatchPet()
+          assert.is_nil(items.petFrame)
+          assert.are.equal("not feeding", items:OnPetChanged("UNIT_PET"))
+          assert.are.equal(0, triggered)
+        end)
+      end)
+    end)
+
     -- Pet counts follow the account. Nothing is asked before the pet journal has loaded (a login
     -- capture: 0 owned until PET_JOURNAL_LIST_UPDATE); the journal's events recalculate the bags
     -- holding a pet item whose counts changed, and nothing else.

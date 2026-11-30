@@ -532,6 +532,73 @@ function items:RegisterCacheEvents()
   end
 end
 
+-- PET_FOOD_LEVEL_GAP is how many levels below the pet a food's item level is when the pet refuses it ("That food's level
+-- is not high enough for your pet"): Feed-O-Matic's FOM_DELTA_EATS, and "30 or more levels below" in Petopia's feeding
+-- guide. Blizzard's UI source has no such rule: C_PetInfo.CanPetEatItem takes only the item ID (item-drawing.md §8).
+local PET_FOOD_LEVEL_GAP = 30
+
+-- feedingPet says whether Feed Pet targets an item: ItemButtonUtil.GetItemContext() is then ItemContextEnum.FeedPet,
+-- which only WoW: Forever's ItemUtil.lua has.
+---@return boolean
+local function feedingPet()
+  local util = _G.ItemButtonUtil
+  local feedPet = util and util.ItemContextEnum and util.ItemContextEnum.FeedPet
+  return feedPet ~= nil and util.GetItemContext ~= nil and util.GetItemContext() == feedPet
+end
+
+-- tooLowForPet says whether the pet refuses a food for its level (PET_FOOD_LEVEL_GAP). Nothing before the item's level
+-- is read: ReadItemProperties fills it with 0 until then.
+---@param data ItemData
+---@return boolean
+local function tooLowForPet(data)
+  local itemLevel = data.itemInfo and data.itemInfo.itemLevel
+  if type(itemLevel) ~= "number" or itemLevel <= 0 then
+    return false
+  end
+  return UnitLevel("pet") - itemLevel >= PET_FOOD_LEVEL_GAP
+end
+
+-- WatchPet listens to the pet changing, on a client with Feed Pet's item context. Feed Pet's matches follow the pet
+-- (C_PetInfo.CanPetEatItem, tooLowForPet), and Blizzard asks the item buttons again only as a targeting spell starts or
+-- ends (EventImplementation.lua, HandleCurrentSpellCastChanged), so a pet summoned, revived or levelled while Feed Pet
+-- targets left the dimming as it was (issue #1385). Unit events for their unit only: the pet's health changes often.
+function items:WatchPet()
+  local util = _G.ItemButtonUtil
+  if not (util and util.ItemContextEnum and util.ItemContextEnum.FeedPet) then
+    return
+  end
+  self._petDead = UnitIsDead("pet")
+  local frame = CreateFrame("Frame")
+  frame:RegisterUnitEvent("UNIT_PET", "player")
+  frame:RegisterEvent("PET_UI_UPDATE")
+  frame:RegisterUnitEvent("UNIT_LEVEL", "pet")
+  frame:RegisterUnitEvent("UNIT_HEALTH", "pet")
+  frame:RegisterUnitEvent("UNIT_FLAGS", "pet")
+  frame:SetScript("OnEvent", function(_, event)
+    self:OnPetChanged(event)
+  end)
+  self.petFrame = frame
+end
+
+-- OnPetChanged asks every shown item button again for its grey-out (addon.TriggerItemContextChanged) when the pet changed
+-- while Feed Pet targets an item; the pet's health and flags count only when its death state changed. Returns what it did
+-- ("unchanged", "not feeding", "asked"), so the call trace shows it (data-driven.md).
+---@param event string
+---@return string
+function items:OnPetChanged(event)
+  local dead = UnitIsDead("pet")
+  local deathChanged = dead ~= self._petDead
+  self._petDead = dead
+  if (event == "UNIT_HEALTH" or event == "UNIT_FLAGS") and not deathChanged then
+    return "unchanged"
+  end
+  if not feedingPet() then
+    return "not feeding"
+  end
+  addon.TriggerItemContextChanged()
+  return "asked"
+end
+
 ---@param data ItemData
 ---@return integer
 function items:ResolveItemContextMatchResult(data)
@@ -552,6 +619,10 @@ function items:ResolveItemContextMatchResult(data)
       return match
     end
     if result == match then
+      -- Blizzard matches Feed Pet's food by the pet's diet alone.
+      if feedingPet() and tooLowForPet(data) then
+        return mismatch
+      end
       return match
     end
     -- What cannot be posted dims while the Auction House is open, as what the Warbank refuses does there.
@@ -715,6 +786,7 @@ end
 function items:OnEnable()
   self:ResetSlotInfo()
   self:RegisterCacheEvents()
+  self:WatchPet()
 end
 
 function items:WipeSlotInfo(kind)
