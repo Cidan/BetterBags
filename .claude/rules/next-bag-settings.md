@@ -36,7 +36,8 @@ The Bags group lists Backpack, Bank, Guild Bank (Next, on a client with one) and
 
 - **General tab**, first, on a bag with a switch that leaves it to Blizzard's own window (`generalTab`): the bank's
   (Enable Bank Bags, section "Bank Window", both designs), the guild bank's (Enable Guild Bank Window, "Guild Bank
-  Window") and the vendor's (Enable Vendor Window, "Vendor Window"). The bank's has a second section after its switch,
+  Window") and the vendor's (Enable Vendor Window, "Vendor Window", with Hide Known Items after it in the same section,
+  next-vendor.md §10b). The bank's has a second section after its switch,
   "Warbank", where there is one (the row's `hidden`): Include Tradeable Reagents (`bankAutoDepositReagents`, both
   designs), what its Deposit All Warbound Items takes (warbank-deposit.md). The backpack is always BetterBags', has no switch,
   and so no General tab: a tab with nothing in it would be a tab for its own sake. General keeps the switches for every

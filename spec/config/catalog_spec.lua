@@ -212,7 +212,8 @@ describe("The settings catalog", function()
         assert.are.equal(named, catalog:Has(id, vendor), id)
       end
     end
-    for _, id in ipairs({ "nextIconScale", "nextBagScale", "nextAutosize", "nextFitNamesWhileOpen", "nextVendor" }) do
+    for _, id in ipairs({ "nextIconScale", "nextBagScale", "nextAutosize", "nextFitNamesWhileOpen", "nextVendor",
+      "nextVendorHideKnown" }) do
       assert.is_true(catalog:Has(id, vendor), id)
     end
     for _, id in ipairs({ "mergeStacks", "sectionOrder", "itemLevel", "filterType", "glowIntensity" }) do
@@ -637,6 +638,28 @@ describe("The settings catalog", function()
     assert.is_nil(vendorWindow.reload, "no reload")
     assert.is_nil(guildWindow.reload, "no reload")
     assert.are.same({}, sent)
+  end)
+
+  -- Hide Known Items (issue #1387): the vendor's Buy tab leaves out what is already known, drawn again at once; it does
+  -- nothing with the vendor window off, so it is drawn disabled then.
+  it("hides known items in the vendor window, telling the vendor, disabled with the window off", function()
+    local on, windowOn = false, true
+    override(db, "GetNextVendorHideKnown", function() return on end)
+    override(db, "SetNextVendorHideKnown", function(_, value) on = value end)
+    override(db, "GetNextVendorEnabled", function() return windowOn end)
+    local setting = catalog:Get("nextVendorHideKnown", vendor)
+    assert.are.equal("toggle", setting.kind)
+    assert.are.equal("Hide Known Items", setting.title)
+    assert.is_false(setting.get(ctx()))
+    setting.set(ctx(), true)
+    assert.is_true(on)
+    assert.is_true(setting.get(ctx()))
+    assert.are.same({ { message = "vendor/HideKnownChanged", args = {} } }, sent)
+    assert.is_nil(setting.reload, "no reload")
+    assert.is_false(setting.disabled())
+    windowOn = false
+    assert.is_true(setting.disabled())
+    assert.is_false(catalog:Has("nextVendorHideKnown", backpack))
   end)
 
   -- The QuickFind integration (integrations/quickfind.lua): BetterBags' items stay a QuickFind source, empty while it

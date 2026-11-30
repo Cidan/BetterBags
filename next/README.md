@@ -81,7 +81,11 @@ object is there; the panels provide the members they use (`Show`, `Hide`, `Toggl
 `behavior.SwitchToBlizzardTab`).
 
 The vendor's tabs are Buy, Buyback and Repair; a sale flashes the Buyback tab (`NoteBuyback` on `MERCHANT_UPDATE`,
-`.claude/rules/next-vendor.md` §10b).
+`.claude/rules/next-vendor.md` §10b). With Hide Known Items on (Vendor > General), Buy omits the items `merchant.lua`
+marks `isKnown` (an "Already known" tooltip line outside the item a recipe makes, or an heirloom the player has), except
+those in the Shopping List; changing it sends `vendor/HideKnownChanged`, and an open vendor draws again. Its header has
+the setting's own switch too (`knownButton`, after the filter): an eye while known items show, struck through while
+they are hidden.
 
 The vendor (`vendor.lua`, `addon.Vendor`) and the guild bank (`guildbank.lua`, `addon.Bags.GuildBank`) stand in for
 Blizzard's merchant and guild bank frames, each while its own switch is on (Enable Vendor Window, Enable Guild Bank

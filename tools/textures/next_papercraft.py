@@ -866,6 +866,23 @@ def _swap(h):
     arrow(h, 55, 44, 9, 44)
 
 
+def eye(h):
+    h.curve([(7, 32), (32, 18), (57, 32)], width=3.6)
+    h.curve([(57, 32), (32, 46), (7, 32)], width=3.6)
+    h.circle(32, 32, 8, wobble=0.5, width=3.2)
+
+
+@glyph("known")
+def _known(h):
+    eye(h)
+
+
+@glyph("knownhidden")
+def _knownhidden(h):
+    eye(h)
+    h.line([(11, 11), (53, 54)], width=4.6, wobble=0.5)
+
+
 @glyph("chevron")
 def _chevron(h):
     h.curve([(12, 22), (32, 44), (52, 21)], width=5.4, wobble=0.6)

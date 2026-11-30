@@ -138,10 +138,24 @@ Global string values from Blizzard's enUS strings (Ketho/BlizzardInterfaceResour
   each extraction (bag items on retail and Classic, guild bank and vendor items) notes the left
   texts equal to either string. A recipe's tooltip holds the item it makes after a `NestedBlock`
   line (`TooltipDataLineType` 19), in the same flat list with no end marker: a retail dump's
-  Schematic: Stonebound Lantern has the toy's own "Toy" line after it. A toy line counts only
-  before a `NestedBlock` line (retail; Classic scans have no line types). `known` still counts
-  anywhere: a recipe's own "Already known" (a UsageRequirement line, as its "Requires ..." line in
-  the same tooltip) comes after the nested item, and no capture had a known recipe to place it.
+  Schematic: Stonebound Lantern has the toy's own "Toy" line after it.
+  - **The item a recipe makes** (`nestedLines`, retail; Classic scans have no line types): from the
+    `NestedBlock` line to the line before the recipe's own learn line, the last
+    `ItemSpellTriggerLearn` (38) after it, or to the end without one. The last, not the first: the
+    item made can have a learn line of its own (Formula: Enchanted Tiki Mask, a pet, in the same
+    dump: its "Teaches you how to summon this companion." then the recipe's "Teaches you how to
+    craft"). In every recorded recipe the recipe's own lines (reagents, "Requires ..." UsageRequirement
+    lines) follow that learn line.
+  - **Neither mark counts a line of it** (issue #1387, BetterBags Next's Hide Known Items,
+    next-vendor.md §10b): a recipe for a toy is no toy, and a recipe whose made item is known (a toy
+    already in the toy box) is not known for it, or Hide Known Items would hide a recipe the character
+    has not learned. Until this change `known` counted anywhere. A recipe's own "Already known" is a
+    UsageRequirement line, as its "Requires ..." lines are, so it is read before the `NestedBlock`
+    line or after the recipe's learn line, both counted. Decided without a capture (the user: "no
+    dump needed"): no dump has a learned recipe, nor a recipe whose made item is known; a learned
+    recipe whose Already known line sat inside the range would read as not known, and stay shown.
+    Without a learn line after the `NestedBlock` line everything after it is the made item's, so the
+    mark errs toward not known.
   Vendor's own check (`IsItemToyInTooltip`) matches "Toy" anywhere in any line, so it takes the
   recipe for a toy too. Marks are cached with the text, under the same key, kept 1:1 with
   it (`tooltipScanner.marks`; `RemoveFromCache` and `ClearCache` drop them), returned as the second

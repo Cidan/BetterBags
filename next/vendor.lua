@@ -57,6 +57,9 @@ local seller = addon:GetModule('Seller')
 ---@class Context: AceModule
 local context = addon:GetModule('Context')
 
+---@class Database: AceModule
+local database = addon:GetModule('Database')
+
 -- NextVendor is BetterBags Next's vendor (next.md §10): a panel on the left, as the bank's, that
 -- stands in for Blizzard's merchant frame while BetterBags Next is on. It shows what the vendor
 -- sells in the backpack's categories (Buy), what was sold to it (Buyback) and, at a vendor that
@@ -82,6 +85,7 @@ local PROMPTS = { "CONFIRM_PURCHASE_TOKEN_ITEM", "CONFIRM_PURCHASE_ITEM_DELAYED"
 ---@field closeButton Button
 ---@field settingsButton Button
 ---@field filterButton? Button Retail.
+---@field knownButton Button Hide Known Items, its icon by the setting's state (next-vendor.md §10b).
 ---@field sellJunkButton Button
 ---@field repairAllButton Button
 ---@field guildRepairButton Button
@@ -199,6 +203,12 @@ function vendorProto:GetHeaderButtons()
     table.insert(buttons, { key = "filterButton", tooltip = L:G("Filter what the vendor shows"), label = L:G("Filter"),
       onClick = function() self:OpenFilter() end })
   end
+  table.insert(buttons, { key = "knownButton", iconKey = self:KnownIconKey(), tooltipFunc = function() self:KnownTooltip() end,
+    label = L:G("Hide Known Items"), checked = function() return database:GetNextVendorHideKnown() end,
+    menuTooltip = function()
+      return L:G("When enabled, the Buy tab omits every item whose tooltip displays Already known and every heirloom you have collected, except items in the Shopping List section.")
+    end,
+    onClick = function(ctx) self:ToggleHideKnown(ctx) end })
   table.insert(buttons, { key = "sellJunkButton", tooltip = L:G("Sell all junk"), label = L:G("Sell Junk"),
     onClick = function() self:SellJunk() end })
   table.insert(buttons, { key = "repairAllButton", tooltipFunc = function() self:RepairTooltip(false) end,
@@ -571,7 +581,8 @@ function vendorProto:shoppingListOf(list, previous)
 end
 
 -- buildBuy builds the Buy tab: the Shopping List first, then the rest of the vendor's items in the
--- backpack's categories, and the player's gold and the vendor's currencies for the footer.
+-- backpack's categories, less what is already known with Hide Known Items on (the Shopping List keeps
+-- what it buys), and the player's gold and the vendor's currencies for the footer.
 ---@private
 ---@param ctx Context
 ---@param previous table<string, NextVendorButtonFrame>
@@ -583,10 +594,16 @@ function vendorProto:buildBuy(ctx, previous)
   if shopping then
     table.insert(sections, shopping)
   end
+  local hideKnown = database:GetNextVendorHideKnown()
   local rest = {}
+  local hidden = 0
   for _, item in ipairs(list) do
     if not listed[item.index] then
-      table.insert(rest, item)
+      if hideKnown and item.isKnown then
+        hidden = hidden + 1
+      else
+        table.insert(rest, item)
+      end
     end
   end
   for _, s in ipairs(merchant:BuildSections(rest)) do
@@ -610,6 +627,9 @@ function vendorProto:buildBuy(ctx, previous)
     if #parts > 0 then
       footer = footer .. "   " .. table.concat(parts, "  ")
     end
+  end
+  if hidden > 0 and hidden == #list then
+    return sections, footer, L:G("This vendor sells only items already known")
   end
   return sections, footer, L:G("This vendor sells nothing")
 end
@@ -1166,6 +1186,44 @@ function vendorProto:OpenFilter()
   end)
 end
 
+-- KnownIconKey is the Hide Known Items button's icon for the setting's state: an eye while known items show, the eye
+-- struck through while they are hidden.
+---@return string
+function vendorProto:KnownIconKey()
+  return database:GetNextVendorHideKnown() and "knownButtonHidden" or "knownButtonShown"
+end
+
+-- KnownTooltip says what a click on the Hide Known Items button does.
+function vendorProto:KnownTooltip()
+  if database:GetNextVendorHideKnown() then
+    GameTooltip:SetText(L:G("Show Known Items"), 1, 1, 1, 1, true)
+    GameTooltip:AddLine(L:G("Display items already known on the Buy tab again."), nil, nil, nil, true)
+  else
+    GameTooltip:SetText(L:G("Hide Known Items"), 1, 1, 1, 1, true)
+    GameTooltip:AddLine(L:G("Omit from the Buy tab every item whose tooltip displays Already known and every heirloom you have collected, except items in the Shopping List section."), nil, nil, nil, true)
+  end
+end
+
+-- ToggleHideKnown switches Hide Known Items, the settings window's own setting (config/catalog.lua), and sends what its
+-- row sends, so the vendor, the button and an open settings window follow the change the same way from either.
+---@param ctx Context
+function vendorProto:ToggleHideKnown(ctx)
+  database:SetNextVendorHideKnown(not database:GetNextVendorHideKnown())
+  events:SendMessage(ctx, "vendor/HideKnownChanged")
+end
+
+-- OnHideKnownChanged draws the button for the setting's state (its tooltip too, while it shows it) and Buy again while
+-- the vendor shows.
+---@param ctx Context
+function vendorProto:OnHideKnownChanged(ctx)
+  local button = self.knownButton
+  self:SetHeaderIcon(button, self:KnownIconKey())
+  if GameTooltip:IsOwned(button) then
+    button:GetScript("OnEnter")(button)
+  end
+  self:Refresh(ctx)
+end
+
 -- WatchKind follows the vendor: it opens and closes with it, draws again when what it sells or
 -- what the player has changes, and when item data arrives.
 function vendorProto:WatchKind()
@@ -1198,4 +1256,5 @@ function vendorProto:WatchKind()
   end
   -- The Shopping List follows the list (it is offered as a draw binds it, OfferShoppingList).
   events:RegisterMessage("shoppingList/Changed", function(ctx) self:Refresh(ctx) end)
+  events:RegisterMessage("vendor/HideKnownChanged", function(ctx) self:OnHideKnownChanged(ctx) end)
 end

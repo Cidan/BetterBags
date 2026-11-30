@@ -639,13 +639,16 @@ function content:Init()
   -- BetterBags Next's guild bank (guild-bank.md §5), on a client with one; the classic bags have none.
   bagPage("guild", { name = 'Guild Bank', kind = const.BAG_KIND.GUILD },
     generalTab(L:G("Guild Bank Window"), 'nextGuildBank'), function() return addon.hasGuildBank == true end, "next")
-  -- BetterBags Next's vendor (next-vendor.md): its switch and its Size tab. It shows a merchant's items, filed in no
-  -- category, so it is not a bag a category is used in (BAG_PAGES, shownBags). Its kind is UNDEFINED (next/vendor.lua).
+  -- BetterBags Next's vendor (next-vendor.md): its switch, Hide Known Items beside it, and its Size tab. It shows a
+  -- merchant's items, filed in no category, so it is not a bag a category is used in (BAG_PAGES, shownBags). Its kind is
+  -- UNDEFINED (next/vendor.lua).
+  local vendorGeneral = generalTab(L:G("Vendor Window"), 'nextVendor')
+  table.insert(vendorGeneral.sections[1].rows, { setting = 'nextVendorHideKnown' })
   pages:Define({
     id = "vendor", group = L:G("Bags"), title = L:G("Vendor"), design = "next",
     bag = { name = 'Vendor', kind = const.BAG_KIND.UNDEFINED },
-    description = L:G("Whether BetterBags Next shows vendors in its own window, and how big it is."),
-    tabs = { generalTab(L:G("Vendor Window"), 'nextVendor'), sizeTab() },
+    description = L:G("Settings for displaying vendors in BetterBags Next's window, omitting items already known from the Buy tab, and sizing the window."),
+    tabs = { vendorGeneral, sizeTab() },
   })
   pages:Define({
     id = "profiles", group = L:G("Profiles"), title = L:G("Profiles"),
@@ -735,6 +738,12 @@ function content:OnEnable()
   -- the event's own name (core/events.lua).
   events:RegisterEvent('CVAR_UPDATE', function(ctx, _, name)
     if name == "bankAutoDepositReagents" and settings:IsShown() then
+      settings:Refresh(ctx)
+    end
+  end)
+  -- Hide Known Items has a switch on the vendor's header too (next-vendor.md §10b), which may change it while it shows.
+  events:RegisterMessage('vendor/HideKnownChanged', function(ctx)
+    if settings:IsShown() then
       settings:Refresh(ctx)
     end
   end)

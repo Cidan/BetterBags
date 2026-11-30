@@ -213,6 +213,9 @@ describe("NextVendor", function()
     override(stubs.database, "GetNextTabOrder", function(_, key) return data.tabOrder[key] or {} end)
     override(stubs.database, "SetNextTabOrder", function(_, key, ids) data.tabOrder[key] = ids end)
     override(stubs.database, "GetGroupsEnabled", function() return false end)
+    -- Hide Known Items (issue #1387), off as in a fresh profile, where a test turns it on.
+    data.hideKnown = false
+    override(stubs.database, "GetNextVendorHideKnown", function() return data.hideKnown end)
     override(stubs.events, "SendMessage", function() end)
     override(stubs.events, "RegisterMessage", function(_, name, fn)
       messages[name] = messages[name] or {}
@@ -441,10 +444,11 @@ describe("NextVendor", function()
       return out
     end
 
-    -- The TradeSkillMaster button last (.claude/rules/tradeskillmaster.md), shown only with TSM loaded.
-    it("lines up close, settings, the filter, Sell Junk, Repair All, the guild's repair and TradeSkillMaster on retail", function()
+    -- The TradeSkillMaster button last (.claude/rules/tradeskillmaster.md), shown only with TSM loaded; Hide Known Items
+    -- after the filter (issue #1387), both about what Buy shows.
+    it("lines up close, settings, the filter, Hide Known Items, Sell Junk, Repair All, the guild's repair and TradeSkillMaster on retail", function()
       local v = nextVendor:Create(ctx())
-      assert.are.same({ "close", "settings", "filter", "selljunk", "repair", "guildrepair", "swap" }, icons(v))
+      assert.are.same({ "close", "settings", "filter", "known", "selljunk", "repair", "guildrepair", "swap" }, icons(v))
     end)
 
     it("draws the same icons on Classic, which has no filter", function()
@@ -452,8 +456,123 @@ describe("NextVendor", function()
       override(C_MerchantFrame, "GetItemInfo", nil)
       override(_G, "SetMerchantFilter", nil)
       local v = nextVendor:Create(ctx())
-      assert.are.same({ "close", "settings", "selljunk", "repair", "guildrepair", "swap" }, icons(v))
+      assert.are.same({ "close", "settings", "known", "selljunk", "repair", "guildrepair", "swap" }, icons(v))
       assert.are.same({ 0, 1, 0, 1 }, v.repairAllButton.icon._texCoords)
+    end)
+
+    -- Hide Known Items on the vendor's header (issue #1387; asked: "add this as a toggle icon in the vendor window"): the
+    -- setting's own switch, as the anchor and size buttons do, its icon by its state (an eye while known items show, the
+    -- eye struck through while they are hidden), its tooltip what a click does, as Show Blizzard Bags' does.
+    describe("Hide Known Items", function()
+      local sent
+
+      before_each(function()
+        sent = {}
+        override(stubs.database, "SetNextVendorHideKnown", function(_, value) data.hideKnown = value end)
+        -- As Events sends a message: to what registered for it (core/events.lua).
+        override(stubs.events, "SendMessage", function(_, c, name, ...)
+          table.insert(sent, name)
+          for _, fn in ipairs(messages[name] or {}) do fn(c, ...) end
+        end)
+        data.items = { forSale(1, "Food", { isKnown = true }), forSale(2, "Armor") }
+      end)
+
+      after_each(function()
+        UseNextTheme(nil)
+      end)
+
+      local function tooltipOf(button)
+        button:GetScript("OnEnter")(button)
+        local text = { GameTooltip._header }
+        for _, line in ipairs(GameTooltip.lines or {}) do table.insert(text, line.text) end
+        button:GetScript("OnLeave")(button)
+        return text
+      end
+
+      it("draws an eye while known items show, struck through while they are hidden", function()
+        local v = open()
+        assert.are.equal("knownButtonShown", v.knownButton.iconKey)
+        assert.are.equal("known", NextIconName(v.knownButton))
+        v:Hide(ctx())
+        finishTweens()
+        data.hideKnown = true
+        local hidden = nextVendor:Create(ctx())
+        assert.are.equal("knownButtonHidden", hidden.knownButton.iconKey)
+        assert.are.equal("knownhidden", NextIconName(hidden.knownButton))
+      end)
+
+      it("switches the setting with a click, the vendor hiding them at once and its icon following", function()
+        local v = open()
+        sent = {}
+        assert.is_not_nil(v.buttons["vendor:1"])
+        click(v.knownButton)
+        assert.is_true(data.hideKnown)
+        assert.are.same({ "vendor/HideKnownChanged" }, sent)
+        assert.is_nil(v.buttons["vendor:1"])
+        assert.are.equal("knownButtonHidden", v.knownButton.iconKey)
+        click(v.knownButton)
+        assert.is_false(data.hideKnown)
+        assert.is_not_nil(v.buttons["vendor:1"])
+        assert.are.equal("knownButtonShown", v.knownButton.iconKey)
+      end)
+
+      -- The settings window's row sends the same message (config/catalog.lua): the button follows it too.
+      it("follows the setting changed in the settings window", function()
+        local v = open()
+        -- The tooltip shows another frame's (the settings window's switch): the button's is not drawn over it.
+        local other = CreateFrame("Frame")
+        GameTooltip:SetOwner(other, "ANCHOR_NONE")
+        data.hideKnown = true
+        for _, fn in ipairs(messages["vendor/HideKnownChanged"] or {}) do fn(ctx()) end
+        assert.are.equal("knownButtonHidden", v.knownButton.iconKey)
+        assert.is_true(GameTooltip:IsOwned(other))
+        assert.is_falsy(v.knownButton.hover)
+        v:Hide(ctx())
+        finishTweens()
+        data.hideKnown = false
+        for _, fn in ipairs(messages["vendor/HideKnownChanged"] or {}) do fn(ctx()) end
+        assert.are.equal("knownButtonShown", v.knownButton.iconKey, "while hidden too")
+      end)
+
+      it("says what a click does in its tooltip", function()
+        local v = open()
+        local shownText = tooltipOf(v.knownButton)
+        assert.are.equal("Hide Known Items", shownText[1])
+        assert.are.equal(2, #shownText)
+        click(v.knownButton)
+        local hiddenText = tooltipOf(v.knownButton)
+        assert.are.equal("Show Known Items", hiddenText[1])
+        assert.are.equal(2, #hiddenText)
+        assert.are_not.equal(shownText[2], hiddenText[2])
+        -- Clicked under the pointer, its tooltip says the new state at once, as the dock's cards' do.
+        v.knownButton:GetScript("OnEnter")(v.knownButton)
+        click(v.knownButton)
+        assert.are.equal("Hide Known Items", GameTooltip._header)
+        v.knownButton:GetScript("OnLeave")(v.knownButton)
+      end)
+
+      it("is a checked entry in a bag button's menu while they are hidden", function()
+        local list
+        override(StubBetterBagsModule("ContextMenu"), "Show", function(_, _, entries) list = entries end)
+        local v = open()
+        UseNextTheme({ Header = { Buttons = { Menu = { Point = "TOPINNER", Width = 40, Height = 40, Layers = {} },
+          Pinned = { closeButton = { Point = "TOPOUTER" } } } } })
+        v:ApplyStyle(ctx())
+        local function entry()
+          v.menuButton:Open(ctx())
+          for i = 2, #list do
+            if list[i].text == "Hide Known Items" then return list[i] end
+          end
+        end
+        -- A toggle's check is a function the menu calls as it draws the entry (menubutton.lua entryOf).
+        assert.is_not_nil(entry())
+        assert.is_false(entry().notCheckable)
+        assert.is_false(entry().checked())
+        click(v.knownButton)
+        assert.is_true(entry().checked())
+        UseNextTheme(nil)
+        v:ApplyStyle(ctx())
+      end)
     end)
 
     it("shows the repair buttons only at a vendor that repairs, the guild's only when the guild pays", function()
@@ -477,13 +596,13 @@ describe("NextVendor", function()
       end
       _G._merchant.canRepair, _G._merchant.canGuildRepair = true, true
       local v = open()
-      assert.are.equal(room(6), v.title:GetWidth())
+      assert.are.equal(room(7), v.title:GetWidth())
       assert.is_false(v.title:CanWordWrap())
       v:Hide(ctx())
       finishTweens()
       _G._merchant.canRepair = false
       eventsRegistered["MERCHANT_SHOW"](ctx())
-      assert.are.equal(room(4), v.title:GetWidth())
+      assert.are.equal(room(5), v.title:GetWidth())
     end)
 
     -- A Next theme's header sizes (next-themes.md): the name fits the room they leave.
@@ -492,7 +611,7 @@ describe("NextVendor", function()
       local v = open()
       UseNextTheme({ Layout = { HeaderButton = 30, HeaderButtonGap = 2, TitleInset = 10 } })
       v:ApplyStyle(ctx())
-      assert.are.equal(style.BODY_WIDTH - (style.PAD + 10) - (style.PAD + 6 * 30 + 5 * 2) - 12, v.title:GetWidth())
+      assert.are.equal(style.BODY_WIDTH - (style.PAD + 10) - (style.PAD + 7 * 30 + 6 * 2) - 12, v.title:GetWidth())
       UseNextTheme(nil)
       v:ApplyStyle(ctx())
     end)
@@ -536,7 +655,8 @@ describe("NextVendor", function()
       _G._gameRules[Enum.GameRule.MerchantFilterDisabled] = true
       local v = open()
       assert.is_false(v.filterButton:IsShown())
-      assert.are.same({ "TOPLEFT", v.settingsButton, "TOPRIGHT", 8, 0 }, { v.sellJunkButton:GetPoint(1) })
+      assert.are.same({ "TOPLEFT", v.settingsButton, "TOPRIGHT", 8, 0 }, { v.knownButton:GetPoint(1) })
+      assert.are.same({ "TOPLEFT", v.knownButton, "TOPRIGHT", 8, 0 }, { v.sellJunkButton:GetPoint(1) })
     end)
 
     -- The Plain theme (docs/next-plain-theme.md, round three; asked: "same for vendors and bank, move it all to the
@@ -566,9 +686,10 @@ describe("NextVendor", function()
         end
         -- The switch to small bags too: the backpack's size button's, every bag's (asked: "add the missing button interactions to
         -- the plain drop down menu").
-        assert.are.same({ "Filter", "Sell Junk", "Repair All", "Small Bags", "Open Options Screen" }, names)
-        assert.is_true(list[4].disabled, "nothing to repair")
-        assert.is_truthy(list[4].tooltipText:find("Nothing requires repair", 1, true))
+        assert.are.same({ "Filter", "Hide Known Items", "Sell Junk", "Repair All", "Small Bags", "Open Options Screen" },
+          names)
+        assert.is_true(list[5].disabled, "nothing to repair")
+        assert.is_truthy(list[5].tooltipText:find("Nothing requires repair", 1, true))
         v:ApplyStyle(ctx())
       end)
 
@@ -580,7 +701,7 @@ describe("NextVendor", function()
         menuTheme()
         v:ApplyStyle(ctx())
         v.menuButton:Open(ctx())
-        local repair, guild = list[4], list[5]
+        local repair, guild = list[5], list[6]
         assert.are.equal("Repair All", repair.text)
         assert.is_false(repair.disabled)
         assert.is_truthy(repair.tooltipText:find("Repair all: ", 1, true))
@@ -598,8 +719,8 @@ describe("NextVendor", function()
         menuTheme()
         v:ApplyStyle(ctx())
         v.menuButton:Open(ctx())
-        assert.is_truthy(list[4].tooltipText:find("Repair all: 1,234g", 1, true))
-        assert.is_truthy(list[5].tooltipText:find("The guild pays up to 5,678g", 1, true))
+        assert.is_truthy(list[5].tooltipText:find("Repair all: 1,234g", 1, true))
+        assert.is_truthy(list[6].tooltipText:find("The guild pays up to 5,678g", 1, true))
       end)
 
       it("opens Blizzard's filter from the bag button while the filter is in its menu", function()
@@ -1075,6 +1196,90 @@ describe("NextVendor", function()
       eventsRegistered["PLAYER_MONEY"](ctx())
       assert.is_true(v.sellJunkButton:IsEnabled())
       assert.are.equal(1, v.sellJunkButton.icon:GetAlpha())
+    end)
+  end)
+
+  -- Hide Known Items (issue #1387: "hide items that are already known/learned (such as profession patterns, recipes,
+  -- abilities, and grimoires)"): Buy leaves out what NextMerchant reads as known (isKnown).
+  describe("hiding known items", function()
+    local function send(name, ...)
+      for _, fn in ipairs(messages[name] or {}) do fn(ctx(), ...) end
+    end
+
+    before_each(function()
+      data.items = { forSale(1, "Food", { isKnown = true }), forSale(2, "Armor", { isKnown = true }), forSale(3, "Food") }
+    end)
+
+    it("shows every item while Hide Known Items is off", function()
+      local v = open()
+      assert.are.same({ "Armor", "Food" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["vendor:1"])
+      assert.is_not_nil(v.buttons["vendor:2"])
+    end)
+
+    it("leaves known items out of Buy, and a category with nothing else in it", function()
+      data.hideKnown = true
+      local v = open()
+      assert.are.same({ "Food" }, sectionNames(v))
+      assert.is_nil(v.buttons["vendor:1"])
+      assert.is_nil(v.buttons["vendor:2"])
+      assert.is_not_nil(v.buttons["vendor:3"])
+      assert.is_false(v.emptyText:IsShown())
+    end)
+
+    it("follows the setting at once while open, letting go of the buttons it hides", function()
+      local v = open()
+      local known = v.buttons["vendor:1"]
+      data.hideKnown = true
+      send("vendor/HideKnownChanged")
+      assert.are.same({ "Food" }, sectionNames(v))
+      assert.is_nil(v.buttons["vendor:1"])
+      assert.is_false(known.frame:IsShown())
+      data.hideKnown = false
+      send("vendor/HideKnownChanged")
+      assert.are.same({ "Armor", "Food" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["vendor:1"])
+    end)
+
+    it("draws nothing for the setting while hidden", function()
+      local v = open()
+      v:Hide(ctx())
+      finishTweens()
+      local drawn = 0
+      local draw = v.Draw
+      override(v, "Draw", function(self, ...)
+        drawn = drawn + 1
+        return draw(self, ...)
+      end)
+      send("vendor/HideKnownChanged")
+      assert.are.equal(0, drawn)
+    end)
+
+    it("says every item is known when it hides them all, and that it sells nothing when it does", function()
+      data.hideKnown = true
+      data.items = { forSale(1, "Food", { isKnown = true }), forSale(2, "Armor", { isKnown = true }) }
+      local v = open()
+      assert.are.same({}, sectionNames(v))
+      assert.is_true(v.emptyText:IsShown())
+      assert.are.equal("This vendor sells only items already known", v.emptyText:GetText())
+      data.items = {}
+      eventsRegistered["MERCHANT_UPDATE"](ctx())
+      assert.is_true(v.emptyText:IsShown())
+      assert.are.equal("This vendor sells nothing", v.emptyText:GetText())
+    end)
+
+    it("hides nothing on Buyback or Repair", function()
+      data.hideKnown = true
+      _G._merchant.canRepair = true
+      local v = open()
+      click(v.tabs.tabs[2].button)
+      assert.are.same({ "Sold" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["buyback:1"])
+      assert.is_not_nil(v.buttons["buyback:2"])
+      click(v.tabs.tabs[3].button)
+      assert.are.same({ "Equipped", "In your bags" }, sectionNames(v))
+      assert.is_not_nil(v.buttons["repair:1"])
+      assert.is_not_nil(v.buttons["repair:0:3"])
     end)
   end)
 
@@ -1877,6 +2082,17 @@ describe("NextVendor", function()
       assert.are.same({ 3 }, namesOf(v.content.byName.Food))
       assert.are.equal("10", v.buttons["vendor:1"].count:GetText())
       assert.are.equal("3", v.buttons["vendor:4"].count:GetText())
+    end)
+
+    -- Hide Known Items (issue #1387) hides nothing the list buys: the player's list asked for it.
+    it("keeps what it buys with Hide Known Items on, though it is known", function()
+      data.hideKnown = true
+      data.items[1].isKnown, data.items[3].isKnown = true, true
+      data.listAvailable, data.needs = true, { [1] = 10, [4] = 3 }
+      local v = open()
+      assert.are.same({ "Shopping List", "Armor" }, sectionNames(v))
+      assert.are.same({ 1, 4 }, namesOf(v.content.byName["Shopping List"]))
+      assert.is_nil(v.buttons["vendor:3"])
     end)
 
     -- Asked: "make the item frame appear directly in the buy screen at the start when we open it? right

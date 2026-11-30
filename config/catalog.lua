@@ -369,6 +369,25 @@ define('nextVendor', {
   end,
 })
 
+-- BetterBags Next's vendor leaves what is already known out of Buy (next-vendor.md §10b, issue #1387), drawn again at
+-- once; with the vendor window off it does nothing, so it is drawn disabled.
+define('nextVendorHideKnown', {
+  kind = "toggle",
+  bag = true,
+  only = { VENDOR },
+  title = 'Hide Known Items',
+  description = "If enabled, the vendor window's Buy tab omits every heirloom you have collected and every item whose "
+    .. 'tooltip displays Already known, such as learned recipes, patterns, and toys. Items in the Shopping List section '
+    .. 'are never omitted.',
+  keywords = { 'vendor', 'merchant', 'known', 'already known', 'learned', 'recipe', 'pattern', 'grimoire', 'hide' },
+  disabled = function() return not db:GetNextVendorEnabled() end,
+  get = function() return db:GetNextVendorHideKnown() end,
+  set = function(ctx, value)
+    db:SetNextVendorHideKnown(value)
+    events:SendMessage(ctx, 'vendor/HideKnownChanged')
+  end,
+})
+
 define('nextGuildBank', {
   kind = "toggle",
   bag = true,

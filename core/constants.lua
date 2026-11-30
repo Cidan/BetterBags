@@ -786,6 +786,9 @@ const.DATABASE_DEFAULTS = {
     -- Vendor Window, Enable Guild Bank Window; next-bagsystem.md §11g); off, Blizzard's frame shows the vendor or the guild bank.
     nextVendorEnabled = true,
     nextGuildBankEnabled = true,
+    -- Whether BetterBags Next's vendor leaves items already known out of its Buy tab (Hide Known Items, next-vendor.md
+    -- §10b).
+    nextVendorHideKnown = false,
     -- How BetterBags Next's backpack and its companion (the bank or a vendor) sit: "apart" on
     -- opposite edges, chained "left" (the companion at the left edge, the backpack beside it) or
     -- "right" (the backpack at the right edge, the companion beside it). next.md §12.

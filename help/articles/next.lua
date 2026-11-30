@@ -71,7 +71,7 @@ articles:Define({
     L:G("grips"), L:G("height"), L:G("width"), L:G("zoom"),
     L:G("icon size"), L:G("resize window"), L:G("slot size"),
     L:G("shrink"), L:G("smaller window"),
-    L:G("tiny icons"), L:G("icons too small")
+    L:G("tiny icons"), L:G("icons too small"), L:G("larger icons")
   },
   questions = { L:G("How do I make the item icons bigger?"), L:G("How do I make my bag taller?"),
     L:G("Why does my bag change height?"), L:G("Why are section names cut off?"),
@@ -232,7 +232,8 @@ articles:Define({
   keywords = { L:G("vendor"), L:G("merchant"), L:G("shop"), L:G("buy"), L:G("buyback"), L:G("repair"), L:G("sell junk"),
     L:G("vendor window"), L:G("TradeSkillMaster"), L:G("TSM"),
     L:G("sell trash"), L:G("auto repair"), L:G("merchant frame"), L:G("buyback tab"),
-    L:G("The Vendor Window")
+    L:G("The Vendor Window"), L:G("already known"), L:G("hide known items"), L:G("already known recipes"),
+    L:G("hide learned recipes")
   },
   questions = { L:G("How do I buy something at a vendor?"), L:G("How do I buy back an item I sold?"),
     L:G("How do I repair my gear?"), L:G("How do I use the Blizzard vendor window?"),
@@ -241,21 +242,25 @@ articles:Define({
     L:G("Can I switch back to Blizzard's default merchant window?"),
     L:G("Where is the buyback list or repair button at a vendor?"),
     L:G("How do I buy back something I accidentally sold?"),
-    L:G("Why does the merchant window look different in BetterBags Next?")
+    L:G("Why does the merchant window look different in BetterBags Next?"),
+    L:G("How can I hide learned recipes when visiting a merchant?")
   },
-  settings = { "nextVendor" },
+  settings = { "nextVendor", "nextVendorHideKnown" },
   pages = { "vendor", "vendor:general" },
   related = { "confirm-sale", "auto-sell", "tsm", "next-size" },
   body = {
     { text = L:G("With BetterBags Next active, talking to a merchant opens BetterBags Next's vendor window instead of Blizzard's merchant frame, displaying the merchant's items sorted into your Backpack's categories with prices. As Full Size Bags, the vendor window opens at the left edge of the screen unless you have chained it beside Backpack; as Small Bags, the vendor window is movable. When TradeSkillMaster's saved choice is its own vendor window, BetterBags Next's vendor window remains closed and TradeSkillMaster's window opens instead.") },
     { heading = L:G("Vendor Settings") },
-    { text = L:G("The Vendor page in the Settings Window contains two tabs: General and Size. On Vendor > General, Enable Vendor Window turns BetterBags Next's vendor window on or off while away from vendors without reloading the UI. The Size tab contains Icon Scale, Bag Scale, Autosize, and Fit Names While Open for the vendor window.") },
+    { text = L:G("In the Settings Window, the Vendor page has General and Size tabs. On Vendor > General, Enable Vendor Window enables or disables BetterBags Next's vendor window without reloading the UI while you are away from vendors, and Hide Known Items (off by default) omits items already known from the Buy tab. The Size tab provides Icon Scale, Bag Scale, Autosize, and Fit Names While Open for the vendor window.") },
+    { text = L:G("You can also switch Hide Known Items with the Hide Known Items button in the vendor window's header, positioned directly after Filter (or directly after Settings wherever Filter is absent: on Classic, and on retail when a game rule disables Filter). In themes with header buttons arranged down a side strip (Guild Wars 2 and Make It So), the button is positioned in that side strip in the same order; in themes that list header buttons in a menu, Hide Known Items is listed as a menu entry with a check mark while the setting is on. The button displays an eye icon while known items are shown and the eye struck through while known items are hidden. Clicking the button switches the same setting as Vendor > General, and the Buy tab redraws immediately.") },
     { text = L:G("When Enable Vendor Window is off, Blizzard's merchant window opens instead. In that case, a category with Confirm Auto Sell enabled does not sell automatically; right-clicking a section title sells any section only when Enable Category Sell and Deposit is on, selling at most 10 items per right-click.") },
     { setting = "nextVendor", bag = "Vendor" },
+    { setting = "nextVendorHideKnown", bag = "Vendor" },
     { open = { page = "vendor", tab = "general", text = L:G("Open Vendor General Settings") } },
     { open = { page = "vendor", text = L:G("Open Vendor Settings") } },
     { heading = L:G("Purchases") },
     { text = L:G("The Buy tab organizes the merchant's merchandise into your Backpack's categories in your Backpack's section order. When the Profession Shopping List addon has needed items at the current merchant, those items appear first on Buy in a Shopping List section instead of their categories, and that section is docked in a confirmation card once per visit.") },
+    { text = L:G("When Hide Known Items is enabled, the Buy tab omits every heirloom you have collected and every item whose tooltip displays Already known, such as a learned recipe, pattern, or toy. For a recipe, only the recipe's own Already known line marks the recipe as known, not an Already known line on the item the recipe creates. Items in the Shopping List section are never omitted, and the Buyback and Repair tabs are unaffected. When Hide Known Items omits every item the merchant sells, the Buy tab displays This vendor sells only items already known. Changes to Hide Known Items apply immediately, including to an open vendor window.") },
     { text = L:G("Each vendor card shows the item's icon, name, and price. A count appears on the icon when one purchase provides more than one item, a stock count appears only for items in limited stock, and a quest mark appears only on items that start a quest. The Buy footer shows your gold, and on retail and WoW: Forever it also shows the merchant's currencies.") },
     { list = {
       L:G("Right-click a card on Buy to purchase one unit or bundle, using Blizzard's own confirmation dialogs when required."),

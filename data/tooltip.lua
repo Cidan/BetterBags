@@ -28,21 +28,48 @@ local function isNestedBlock(line)
   return types ~= nil and types.NestedBlock ~= nil and line.type == types.NestedBlock
 end
 
+-- nestedLines returns which of a C_TooltipInfo tooltip's lines are the item a recipe makes, in the same list as the
+-- recipe's own (a retail dump: a toy recipe's tooltip has the toy's "Toy" line): from the NestedBlock line to the line
+-- before the recipe's own learn line (ItemSpellTriggerLearn), the last one after it, as the item made can have one of
+-- its own (a pet's, Formula: Enchanted Tiki Mask); to the end without one. Nil without a NestedBlock line.
+---@param lines table[]
+---@return number? first
+---@return number? last
+local function nestedLines(lines)
+  local first
+  for i, line in ipairs(lines) do
+    if isNestedBlock(line) then
+      first = i
+      break
+    end
+  end
+  if first == nil then
+    return nil, nil
+  end
+  local learn = Enum.TooltipDataLineType.ItemSpellTriggerLearn
+  for i = #lines, first + 1, -1 do
+    if lines[i].type == learn then
+      return first, i - 1
+    end
+  end
+  return first, #lines
+end
+
 -- markLine notes what a whole tooltip line says about the item: a toy ("Toy", TOY), something
 -- already known ("Already known", ITEM_SPELL_KNOWN) or a conjured item ("Conjured Item", ITEM_CONJURED:
 -- the Food & Drink bar's Conjured Items First and the legacy auction house's answer read it). The joined
--- text cannot tell a whole line from words inside one. A recipe's tooltip holds the item it makes after
--- a NestedBlock line, in the same list (a retail dump: a toy recipe's tooltip has the toy's "Toy" line),
--- so a toy line counts only before it (nested). Returns marks, made the first time a line marks something.
+-- text cannot tell a whole line from words inside one. A line of the item a recipe makes (nestedLines) says
+-- nothing of the recipe: a recipe for a toy is no toy, nor known for the toy being known. Returns marks, made
+-- the first time a line marks something.
 ---@param marks? table
 ---@param text? string
----@param nested? boolean The line is in the nested item's lines.
+---@param nested? boolean The line is one of the item a recipe makes.
 ---@return table?
 local function markLine(marks, text, nested)
-  if text == nil or text == "" then
+  if text == nil or text == "" or nested then
     return marks
   end
-  if text == _G.TOY and not nested then
+  if text == _G.TOY then
     marks = marks or {}
     marks.toy = true
   elseif text == _G.ITEM_SPELL_KNOWN then
@@ -216,8 +243,9 @@ function tooltipScanner:ExtractRetail(bagid, slotid)
   end
 
   local lines = {}
-  local marks, nested
-  for _, line in ipairs(tooltipData.lines) do
+  local marks
+  local first, last = nestedLines(tooltipData.lines)
+  for i, line in ipairs(tooltipData.lines) do
     -- Extract both left and right text from each line
     if line.leftText and line.leftText ~= "" then
       table.insert(lines, line.leftText)
@@ -225,8 +253,7 @@ function tooltipScanner:ExtractRetail(bagid, slotid)
     if line.rightText and line.rightText ~= "" then
       table.insert(lines, line.rightText)
     end
-    nested = nested or isNestedBlock(line)
-    marks = markLine(marks, line.leftText, nested)
+    marks = markLine(marks, line.leftText, first ~= nil and i >= first and i <= last)
   end
 
   if #lines == 0 then
@@ -308,16 +335,16 @@ local function joinRetailLines(tooltipData)
     return nil
   end
   local lines = {}
-  local marks, nested
-  for _, line in ipairs(tooltipData.lines) do
+  local marks
+  local first, last = nestedLines(tooltipData.lines)
+  for i, line in ipairs(tooltipData.lines) do
     if line.leftText and line.leftText ~= "" then
       table.insert(lines, line.leftText)
     end
     if line.rightText and line.rightText ~= "" then
       table.insert(lines, line.rightText)
     end
-    nested = nested or isNestedBlock(line)
-    marks = markLine(marks, line.leftText, nested)
+    marks = markLine(marks, line.leftText, first ~= nil and i >= first and i <= last)
   end
   if #lines == 0 then
     return nil

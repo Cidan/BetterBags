@@ -61,6 +61,7 @@ local MAX_ITEM_COST = 3
 ---@field canAfford boolean
 ---@field refundable boolean Blizzard asks before buying what is not.
 ---@field isKnownHeirloom boolean
+---@field isKnown boolean Its tooltip says "Already known" (TooltipScanner's known mark), or it is an heirloom the player has: Hide Known Items leaves it out of Buy.
 ---@field quality? number
 ---@field costs NextVendorCost[]
 ---@field record ItemData What the backpack's categories and the vendor's search read.
@@ -270,6 +271,8 @@ function merchant:ReadItems(ctx)
       if item.link and not warm then
         cold = true
       end
+      local marks = record.itemInfo.tooltipMarks
+      item.isKnown = item.isKnownHeirloom or (marks ~= nil and marks.known == true)
       item.record = record
       item.quality = record.itemInfo.itemQuality
       item.category = items:GetCategory(ctx, record)

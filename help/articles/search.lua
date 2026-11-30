@@ -242,7 +242,7 @@ articles:Define({
     { heading = "toy", keyword = true },
     { text = L:G("Evaluates to true when the item tooltip contains a standalone Toy line outside nested item blocks.") },
     { heading = "known", keyword = true },
-    { text = L:G("Evaluates to true when the item tooltip contains an Already known line, such as a learned toy, recipe, pet, or mount.") },
+    { text = L:G("Evaluates to true when an Already known line appears on the item's tooltip, such as on a learned toy, recipe, pet, or mount. Inside a recipe's tooltip, an Already known line on the item the recipe creates is excluded.") },
     { example = "toy = true AND known = true", text = L:G("Toys in your bags whose tooltips display Already known.") },
     { heading = "pet", keyword = true },
     { text = L:G("Evaluates to true for battle pet items and caged pets.") },

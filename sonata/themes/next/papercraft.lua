@@ -207,6 +207,8 @@ sonataNext:RegisterTheme({
     IconRepair = TEXTURES .. "icon_repair.png",
     IconGuildRepair = TEXTURES .. "icon_guildrepair.png",
     IconSwap = TEXTURES .. "icon_swap.png",
+    IconKnown = TEXTURES .. "icon_known.png",
+    IconKnownHidden = TEXTURES .. "icon_knownhidden.png",
     IconChevron = TEXTURES .. "icon_chevron.png",
     IconBack = TEXTURES .. "icon_back.png",
     IconCheck = TEXTURES .. "icon_check.png",
