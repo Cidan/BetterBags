@@ -1,0 +1,17 @@
+{
+  "id": 1796008676,
+  "version": "v0.9.5-14-g20f18e5",
+  "channel": "alpha",
+  "date": "2026-11-30",
+  "from": "c15183ea4ad4e0bf53a26031c3daeefd868ec9dd",
+  "to": "20f18e51917b44a1b35b4fc0579ca5381743763f",
+  "headline": "Added a Conjured Items First setting for the Food \u0026 Drink bar.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Conjured Items First setting for Food \u0026 Drink",
+      "details": "Added the Conjured Items First setting on the Food \u0026 Drink page directly after Pick, on by default. When on, conjured food and drink are selected before non-conjured items, and Pick applies separately within each group. When off, selection uses Pick alone.",
+      "clients": []
+    }
+  ]
+}
