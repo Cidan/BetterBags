@@ -182,11 +182,12 @@ describe("Constants Module Offsets", function()
 
   -- Items, sections and rows only glide to their new places when the player turns it on
   -- (render-pipeline.md §4c).
-  -- BetterBags Next's bags start on opposite edges of the screen, not chained (next.md §12).
-  it("keeps BetterBags Next's bags apart by default", function()
+  -- BetterBags Next's bags never chain (asked: "remove the ability to chain windows entirely"): no layout to save.
+  it("saves no chain layout for BetterBags Next's bags", function()
     loadfile("core/constants.lua")("BetterBags")
     local const = addon:GetModule("Constants")
-    assert.are.equal("apart", const.DATABASE_DEFAULTS.profile.nextChain)
+    assert.is_nil(const.DATABASE_DEFAULTS.profile.nextChain)
+    assert.is_nil(const.DATABASE_DEFAULTS.profile.nextSmallChain)
   end)
 
   -- BetterBags Next's panels start small until switched to full (asked: "by default, bags in next start in minimized
@@ -200,7 +201,6 @@ describe("Constants Module Offsets", function()
     assert.are.same({}, const.DATABASE_DEFAULTS.profile.nextSmallCorners)
     assert.are.same({}, const.DATABASE_DEFAULTS.profile.nextAnchorStates)
     assert.are.same({}, const.DATABASE_DEFAULTS.profile.nextSmallSizes)
-    assert.are.equal("apart", const.DATABASE_DEFAULTS.profile.nextSmallChain)
     assert.are.equal("Default", const.DATABASE_DEFAULTS.profile.nextTheme)
   end)
 
@@ -265,7 +265,7 @@ describe("Constants Module Offsets", function()
     loadfile("core/constants.lua")("BetterBags")
     local const = addon:GetModule("Constants")
     local on = const.DATABASE_DEFAULTS.profile.nextAnimation
-    local names = { "sparkles", "shimmer", "titleCloud", "ribbon", "braid", "ornaments", "glitch", "rain", "shatter",
+    local names = { "sparkles", "shimmer", "titleCloud", "ornaments", "glitch", "rain", "shatter",
       "snow", "smoke", "bats", "beam", "paper", "stopMotion", "glassRain", "lightning", "sheen" }
     local count = 0
     for _ in pairs(on) do count = count + 1 end

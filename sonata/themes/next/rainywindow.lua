@@ -55,7 +55,6 @@ sonataNext:RegisterTheme({
     SearchFillFocus = { 0.12, 0.15, 0.19, 0.96 },
     Shadow = { 0, 0, 0, 0.95 },
     ButtonIcon = { 0.84, 0.9, 0.97, 1 },
-    Bead = { 0.85, 0.92, 1, 1 },
     -- Derived from the search fill, as Default's are from its own (0.89, 1.15, 0.71 of it; the track 1.5).
     ControlFill = { 0.08, 0.098, 0.125, 1 },
     ControlHover = { 0.104, 0.127, 0.161, 1 },
@@ -130,7 +129,6 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "Rain", Alpha = 0.12, X = 24, Y = 14, BlendMode = "ADD" },
-    Ribbon = false,
     Spark = false,
     Cloud = false,
     Buttons = { HoverColor = "Gold" },
@@ -160,12 +158,6 @@ sonataNext:RegisterTheme({
 
   -- The glass is the motion: no sparkles.
   Sparkles = false,
-
-  Chain = {
-    Color = "Rain",
-    BeadColor = "Bead",
-    KnotColor = "Gold",
-  },
 
   Drag = {
     Shadow = { Color = "Black", Alpha = 0.3, Spread = 10 },

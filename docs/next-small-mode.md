@@ -85,6 +85,10 @@ From `next/panel.lua`, `next/chain.lua` and `next/style.lua`:
 
 ### Chaining by dragging them together
 
+Chaining between small bags was removed on 2026-11-29 alongside chaining in Full Size Bags (`.claude/rules/next-panels.md`).
+Small bags no longer attach to one another, and each bag is positioned, moved, anchored, and locked independently. The plan
+below remains as a historical record.
+
 - **Drop a bag next to its partner and it chains.** Only the facing sides chain: the backpack faces
   left, a companion right, as their tabs, titles and ribbons do. A bag dropped with its inner side
   within `style.Small.SnapReach` of where it would sit beside its partner, and its top within

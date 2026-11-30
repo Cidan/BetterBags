@@ -204,7 +204,8 @@ articles:Define({
   keywords = { L:G("true"), L:G("false"), L:G("bound"), L:G("reagent"), L:G("quest"), L:G("equipment"), L:G("toy"),
     L:G("known"), L:G("pet"), L:G("cosmetic"), L:G("upgrade"), L:G("auctionable"), L:G("ah"), L:G("lootable"),
     L:G("usable"), L:G("collectable"), L:G("appearance"), L:G("transmog"), L:G("scrappable"),
-    L:G("search toys"), L:G("uncollected transmog"), L:G("reagent search"), L:G("search flags"),
+    L:G("search toys"), L:G("uncollected transmog"), L:G("reagent search"), L:G("search flags"), L:G("unlearned"),
+    L:G("crafting mats"),
     L:G("true or false")
   },
   questions = { L:G("How do I find toys I already know?"), L:G("How do I find items I can sell on the auction house?"),

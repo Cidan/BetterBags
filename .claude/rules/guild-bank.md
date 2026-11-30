@@ -8,6 +8,12 @@ paths:
   - "spec/next/guildbutton_spec.lua"
   - "spec/integration/guild_bank_spec.lua"
 ---
+> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+
 # The Guild Bank (`data/guildbank.lua`, `next/guildbank.lua`, `next/guildbutton.lua`)
 
 BetterBags reads the guild bank with the same data engine as the bags (categories, search, virtual

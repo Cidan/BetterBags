@@ -3,6 +3,12 @@ paths:
   - "next/categorypicker.lua"
   - "spec/next/categorypicker_spec.lua"
 ---
+> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+
 # The category picker: an item dropped on a bag's title (issue #1270)
 
 **Asked** (issue #1270: "drag and drop the items to a spot on the backpack and bank to either make a new category or add

@@ -69,7 +69,7 @@ libWindow.SavePosition = libWindow.SavePosition or function() end
 local modules = { { "Anchor", "frames/anchor.lua" }, { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" },
   { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" },
   { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
@@ -82,7 +82,7 @@ end
 local nextBag = addon:GetModule("NextBag")
 local nextBank = addon:GetModule("NextBank")
 local nextDrag = addon:GetModule("NextDrag")
-local chain = addon:GetModule("NextChain")
+local panels = addon:GetModule("NextPanels")
 local style = addon:GetModule("NextStyle")
 local tween = addon:GetModule("NextTween")
 local render = addon:GetModule("Render")
@@ -129,9 +129,9 @@ describe("BetterBags Next's panels and themes", function()
     tween:Init()
     motion:Init()
     nextDrag:Init()
-    chain:Init()
+    panels:Init()
     sent, buttons, placed = {}, {}, {}
-    db = { size = "full", theme = "Default", animation = {}, places = {}, smallChain = "apart", view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID },
+    db = { size = "full", theme = "Default", animation = {}, places = {}, view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID },
       active = { [BACKPACK] = 1, [BANK] = 10 } }
     slots = {
       [BACKPACK] = { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = { item("0_1", "Herbs") } } } },
@@ -191,9 +191,6 @@ describe("BetterBags Next's panels and themes", function()
     override(stubs.database, "GetClampBagsToScreen", function() return true end)
     override(stubs.database, "GetNextSmallSize", function() return nil end)
     override(stubs.database, "SetNextSmallSize", function() end)
-    override(stubs.database, "GetNextSmallChain", function() return db.smallChain end)
-    override(stubs.database, "SetNextSmallChain", function(_, layout) db.smallChain = layout end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- No tab order saved (docs/next-batch-2.md §5).
     override(stubs.database, "GetNextTabOrder", function() return {} end)
     override(stubs.database, "GetGroupsEnabled", function() return false end)
@@ -597,7 +594,6 @@ describe("BetterBags Next's panels and themes", function()
       assert.are.equal(0, g.min.a)
       apply({ Panel = { Feather = false } })
       assert.are.equal(0, bag.feather._gradient.max.a)
-      assert.are.equal(0, bag.outerFeather._gradient.min.a)
     end)
 
     it("washes its top in the color for what it shows, at its height and blend, or not at all", function()
@@ -836,21 +832,24 @@ describe("BetterBags Next's panels and themes", function()
       assert.is_true(bag.cloud.join:IsShown())
     end)
 
-    it("draws its ribbon's lines, as many as it lists, at its length and thickness, or none", function()
+    -- Asked: "ditch the 'spike' that comes out from the side": no ribbon out of the window, whatever a theme sets.
+    it("draws no ribbon out of the window, whatever its theme sets", function()
       local bag = nextBag:Create(ctx())
-      apply({ Header = { Ribbon = { Length = 200, Thickness = 4, Color = "Lavender", Glow = { { 0, 1 }, { 3, 0.2 } } } } })
-      assert.are.equal(2, #bag.ribbonLines)
-      local line = bag.ribbonLines[2]
-      assert.are.equal(200, line:GetWidth())
-      assert.are.equal(4, line:GetHeight())
-      local g = line._gradient
-      assert.are.same({ 0.78, 0.72, 1.0, 0.2 }, { g.max.r, g.max.g, g.max.b, g.max.a })
-      assert.are.equal(bag.ribbonLines[1], bag.ribbon)
-      local shown = 0
-      for _, l in ipairs(bag.ribbonPool) do if l:IsShown() then shown = shown + 1 end end
-      assert.are.equal(2, shown)
+      local function shown()
+        local n = 0
+        for _, t in ipairs(bag.frame._textures) do
+          if t:IsShown() then n = n + 1 end
+        end
+        return n
+      end
       apply({ Header = { Ribbon = false } })
-      for _, l in ipairs(bag.ribbonPool) do assert.is_false(l:IsShown()) end
+      local without = shown()
+      apply({ Header = { Ribbon = { Length = 200, Thickness = 4, Color = "Lavender", Glow = { { 0, 1 }, { 3, 0.2 } } } } })
+      assert.are.equal(without, shown(), "nothing more drawn for it")
+      assert.is_nil(bag.ribbon)
+      assert.is_nil(bag.ribbonLines)
+      assert.is_nil(bag.ribbonPool)
+      assert.is_nil(style.RIBBON_LENGTH)
     end)
 
     it("glides its spark in at its size and color, or never", function()
@@ -1512,16 +1511,11 @@ describe("BetterBags Next's panels and themes", function()
         assert.are.same({ "BOTTOMRIGHT", bag.body, "BOTTOMLEFT", 0, 0 }, { bag.rail:GetPoint(2) })
       end)
 
-      it("hangs the tabs past the strip, and spaces a chained pair for both strips", function()
+      it("hangs the tabs past the strip", function()
         local bag, bank = nextBag:Create(ctx()), nextBank:Create(ctx())
-        -- A narrow feather and no small minimum, so the tab rails (not the feathers) set the gaps.
-        apply({ Layout = { Feather = 10 }, Small = { MinGap = 0 } })
-        local gap, small = chain:Gap(bag, bank), chain:SmallGap(bag, bank)
-        apply({ Layout = { Feather = 10 }, Small = { MinGap = 0 }, Header = { Buttons = { Rail = OUTSIDE } } })
+        apply({ Header = { Buttons = { Rail = OUTSIDE } } })
         assert.are.same({ "TOPRIGHT", bag.body, "TOPLEFT", -40, -style.CONTENT_TOP }, { bag.tabs.frame:GetPoint(1) })
         assert.are.same({ "TOPLEFT", bank.body, "TOPRIGHT", 40, -style.CONTENT_TOP }, { bank.tabs.frame:GetPoint(1) })
-        assert.are.equal(gap + 80, chain:Gap(bag, bank))
-        assert.are.equal(small + 80, chain:SmallGap(bag, bank))
         backToDefault()
         assert.are.same({ "TOPRIGHT", bag.body, "TOPLEFT", 0, -style.CONTENT_TOP }, { bag.tabs.frame:GetPoint(1) })
       end)
@@ -1842,29 +1836,6 @@ describe("BetterBags Next's panels and themes", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       apply({ Sparkles = { Cloud = false } })
       assert.is_nil(bag.cloudSparkles.frame:GetScript("OnUpdate"))
-    end)
-  end)
-
-  describe("the braid", function()
-    it("twists as many segments as it says, in its colors, or never", function()
-      local bag = nextBag:Create(ctx())
-      apply({ Chain = { Segments = 4, Beads = 1, Color = "Lavender" } })
-      assert.are.equal(4, #bag.braid.strands[1])
-      assert.are.equal(1, #bag.braid.beads)
-      assert.are.same({ 0.78, 0.72, 1.0, 1 }, { bag.braid.strands[1][1]:GetVertexColor() })
-      bag:SetCoupling(1, 100, true, 0, 0, 120)
-      assert.is_true(bag.braid.strands[1][1]:IsShown())
-      apply({ Chain = { Segments = 2 } })
-      bag:SetCoupling(1, 100, true, 0, 0, 120)
-      for i, line in ipairs(bag.braid.linePools[1]) do
-        assert.are.equal(i <= 2, line:IsShown(), "segment " .. i)
-      end
-      apply({ Chain = { Braid = false } })
-      bag:SetCoupling(1, 100, true, 0, 0, 120)
-      for _, strand in ipairs(bag.braid.strands) do
-        for _, line in ipairs(strand) do assert.is_false(line:IsShown()) end
-      end
-      assert.is_false(bag.braid.knot:IsShown())
     end)
   end)
 
@@ -2658,7 +2629,7 @@ describe("BetterBags Next's panels and themes", function()
       local bag = nextBag:Create(ctx())
       bag:Show(ctx())
       step(0.05)
-      bag.frame:SetAlpha(1) -- A small panel placed by its chain: its place shows it.
+      bag.frame:SetAlpha(1) -- A small panel placed by its panels: its place shows it.
       step(0.05)
       assert.are.equal(0, bag.frame:GetAlpha())
     end)
@@ -3620,12 +3591,10 @@ describe("BetterBags Next's panels and themes", function()
       local font = bag.title:GetFontObject()
       assert.is_not_nil(bag.sparkles.frame:GetScript("OnUpdate"))
       switch("sparkles", false)
-      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles", "knotSparkles" }) do
+      for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
         assert.is_nil(bag[key].frame:GetScript("OnUpdate"), key)
         assert.are.equal(0, #bag[key].alive, key)
       end
-      bag.knotSparkles:Burst(5)
-      assert.are.equal(0, #bag.knotSparkles.alive, "nor from the knot")
       assert.are.equal(font, bag.title:GetFontObject(), "the same font objects")
       switch("sparkles", true)
       for _, key in ipairs({ "sparkles", "edgeSparkles", "cloudSparkles" }) do
@@ -3683,7 +3652,7 @@ describe("BetterBags Next's panels and themes", function()
       local errors = {}
       override(_G, "geterrorhandler", function() return function(e) table.insert(errors, tostring(e)) end end)
       local bag = opened(function(c) return nextBag:Create(c) end)
-      local names = { "sparkles", "shimmer", "titleCloud", "ribbon", "braid", "ornaments" }
+      local names = { "sparkles", "shimmer", "titleCloud", "ornaments" }
       for mask = 0, 2 ^ #names - 1 do
         for i, name in ipairs(names) do
           db.animation[name] = math.floor(mask / 2 ^ (i - 1)) % 2 == 0
@@ -3694,19 +3663,6 @@ describe("BetterBags Next's panels and themes", function()
       end
     end)
 
-    -- Asked: "can we have another option to turn off the spike that comes off of the bag?" (the ribbon).
-    it("takes the title's ribbon away and brings it back", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      assert.is_true(#bag.ribbonLines > 0)
-      switch("ribbon", false)
-      assert.are.equal(0, #bag.ribbonLines)
-      for _, line in ipairs(bag.ribbonPool) do assert.is_false(line:IsShown()) end
-      assert.is_true(#bag.cloud.puffs > 0, "the cloud stays")
-      switch("ribbon", true)
-      assert.is_true(#bag.ribbonLines > 0)
-      assert.is_true(bag.ribbonLines[1]:IsShown())
-    end)
-
     it("takes the title's cloud away and brings it back", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       assert.is_true(#bag.cloud.puffs > 0)
@@ -3714,23 +3670,8 @@ describe("BetterBags Next's panels and themes", function()
       assert.are.equal(0, #bag.cloud.puffs)
       for _, puff in ipairs(bag.cloud.pool) do assert.is_false(puff:IsShown()) end
       assert.is_false(bag.cloud.join:IsShown())
-      assert.is_true(bag.ribbon:IsShown(), "the ribbon stays")
       switch("titleCloud", true)
       assert.is_true(#bag.cloud.puffs > 0)
-    end)
-
-    it("leaves a coupled pair's ribbons apart, and twists them again", function()
-      local bag = nextBag:Create(ctx())
-      bag:SetCoupling(1, 100, true, 0, 0, 120)
-      assert.is_true(bag.braid.strands[1][1]:IsShown())
-      switch("braid", false)
-      bag:SetCoupling(1, 100, true, 0, 0, 120)
-      for _, strand in ipairs(bag.braid.strands) do
-        for _, line in ipairs(strand) do assert.is_false(line:IsShown()) end
-      end
-      switch("braid", true)
-      bag:SetCoupling(1, 100, true, 0, 0, 120)
-      assert.is_true(bag.braid.strands[1][1]:IsShown())
     end)
 
     it("stills a theme's moving ornaments, keeping their art, and moves them again", function()
@@ -4141,15 +4082,6 @@ describe("BetterBags Next's panels and themes", function()
       assert.are.equal(-300, bag.offset)
     end)
 
-    it("stays where the glitch that replaced its closing put it, not where the closing began", function()
-      local bag = opened(function(c) return nextBag:Create(c) end)
-      bag:PlaceAt(-40)
-      bag:Hide(ctx())
-      step(0.1)
-      bag:Show(ctx())
-      assert.are.equal(0, bag.offset, "where it opens, at once")
-    end)
-
     it("ends in its hidden place when closed while it glitches in", function()
       local bag = nextBag:Create(ctx())
       bag:Show(ctx())
@@ -4262,10 +4194,10 @@ describe("BetterBags Next's panels and themes", function()
       glitch.Random = function() return 0.95 end
       burstNow(bag)
       step(0.05)
-      bag:PlaceAt(-40)
+      bag:PlaceAtEdge()
       step(0.05)
       finishTweens()
-      assert.are.equal(-40, bag.offset)
+      assert.are.equal(0, bag.offset)
       assert.is_false(bag.glitch.frame:IsShown())
     end)
 
@@ -4275,7 +4207,7 @@ describe("BetterBags Next's panels and themes", function()
       bag:Show(ctx())
       step(0.25)
       style:Use(addon:GetModule("SonataNext"):Resolve("Default"))
-      bag:FlyTo(0)
+      bag:PlaceAtEdge()
       finishTweens()
       assert.is_false(bag.glitch.frame:IsShown())
       backToDefault()

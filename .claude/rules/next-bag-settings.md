@@ -8,7 +8,7 @@ paths:
   - "next/content.lua"
   - "next/vendorbutton.lua"
   - "next/fooddrinkbar.lua"
-  - "next/chain.lua"
+  - "next/panels.lua"
   - "spec/config/catalog_spec.lua"
   - "spec/config/settings_effects_spec.lua"
   - "spec/database_spec.lua"
@@ -17,6 +17,12 @@ paths:
   - "spec/integration/next_settings_spec.lua"
   - "spec/next/style_spec.lua"
 ---
+> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+
 # Each Bag's Own Settings: Its Page, Its Switch, Its Size
 
 Asked (2026-11-14): "we need to centralize some of our bag settings, they are split between general, appearance->size,
@@ -102,7 +108,7 @@ player's choice where they made one. `DB:CreateProfile` and `DB:ResetCurrentProf
   time it lays out, as its columns are (`SetColumnSource`); `canvas:Icon()` (the theme's size without a source) sizes
   its cells (`CellWidth`, `CellHeight`, `PerRow`, `RowWidth`, `gridLengths`, `MeasureSection`) and the buttons it claims.
   A section docked in another bag's card is laid out by its own canvas (`entry.source.content:LayoutSection`), so it keeps
-  its own bag's size there. Before, `NextStyle:SetIconScale` set one `style.ICON` for every bag, pushed by the chain,
+  its own bag's size there. Before, `NextStyle:SetIconScale` set one `style.ICON` for every bag, pushed by `NextChain`,
   the Food & Drink bar and SonataNext's `Init` (whose order across a design switch the bar had to work around).
 - **The vendor's cards** (`next/vendorbutton.lua`): `Fit(icon)` takes the icon size of the canvas placing the card
   (`iconSize`) and styles it again when its grid changed or it was last drawn at another size (`styledIcon`); `Style`
@@ -112,8 +118,8 @@ player's choice where they made one. `DB:CreateProfile` and `DB:ResetCurrentProf
 - **Bag Scale, Autosize, Fit Names While Open** (`next/panel.lua`): every read takes the panel's own `kind` (`Scale`,
   `RestingHeight`, `clampPlace`, `saveSized`, `FitSmall`, the grip's let go, `FollowNames`, `FollowHeight`, the glide to
   a height, and `nextPanel:SetSize`, which prepares the height of each panel switching to small whose bag is autosized).
-- **`chain:ScalesChanged(ctx, kind)`** redraws only that bag's panel (`ApplyScales`; every panel for no kind), then
-  refits every open small panel (`Update`), so the bag chained to the one that changed is placed from it.
+- **`NextPanels:ScalesChanged(ctx, kind)`** redraws only that bag's panel (`ApplyScales`; every panel for no kind), then
+  refits every open small panel (`Update`).
   `FitNamesChanged` and `AutosizeChanged` refit every open small panel, each by its own bag's choice.
 
 ## 5a. Found by the bug reviews

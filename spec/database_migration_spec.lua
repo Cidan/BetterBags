@@ -808,6 +808,19 @@ describe("Database Migration", function()
       assert.is_nil(profile.categoryOptions)
     end)
 
+    -- Asked: "remove the ability to chain windows entirely", and the title ribbon with it ("ditch the 'spike' that comes
+    -- out from the side").
+    it("drops the chain layouts and the Braid and Title Ribbon switches saved, and keeps the other switches", function()
+      profile.nextChain = "left"
+      profile.nextSmallChain = "backpack"
+      profile.nextAnimation = { braid = false, ribbon = false, sparkles = false }
+      DB:Migrate()
+      assert.is_nil(rawget(profile, "nextChain"))
+      assert.is_nil(rawget(profile, "nextSmallChain"))
+      assert.are.same({ sparkles = false }, profile.nextAnimation)
+      profile.nextAnimation = nil
+    end)
+
     it("changes nothing a second time", function()
       profile.customCategoryFilters = {
         Midnight = { name = "Midnight", itemList = { [202395] = true }, searchCategory = { query = "x group by type" } },

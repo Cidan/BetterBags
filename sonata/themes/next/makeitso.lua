@@ -94,7 +94,6 @@ sonataNext:RegisterTheme({
     SearchFillFocus = { 0.09, 0.09, 0.14, 0.95 },
     Shadow = { 0, 0, 0, 0.75 },
     ButtonIcon = { 1, 0.86, 0.72, 1 },
-    Bead = { 1, 0.86, 0.72, 1 },
     -- The settings window's controls (next-settings.md §6): navy fields, a lavender track; soft red for what deletes.
     ControlFill = { 0.07, 0.075, 0.12, 1 },
     ControlHover = { 0.1, 0.105, 0.16, 1 },
@@ -257,10 +256,7 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Glow", Color = "LcarsOrange", Alpha = 0.16, X = 24, Y = 14, BlendMode = "ADD" },
-    -- An orange line out of the window, a fleck of the transporter's light gliding in along it; no cloud: LCARS' text
-    -- stands on black.
-    Ribbon = { Length = 300, Thickness = 2, Color = "LcarsOrange", BlendMode = "ADD",
-      Glow = { { 0, 0.9 }, { 2, 0.3 }, { -2, 0.3 }, { 4, 0.1 }, { -4, 0.1 } } },
+    -- A fleck of the transporter's light at the window's edge; no cloud: LCARS' text stands on black.
     Spark = { Texture = "Glint", Size = 22, Growth = 8, Color = "Transporter", BlendMode = "ADD" },
     Cloud = false,
     -- The header's buttons down the side bar, each its LCARS block floating on the bar's glass; the close button pinned
@@ -335,8 +331,6 @@ sonataNext:RegisterTheme({
     Colors = { "Transporter", "White", "LcarsPeach" },
     Cloud = false,
   },
-
-  Chain = { Color = "LcarsOrange", BeadColor = "LcarsPeach", KnotColor = "Transporter" },
 
   Dock = {
     Glow = { Color = "LcarsOrange" },

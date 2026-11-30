@@ -41,9 +41,8 @@ sonataNext:RegisterTheme({
     SearchFillFocus = { 0.165, 0.141, 0.314, 1 },
     -- Text shadows.
     Shadow = { 0, 0, 0, 0.85 },
-    -- The header buttons' icons, and the lights running along the braid.
+    -- The header buttons' icons.
     ButtonIcon = { 0.85, 0.82, 1, 1 },
-    Bead = { 1, 0.95, 0.8, 1 },
     -- The vendor's tints, as Blizzard's merchant frame tints (MerchantFrame_UpdateMerchantInfo).
     Unusable = { 0.9, 0, 0, 1 },
     SoldOutUnusable = { 0.5, 0, 0, 1 },
@@ -268,12 +267,6 @@ sonataNext:RegisterTheme({
       Land = 0.24,
       FlyAway = 0.24,
       Pulse = 0.6,
-      -- Chaining: a bag flying to its partner, or home; a chained bag coming in beside its partner;
-      -- the ribbons twisting together, and coming apart.
-      Fly = 0.45,
-      Enter = 0.5,
-      Couple = 0.35,
-      Uncouple = 0.25,
       -- Switching between full and small: the glide, then the fade.
       Morph = 0.4,
       MorphFade = 0.2,
@@ -300,8 +293,6 @@ sonataNext:RegisterTheme({
       Close = "inCubic",
       SmallOpen = "outCubic",
       SmallClose = "inCubic",
-      Enter = "outBackSoft",
-      Fly = "inOutCubic",
       Glide = "outCubic",
       Hover = "outCubic",
       Wash = "inOutSine",
@@ -310,8 +301,6 @@ sonataNext:RegisterTheme({
       Land = "outCubic",
       FlyAway = "inCubic",
       Pulse = "outCubic",
-      Couple = "outCubic",
-      Uncouple = "inOutSine",
       Morph = "inOutCubic",
       MorphFade = "inOutSine",
       Resize = "inOutCubic",
@@ -356,23 +345,14 @@ sonataNext:RegisterTheme({
     -- an item is held over it, X past the title's text on each side and Y above and below it; the bag button lights its
     -- own Highlight.
     ItemDrop = { Target = "Title", Highlight = { Texture = "Glow", Color = "Gold", Alpha = 0.6, X = 32, Y = 16, BlendMode = "ADD" } },
-    -- The ribbon running from the title out of the window: a line and its glow, lines above and below
-    -- it at an offset, fainter the further out ({ offset, alpha }).
-    Ribbon = {
-      Length = 300,
-      Thickness = 2,
-      Color = "Gold",
-      BlendMode = "ADD",
-      Glow = { { 0, 0.9 }, { 2, 0.35 }, { -2, 0.35 }, { 4, 0.15 }, { -4, 0.15 }, { 6, 0.06 }, { -6, 0.06 } },
-    },
-    -- What glides in along the ribbon every Motion.Time.ShimmerEvery seconds and settles into the
-    -- title's cloud.
+    -- What flares at the window's hard edge in the title's row every Motion.Time.ShimmerEvery seconds
+    -- and settles into the title's cloud.
     Spark = { Texture = "Sparkle", Size = 26, Growth = 18, Color = "Gold", BlendMode = "ADD" },
-    -- The cloud round the title the ribbon flows into: puffs of glow, no line anywhere. A puff sits a
-    -- share F of the way across it from the ribbon's end, Y above the title's middle, W x H (W false:
+    -- The cloud round the title: puffs of glow, no line anywhere. A puff sits a share F of the way
+    -- across it from the window's hard edge, Y above the title's middle, W x H (W false:
     -- as wide as the cloud times Wide), in a palette color at alpha A. Each breathes, out of step:
     -- its alpha by Depth and its height by Drift. The shimmer swells the cloud by Swell and the Join
-    -- puff (on the ribbon's end) by JoinSwell. SecretTitleWidth stands in for the title's width when
+    -- puff (at the window's hard edge) by JoinSwell. SecretTitleWidth stands in for the title's width when
     -- the client will not say it (a vendor's name in an instance is secret).
     Cloud = {
       Texture = "Glow",
@@ -503,8 +483,8 @@ sonataNext:RegisterTheme({
   -- Sparkles: Texture and Colors (palette names) for every emitter; how a sparkle fades in and out
   -- (shares of its life), twinkles (speed, depth), shrinks and wobbles. Each emitter (false: none) is
   -- Rate a second, Max alive, Life, Size, Speed, Rise ({ least, most }), Wobble, Spin, Alpha. Ribbon
-  -- sparkles are born up to Spread out along the ribbon; edge sparkles up to Reach out of the inner
-  -- side; the knot bursts Burst of them as two bags couple.
+  -- sparkles (the title's row) are born up to Spread out past the window's hard edge; edge sparkles up
+  -- to Reach out of the inner side.
   Sparkles = {
     Texture = "Sparkle",
     BlendMode = "ADD",
@@ -521,8 +501,6 @@ sonataNext:RegisterTheme({
       Wobble = 4, Spin = 1.5, Alpha = 0.9, Spread = 70 },
     Edge = { Rate = 2.5, Max = 12, Life = { 2.4, 4.2 }, Size = { 4, 9 }, Speed = { 14, 36 }, Rise = { -6, 6 },
       Wobble = 3, Spin = 1, Alpha = 0.6, Reach = 24 },
-    Knot = { Rate = 0, Max = 16, Life = { 0.5, 1.1 }, Size = { 4, 10 }, Speed = { 12, 40 }, Rise = { -16, 16 },
-      Wobble = 2, Spin = 2, Alpha = 0.9, Burst = 12 },
     -- A tracked currency's gain (a few, drifting up off its icon), and the tracker popping out of the backpack
     -- (currency.md).
     Gain = { Rate = 0, Max = 12, Life = { 0.5, 0.9 }, Size = { 3, 7 }, Speed = { 2, 12 }, Rise = { 12, 30 },
@@ -531,33 +509,9 @@ sonataNext:RegisterTheme({
       Wobble = 2, Spin = 2.4, Alpha = 0.95, Burst = 14 },
   },
 
-  -- Chaining the backpack and its companion (next.md §12): a chained bag comes in Stagger after an
-  -- anchor still coming in; a companion waits up to AnchorWait for its anchor; TabMargin between the
-  -- two tab rails; OuterFeather wide on a bag's far side away from its screen edge; CoupledFeather of
-  -- the gap the inner feathers reach into. The braid: Segments lines per strand on each bag's half,
-  -- Amplitude either side of the ribbon at the middle, Wavelength per turn, Turn radians a second,
-  -- Thickness, Alpha in front (Depth less behind), in Color; Beads lights (BeadColor) running along it
-  -- in BeadTime, BeadSize; the knot KnotSize, KnotAlpha, swelling by KnotSwell, in KnotColor.
-  Chain = {
-    -- The braid the two ribbons twist into as two bags couple (false: none).
-    Braid = true,
-    Stagger = 0.08,
-    AnchorWait = 0.25,
-    TabMargin = 24,
-    OuterFeather = 48,
-    CoupledFeather = 0.65,
-    Segments = 16, Amplitude = 7, Wavelength = 64, Turn = 0.9, Thickness = 2, Alpha = 0.85, Depth = 0.5,
-    Beads = 3, BeadTime = 1.6, BeadSize = 12,
-    KnotSize = 30, KnotAlpha = 0.5, KnotSwell = 0.5,
-    Color = "Gold",
-    BeadColor = "Bead",
-    KnotColor = "Gold",
-  },
-
-  -- Small mode (docs/next-small-mode.md): the panel's height (a share of the screen's), its beam and
-  -- how far out along it its sparkles are born, its slide in and out, its margin from the screen edge
-  -- until first moved; chaining by dropping a bag beside its partner: how close, how far apart their
-  -- tops may be, and the least room between them.
+  -- Small mode (docs/next-small-mode.md): the panel's height (a share of the screen's), how far out its
+  -- title row's sparkles are born, its slide in and out, and its margin from the screen edge until first
+  -- moved.
   Small = {
     -- The grips on a small panel's bottom corners (next.md §14g): Blizzard's chat size grabber
     -- (FloatingChatFrame.xml's resize button), Size square, Inset in from the corner, mirrored on the
@@ -573,13 +527,9 @@ sonataNext:RegisterTheme({
     },
     MinTitle = 60,
     Height = 0.66,
-    Ribbon = 120,
     SparkSpread = 48,
     Slide = 24,
     Margin = 40,
-    SnapReach = 80,
-    SnapRise = 160,
-    MinGap = 64,
   },
 
   -- Dragging a section: lifted to LiftScale, flying away down to FlyScale; its shadow, and the line

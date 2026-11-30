@@ -4,12 +4,12 @@ paths:
   - "core/database.lua"
   - "config/catalog.lua"
   - "next/settings/content.lua"
-  - "next/chain.lua"
+  - "next/panels.lua"
   - "spec/core/interaction_bags_spec.lua"
   - "spec/core/interaction_refresh_spec.lua"
   - "spec/config/catalog_spec.lua"
   - "spec/next/settings/content_spec.lua"
-  - "spec/next/chain_spec.lua"
+  - "spec/next/panels_spec.lua"
 ---
 # What the Backpack Does at an Interaction
 
@@ -90,19 +90,9 @@ bags with every other window.
 
 ## 3. BetterBags Next's companions
 
-A companion chained to the backpack (layout "right") that opens while the backpack is closed waits out
-of sight for the backpack, which its interaction opens a frame later (next-chain.md §12a). A companion
-whose interactions all leave the backpack alone opens at once from its own edge instead of waiting
-`style.Chain.AnchorWait` for a backpack that is not coming (`chain:WaitsForAnchor`, `opensBackpack`).
-Each companion names its interactions (`NextPanelOptions.interactions`): the vendor `Merchant`, the guild
-bank `GuildBanker`, the bank `Banker` and, where the client has a Warband bank, `AccountBanker`.
-
-- **Left as it is:** the bank waits while either of its interactions opens the backpack, since which
-  banker opened it is not asked. With Bank and Warband Bank set differently, the bank chained right waits
-  up to 0.25 s at the banker left alone, then comes in from its own edge, as it always did when the
-  backpack did not open.
-- A backpack that stays open after its companion closes goes home once the companion has gone
-  (next-chain.md §12a: `chain:Holds`, then the slide-out's chain update).
+A companion (the bank, the vendor, the guild bank) opens at once from its own edge, whatever its interactions do with
+the backpack: bags never chain, so no companion waits for the backpack (next-panels.md §12). The panels'
+`interactions` option, read only by that wait, is gone.
 
 ## 4. Measured and inferred
 
@@ -126,9 +116,8 @@ choice changed during a visit; one window handing over to the next in the same f
 an interaction not followed), `spec/core/interaction_refresh_spec.lua` (the recalculations),
 `spec/database_spec.lua` ("GetInteractionBags / SetInteractionBags"), `spec/core/constants_spec.lua`
 (the default), `spec/config/catalog_spec.lua` (the ten dropdowns), `spec/next/settings/content_spec.lua`
-(the section, and the rows each client shows), `spec/next/chain_spec.lua` (a companion left alone comes
-in at once; the bank waits while the banker or the Warband banker opens the backpack), and the
-companions' interactions in `spec/next/{bank,vendor,guildbank}_spec.lua`. Mutation-tested: 15 mutations
+(the section, and the rows each client shows), `spec/next/panels_spec.lua` (a companion slides in at
+once, before the backpack opens). Mutation-tested: 15 mutations
 of the hooks, the chain, the bank's interactions, the rows' clients, the choices, the database check and
 the default, all caught; the 15th (the bank reading only its Warband banker) survived the first specs and
 led to the banker case of the bank's wait.

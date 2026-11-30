@@ -304,23 +304,6 @@ function DB:SetNextGuildBankEnabled(enabled)
   DB.data.profile.nextGuildBankEnabled = enabled
 end
 
----@alias NextChainLayout "apart"|"left"|"right"
-
--- GetNextChain returns how BetterBags Next's backpack and its companion (the bank or a vendor) sit:
--- apart on opposite edges, or chained on the left or the right (next.md §12).
----@return NextChainLayout
-function DB:GetNextChain()
-  return DB.data.profile.nextChain
-end
-
----@param layout NextChainLayout
-function DB:SetNextChain(layout)
-  if layout ~= "apart" and layout ~= "left" and layout ~= "right" then
-    error("unknown BetterBags Next chain layout: " .. tostring(layout))
-  end
-  DB.data.profile.nextChain = layout
-end
-
 -- GetNextTabOrder returns the order the player moved a BetterBags Next tab rail's tabs to (tab ids; none
 -- until moved). key names the rail: "backpack", "bank", "bankTabs", "guild", "vendor".
 ---@param key string
@@ -547,7 +530,7 @@ function DB:SetNextTheme(key)
   DB.data.profile.nextTheme = key
 end
 
----@alias NextAnimation "sparkles"|"shimmer"|"titleCloud"|"ribbon"|"braid"|"ornaments"|"glitch"|"rain"|"shatter"|"snow"|"smoke"|"bats"|"beam"|"paper"|"stopMotion"|"glassRain"|"lightning"|"sheen"
+---@alias NextAnimation "sparkles"|"shimmer"|"titleCloud"|"ornaments"|"glitch"|"rain"|"shatter"|"snow"|"smoke"|"bats"|"beam"|"paper"|"stopMotion"|"glassRain"|"lightning"|"sheen"
 
 -- nextAnimationName checks an Animation switch's name: one of the defaults' (const.DATABASE_DEFAULTS), nothing else.
 ---@param name string
@@ -735,24 +718,6 @@ function DB:SetNextFoodDrinkBar(out, x, y)
   if x ~= nil then
     t.x, t.y = x, y
   end
-end
-
----@alias NextSmallChain "apart"|"backpack"|"companion"
-
--- GetNextSmallChain returns which small panel anchors a chained pair (docs/next-small-mode.md):
--- "apart", "backpack" (a companion was dropped beside it) or "companion" (the backpack was dropped
--- beside a companion, and sits beside whichever is open).
----@return NextSmallChain
-function DB:GetNextSmallChain()
-  return DB.data.profile.nextSmallChain
-end
-
----@param layout NextSmallChain
-function DB:SetNextSmallChain(layout)
-  if layout ~= "apart" and layout ~= "backpack" and layout ~= "companion" then
-    error("unknown BetterBags Next small chain: " .. tostring(layout))
-  end
-  DB.data.profile.nextSmallChain = layout
 end
 
 ---@param kind BagKind
@@ -2838,6 +2803,18 @@ function DB:Migrate()
     Do not remove before Q3'27.
   ]]--
   DB:MigrateItemOrders()
+
+  --[[
+    BetterBags Next's bags chained to each other, and each title drew a ribbon out of its window, until both were removed
+    (2026-11-29): the chain layouts saved and the Braid and Title Ribbon switches go.
+    Do not remove before Q3'27.
+  ]]--
+  DB.data.profile.nextChain = nil
+  DB.data.profile.nextSmallChain = nil
+  if DB.data.profile.nextAnimation ~= nil then
+    DB.data.profile.nextAnimation.braid = nil
+    DB.data.profile.nextAnimation.ribbon = nil
+  end
 end
 
 -- ============================================================

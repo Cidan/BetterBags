@@ -116,7 +116,6 @@ sonataNext:RegisterTheme({
     TapeTan = { 0.8, 0.7, 0.52, 1 },
     TapeBlue = { 0.56, 0.71, 0.86, 1 },
     TapePink = { 0.9, 0.63, 0.6, 1 },
-    Twine = { 0.55, 0.42, 0.27, 1 },
     Warbank = { 0.3, 0.55, 0.7, 1 },
     WarbankWash = { 0, 0, 0, 0 },
     Guild = { 0.25, 0.52, 0.28, 1 },
@@ -130,7 +129,6 @@ sonataNext:RegisterTheme({
     Shadow = { 0, 0, 0, 0 },
     ButtonIcon = { 0.18, 0.16, 0.14, 1 },
     Art = { 1, 1, 1, 1 },
-    Bead = { 0.55, 0.42, 0.27, 1 },
     -- The settings window's controls (next-settings.md §6): fields a lighter paper, a darker one pressed.
     ControlFill = { 0.975, 0.955, 0.895, 1 },
     ControlHover = { 1, 0.985, 0.94, 1 },
@@ -381,7 +379,6 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Texture = "Swash", Color = "Highlighter", Alpha = 0.7, X = 16, Y = 2, BlendMode = "BLEND" },
-    Ribbon = false,
     Spark = false,
     Cloud = false,
     Buttons = { Color = "Ink", HoverColor = "PencilRed", ArtColor = "White", ArtHoverColor = "White", DisabledAlpha = 0.3 },
@@ -433,10 +430,6 @@ sonataNext:RegisterTheme({
     Ribbon = false,
     Edge = false,
   },
-
-  -- A twine tying two bags together.
-  Chain = { Color = "Twine", BeadColor = "Twine", KnotColor = "Twine", Beads = 0, Thickness = 2, Amplitude = 5, Turn = 0.6,
-    Segments = 12, KnotAlpha = 0 },
 
   Small = {
     Grip = {

@@ -56,7 +56,7 @@ LoadBetterBagsModule("render/scrollbox.lua")
 for _, m in ipairs({ { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
-  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextPanels", "next/panels.lua" }, { "NextUIPanels", "next/uipanels.lua" }, { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextGlass", "next/glass.lua" }, { "NextSheen", "next/sheen.lua" }, { "NextPanel", "next/panel.lua" }, { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
   { "NextCurrencyDrag", "next/currencydrag.lua" },
   { "NextScreenCard", "next/screencard.lua" }, { "NextCurrencyTracker", "next/currencytracker.lua" }, { "NextCurrencyStrip", "next/currencystrip.lua" }, { "Async", "core/async.lua" }, { "FoodDrink", "data/fooddrink.lua" }, { "NextFoodDrinkBar", "next/fooddrinkbar.lua" }, { "NextBag", "next/bag.lua" } }) do
   ResetModuleStub(m[1], m[2])
@@ -130,7 +130,6 @@ describe("NextBag", function()
     override(stubs.database, "GetGroupsEnabled", function() return groupsEnabled end)
     override(stubs.database, "GetActiveGroup", function() return activeGroup end)
     override(stubs.database, "SetActiveGroup", function(_, _, id) activeGroup = id end)
-    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- Each bag's Icon Scale (its page's Size tab), at 100%.
     override(stubs.database, "GetNextIconScale", function() return 100 end)
@@ -469,26 +468,18 @@ describe("NextBag", function()
       assert.are.same({ "TOPLEFT", bag.body, "TOPLEFT", -half, -(middle - math.floor(join:GetHeight() / 2)) },
         { join:GetPoint(1) })
       assert.are.equal(C.Join.A, join:GetAlpha())
-      -- Back to front: the puffs, the ribbon, the join's puff.
+      -- Back to front: the puffs, the join's puff.
       local function sub(t) return select(2, t:GetDrawLayer()) end
-      assert.is_true(sub(bag.cloud.puffs[1].texture) < sub(bag.ribbon))
-      assert.is_true(sub(bag.ribbon) < sub(join))
+      assert.is_true(sub(bag.cloud.puffs[1].texture) < sub(join))
     end)
 
-    -- Asked: the bar's glow went "a tad bit too far into the window, should stop flush with the
-    -- hard edge of the window".
-    it("ends the ribbon and its glow flush with the window's hard edge, where the cloud begins", function()
+    -- Asked: "ditch the 'spike' that comes out from the side": no line runs out of the window; the cloud begins at the
+    -- window's hard edge.
+    it("draws no line out of the window, its cloud beginning at the window's hard edge", function()
       local bag = nextBag:Create(ctx())
-      local lines = 0
       for _, t in ipairs(bag.frame._textures) do
-        if t._width == 300 and t._height == 2 then
-          lines = lines + 1
-          -- Its right edge at the body's left edge, the window's hard edge (docs/next-pixel-perfect.md).
-          local point, to, relative, x = t:GetPoint(1)
-          assert.are.same({ "TOPRIGHT", bag.body, "TOPLEFT", 0 }, { point, to, relative, x }, "every line of its glow")
-        end
+        assert.is_false(t:IsShown() and t._width == 300 and t._height == 2, "no ribbon line")
       end
-      assert.are.equal(7, lines)
       assert.is_nil(bag.cloud.tail, "nothing of it goes on into the window")
       assert.are.equal(edge, bag.cloud.puffs[1].base.x - C.Puffs[1].F * span(bag), "the cloud begins there")
     end)
@@ -529,10 +520,10 @@ describe("NextBag", function()
       for i = 1, #bag.cloud.puffs do assert.is_true(rose[i], "puff " .. i .. " drifts up and down") end
     end)
 
-    -- The shimmer glides in along the ribbon, easing to rest just inside the cloud, before the
-    -- title; there it grows and fades while the cloud swells and settles: nothing jumps, nothing
+    -- The shimmer fades in at the window's hard edge in the title's row, just inside the cloud, before
+    -- the title; there it grows and fades while the cloud swells and settles: nothing jumps, nothing
     -- crosses the title.
-    it("glides the shimmer into the cloud, where it settles while the cloud swells", function()
+    it("flares the shimmer at the window's hard edge, where it settles while the cloud swells", function()
       local bag = opened()
       tween:Stop(bag.spark)
       bag:playShimmer()
@@ -546,8 +537,9 @@ describe("NextBag", function()
       local total = style.Time.ShimmerEvery
       for _ = 1, math.ceil(total / 0.02) do
         driver:GetScript("OnUpdate")(driver, 0.02)
-        local _, to, _, x = bag.spark:GetPoint(1)
-        table.insert(samples, { to = to, x = x, a = bag.spark:GetAlpha(), size = bag.spark:GetWidth(),
+        local point, to, relative, x, y = bag.spark:GetPoint(1)
+        table.insert(samples, { point = point, to = to, relative = relative, x = x, y = y, a = bag.spark:GetAlpha(),
+          size = bag.spark:GetWidth(),
           join = bag.cloud.join:GetAlpha(), cloud = cloudAlpha(), swell = bag.cloud.swell })
       end
       local lit = {}
@@ -555,28 +547,31 @@ describe("NextBag", function()
         if s.a > 0 then table.insert(lit, s) end
       end
       assert.is_true(#lit > 20)
-      assert.is_true(lit[1].x < -0.9 * 300, "from the far end of the ribbon")
-      local stop = lit[#lit].x
-      assert.are.equal(0, stop, "at rest where the ribbon ends, at the window's edge")
+      -- On the window's hard edge (the body's left on the backpack), at the title's middle (placeTitleRow).
+      local _, fontHeight = bag.title:GetFont()
+      local middle = style.TITLE_TOP + math.floor(fontHeight / 2)
+      for _, s in ipairs(lit) do
+        assert.are.same({ "CENTER", bag.body, "TOPLEFT", 0, -middle }, { s.point, s.to, s.relative, s.x, s.y })
+      end
       local peakJoin, peakSwell = 0, 0
       for i = 2, #samples do
         local s, p = samples[i], samples[i - 1]
         -- What shows: between shimmers the spark waits unseen.
         if s.a > 0 and p.a > 0 then
-          assert.is_true(s.x >= p.x - 1e-9, "only ever inward")
-          assert.is_true(s.x - p.x <= 300 * 0.05, "no jump")
+          assert.is_true(math.abs(s.a - p.a) < 0.1, "fades smoothly")
           assert.is_true(math.abs(s.size - p.size) < 2, "grows smoothly")
         end
         assert.is_true(math.abs(s.join - p.join) < 0.1, "the join's puff never steps")
         assert.is_true(math.abs(s.swell - p.swell) < 0.1, "the cloud never steps")
         peakJoin, peakSwell = math.max(peakJoin, s.join), math.max(peakSwell, s.swell)
       end
-      -- Easing to rest: the last steps in are short.
+      -- It flares once it has faded in: the first frame it is bigger than its size.
       local arrived
       for i, s in ipairs(samples) do
-        if s.x == stop and not arrived then arrived = i end
+        if s.size > style.Theme.Header.Spark.Size and not arrived then arrived = i end
       end
-      assert.is_true(samples[arrived].x - samples[arrived - 1].x < 2, "eases to rest")
+      assert.is_not_nil(arrived, "it flares")
+      assert.is_true(samples[arrived - 1].a > 0.95, "fully faded in first")
       assert.is_true(peakJoin > C.Join.A + 0.3, "the join's puff swells as it arrives")
       assert.is_true(peakSwell > 0.9, "the cloud swells")
       local brightest = 0
@@ -1650,18 +1645,15 @@ describe("NextBag", function()
     -- menu", with its tooltip saying so; then its sort button gave its place to its anchor button (docs/next-bag-anchor.md).
     it("sorts the backpack from a right click on its title, and says so", function()
       local bag = opened()
-      local chained, sounds = 0, {}
-      override(addon:GetModule("NextChain"), "Click", function() chained = chained + 1 return "alone" end)
+      local sounds = {}
       override(_G, "PlaySound", function(sound) table.insert(sounds, sound) end)
       local title = bag.titleButton
       assert.are.same({ "LeftButtonUp", "RightButtonUp" }, title._registeredClicks)
       title:GetScript("OnClick")(title, "RightButton")
       assert.are.equal(1, #sentNamed("bags/SortBackpack"))
       assert.are.same({ SOUNDKIT.UI_BAG_SORTING_01 }, sounds, "the sort button's sound")
-      assert.are.equal(0, chained, "a right click does not chain")
       title:GetScript("OnClick")(title, "LeftButton")
       assert.are.equal(1, #sentNamed("bags/SortBackpack"), "a left click does not sort")
-      assert.are.equal(1, chained, "a left click still chains")
       title:GetScript("OnEnter")(title)
       local lines = GameTooltip.lines
       assert.are.equal("Right-click to sort your bags.", lines[#lines].text)

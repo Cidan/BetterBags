@@ -1157,22 +1157,14 @@ define('nextFitNamesWhileOpen', {
 -- saves its choice and tells BetterBags Next, which lays the switches over the theme in use again (SonataNext).
 for _, effect in ipairs({
   { id = 'nextSparkles', name = 'sparkles', title = 'Sparkles',
-    description = "The sparkles drifting out of BetterBags Next's titles and feathered edges, and from the knot "
-      .. 'when two bags couple.',
+    description = 'Sparkles drift from titles and feathered edges in BetterBags Next.',
     keywords = { 'sparkle', 'particles', 'stars', 'glitter' } },
   { id = 'nextShimmer', name = 'shimmer', title = 'Title Shimmer',
-    description = "The spark that glides along a bag's ribbon into its title every few seconds.",
-    keywords = { 'shimmer', 'spark', 'ribbon', 'title' } },
+    description = 'Every few seconds, a spark flares at the window edge beside a bag title.',
+    keywords = { 'shimmer', 'spark', 'flare', 'title' } },
   { id = 'nextTitleCloud', name = 'titleCloud', title = 'Title Cloud',
     description = "The soft glow that breathes behind a bag's title.",
     keywords = { 'cloud', 'glow', 'title', 'breathe' } },
-  -- Asked: "another option to turn off the spike that comes off of the bag".
-  { id = 'nextTitleRibbon', name = 'ribbon', title = 'Title Ribbon',
-    description = "The gold line running from a bag's title out past the window's edge.",
-    keywords = { 'ribbon', 'spike', 'line', 'beam', 'title' } },
-  { id = 'nextBraid', name = 'braid', title = 'Braid',
-    description = 'The ribbons twisting together between two chained bags.',
-    keywords = { 'braid', 'ribbon', 'chain', 'chained', 'couple' } },
   { id = 'nextOrnamentMotion', name = 'ornaments', title = 'Moving Ornaments',
     description = "A theme's swaying, spinning or pulsing pieces. Off, they stand still and keep their art.",
     keywords = { 'ornament', 'sway', 'spin', 'pulse', 'theme' } },

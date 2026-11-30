@@ -122,7 +122,6 @@ sonataNext:RegisterTheme({
 
   Header = {
     TitleGlow = { Color = "Seal", Alpha = 0.12, BlendMode = "BLEND" },
-    Ribbon = { Color = "Seal", BlendMode = "BLEND", Glow = { { 0, 0.8 }, { 1, 0.3 }, { -1, 0.3 } } },
     Spark = false,
     Cloud = false,
     -- The glyphs (settings, close) in ink; the colored icons in their own colors (inked, they turned
@@ -154,8 +153,6 @@ sonataNext:RegisterTheme({
   },
 
   Sparkles = false,
-
-  Chain = { Color = "Seal", BeadColor = "Seal", KnotColor = "Seal" },
 
   Drag = { Shadow = { Color = "Black", Alpha = 0.25 } },
 

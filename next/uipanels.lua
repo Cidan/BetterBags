@@ -6,8 +6,8 @@ local addon = LibStub('AceAddon-3.0'):GetAddon(addonName)
 ---@class NextStyle: AceModule
 local style = addon:GetModule('NextStyle')
 
----@class NextChain: AceModule
-local chain = addon:GetModule('NextChain')
+---@class NextPanels: AceModule
+local panels = addon:GetModule('NextPanels')
 
 -- NextUIPanels keeps Blizzard's UI panels (the Character pane, the Dressing Room, the Friends list...) beside BetterBags
 -- Next's panels at the left edge of the screen, not under them, as far as the screen allows (next-uipanels.md). Blizzard's
@@ -89,22 +89,13 @@ end
 
 -- Room is how far from the left edge of the screen BetterBags Next covers, in UIParent's units, and the full companion
 -- open: at its edge, its body, then its tabs with their hover slide (past a side rail standing outside it) or its
--- feather, whichever reaches further; the backpack chained beside it, past the backpack's body and its far feather
--- (next-chain.md §12). Its ribbon reaches further, in the title's row, above where Blizzard's panels start (TOP_OFFSET).
--- None beside the backpack on the right, or waiting to go there. No companion while none is open, or a small one.
+-- feather, whichever reaches further. No companion while none is open, or a small one.
 ---@return number room
 ---@return NextPanelFrame? companion
 function uiPanels:Room()
-  local companion = chain:Companion()
+  local companion = panels:Companion()
   if companion == nil or companion:IsSmall() then
     return 0, nil
-  end
-  if companion.waiting or chain:RestOffset(companion) ~= 0 then
-    return 0, companion
-  end
-  local anchor, backpack = chain:Pair()
-  if anchor == companion then
-    return 2 * style.BODY_WIDTH + chain:Gap(companion, backpack) + style.Chain.OuterFeather, companion
   end
   return style.BODY_WIDTH + math.max(style.FEATHER, style.RAIL_OUT + companion.tabs:Width() + style.TAB_HOVER), companion
 end
@@ -246,8 +237,7 @@ end
 
 -- PlaceLater places the panels again a frame later (Place), once: the manager has laid them out (a panel opened or
 -- closed, one changed its width), and its layout must not run again from inside its own. The frame stood in for is
--- taken out of the layout again first when another addon gave it a width there meanwhile (Retake), and laid out again:
--- with no room too, while one is held (a vendor chained on the backpack's right).
+-- taken out of the layout again first when another addon gave it a width there meanwhile (Retake), and laid out again.
 function uiPanels:PlaceLater()
   if self.room == 0 and self.shift == 0 and self.standIn == nil then
     return
@@ -273,8 +263,8 @@ end
 
 -- Update tells Blizzard's panel manager where BetterBags Next's panels are: when that changed since it last did, the frame
 -- the full companion open stands in for takes no room (any other given its width back) and the manager lays its panels
--- out again; then they move by the shift (Place), which follows the screen's width too. NextChain updates it as its
--- panels open, close and move and as the screen changes, NextPanel as they switch size. It returns what it did, for
+-- out again; then they move by the shift (Place), which follows the screen's width too. NextPanels updates it as its
+-- panels open, close and restyle, as their tabs change and as the screen changes, NextPanel as they switch size. It returns what it did, for
 -- profiler traces: "placed", or "same".
 ---@return string
 function uiPanels:Update()

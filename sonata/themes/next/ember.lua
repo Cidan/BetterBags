@@ -26,7 +26,6 @@ sonataNext:RegisterTheme({
     SearchFill = { 0.2, 0.09, 0.06, 1 },
     SearchFillFocus = { 0.27, 0.12, 0.08, 1 },
     ButtonIcon = { 1.0, 0.85, 0.75, 1 },
-    Bead = { 1.0, 0.9, 0.7, 1 },
     -- The hot orange of a live coal.
     Ember = { 1.0, 0.35, 0.1, 1 },
     -- The settings window's controls (next-settings.md §6): its search box's charcoal, a little darker

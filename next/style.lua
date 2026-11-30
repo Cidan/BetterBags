@@ -11,7 +11,7 @@ local pixel = addon:GetModule('NextPixel')
 
 -- NextStyle is BetterBags Next's look, read from the current Next theme (.claude/rules/next-themes.md):
 -- SonataNext hands it every theme it applies (Use). Its long-standing fields (ICON, PAD, Color,
--- Time, Small, Chain, Cloud, ...) are views of the theme, so Next's code reads them as it always
+-- Time, Small, Cloud, ...) are views of the theme, so Next's code reads them as it always
 -- has; the theme's widget specs are on style.Theme. Read them when drawing, never into a value kept
 -- at load: a theme can change them at any time. Font objects are made once per look, kept and never
 -- changed (text).
@@ -91,8 +91,8 @@ function style:Use(theme, keepFonts)
   self.VENDOR_CARD_WIDTH = math.floor((self.GRID_WIDTH - (self.VENDOR_COLUMNS - 1) * self.GAP) / self.VENDOR_COLUMNS)
   -- The strip the header buttons go down, along the body's inner side (Header.Buttons.Rail,
   -- next-themes.md §13); 0 when they go across the header. Inside the body (RAIL) the body is that much
-  -- wider, its content not; outside it (RAIL_OUT, Outside) the strip stands beside the body, and the tabs and
-  -- a chained bag beyond it.
+  -- wider, its content not; outside it (RAIL_OUT, Outside) the strip stands beside the body, and the tabs
+  -- beyond it.
   local rail = theme.Header.Buttons.Rail
   self.RAIL = (rail and not rail.Outside) and rail.Width or 0
   self.RAIL_OUT = (rail and rail.Outside) and rail.Width or 0
@@ -145,10 +145,7 @@ function style:Use(theme, keepFonts)
     self.Small[key] = value
   end
   self.Small.Edge = theme.Panel.Edge and theme.Panel.Edge.Alpha or 0
-  self.Chain = theme.Chain
   self.Cloud = theme.Header.Cloud or nil
-  local ribbon = theme.Header.Ribbon
-  self.RIBBON_LENGTH = ribbon and ribbon.Length or 0
   self.SPARKLE_TEXTURE = self:TexturePath(theme.Sparkles and theme.Sparkles.Texture or "Sparkle")
   self.CLOUD_GLOW = self:TexturePath("Glow")
 

@@ -7,7 +7,7 @@ local addon = LibStub('AceAddon-3.0'):GetAddon(addonName)
 local sonataNext = addon:GetModule('SonataNext')
 
 -- Quiet: BetterBags Next calm and compact. Cool grays; smaller icons, nine to a row; a shorter header,
--- its button icons smaller with its smaller title; no ribbon, cloud, spark, sparkles or braid; panels
+-- its button icons smaller with its smaller title; no cloud, spark or sparkles; panels
 -- that open and come in without a bounce, a little quicker; a fainter border round a small panel.
 -- Data only (next-themes.md).
 sonataNext:RegisterTheme({
@@ -64,8 +64,8 @@ sonataNext:RegisterTheme({
   },
 
   Motion = {
-    Time = { Open = 0.3, Enter = 0.35, Cascade = 0.2, Stagger = 0.02, Hover = 0.1, Toggle = 0.12, TabMarker = 0.15 },
-    Ease = { Open = "outCubic", Enter = "outCubic" },
+    Time = { Open = 0.3, Cascade = 0.2, Stagger = 0.02, Hover = 0.1, Toggle = 0.12, TabMarker = 0.15 },
+    Ease = { Open = "outCubic" },
     Rise = 6,
   },
 
@@ -74,7 +74,6 @@ sonataNext:RegisterTheme({
   },
 
   Header = {
-    Ribbon = false,
     Cloud = false,
     Spark = false,
     TitleGlow = false,
@@ -83,8 +82,6 @@ sonataNext:RegisterTheme({
   },
 
   Sparkles = false,
-
-  Chain = { Braid = false },
 
   Vendor = { CoinSize = 12 },
 

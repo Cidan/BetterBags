@@ -144,9 +144,8 @@ function nextVendor:Create(ctx)
     openSound = SOUNDKIT.IG_CHARACTER_INFO_OPEN,
     closeSound = SOUNDKIT.IG_CHARACTER_INFO_CLOSE,
     noDrag = true,
-    chainRole = "companion",
+    role = "companion",
     standIn = "MerchantFrame",
-    interactions = { "Merchant" },
   })
   v.tab = TAB_BUY
   v.atMerchant = false

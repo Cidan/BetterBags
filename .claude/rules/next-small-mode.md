@@ -1,17 +1,23 @@
 ---
 paths:
   - "next/panel.lua"
-  - "next/chain.lua"
+  - "next/panels.lua"
   - "spec/next/small_spec.lua"
 ---
-## 14. Small mode (`next/panel.lua`, `next/chain.lua`)
+> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+
+## 14. Small mode (`next/panel.lua`, `next/panels.lua`)
 
 A second size for every Next panel: smaller, movable panels that keep Next's look, for players on
 smaller screens. The plan, the reasoning and what was asked are in `docs/next-small-mode.md`
 (asked: "the biggest pain is two panels open for people with smaller screens ... a smaller panel,
 like ESO ... a panel we can move ... a button toggle to swap between small and full mode (animated
-of course)"). Phase 1 is small panels, moving them and switching sizes (§14a-d); phase 2 is chaining
-small panels by dragging them together (§14e); then resizing them with grips (§14g: next-small-resize.md, and fitting their names, next-small-names.md); then as tall as what
+of course)"). Phase 1 is small panels, moving them and switching sizes (§14a-d); phase 2 chained
+small panels dragged together (§14e, removed with chaining: next-panels.md §12); then resizing them with grips (§14g: next-small-resize.md, and fitting their names, next-small-names.md); then as tall as what
 they show (§14i, Autosize Bags: next-small-autosize.md).
 
 ### 14a. The setting and the size
@@ -245,59 +251,6 @@ end of a switch. `BuildPanel` only makes the parts.
   which stops the step playing and puts the panel at the switch's end; every slide, flight and refit
   goes through it), and so does `StartMove` (it moves the frame itself). Showing an
   open panel again (a refresh) does not end it.
-
-### 14e. Chaining small bags by dragging them together (`next/chain.lua`)
-
-Asked: "they can still chain to each other if dragged close by. still want the sparkles between
-them/coming out the side though!"
-- **The small chain** is its own setting, `nextSmallChain` (`DB:Get/SetNextSmallChain`): `"apart"`,
-  `"backpack"` (a companion was dropped beside the backpack: the backpack anchors) or `"companion"`
-  (the backpack was dropped beside a companion, and sits beside whichever is open). Full mode's
-  `nextChain` is untouched; each size keeps its own chain.
-- **Where a chained bag sits** (`ChainedPlace`): a companion left of the backpack, the backpack right
-  of a companion (only their facing sides chain), each as wide as the player made it (next-small-resize.md §14g), bottoms
-  aligned (each holds its bottom and grows up, next-bag-anchor.md §30a; they were tops aligned), `SmallGap` between them (both tab
-  rails, each its widest tab plus the hover slide, and a margin; at least `Small.MinGap`).
-  `SmallPlace` of a chained bag is that spot beside its anchor where the anchor is now
-  (`LivePlace`: under the mouse while dragged, else its place, saved or default, so a companion opens
-  straight beside where the backpack was left, open or not). There is no waiting for the anchor.
-- **Dropping beside a partner chains** (`chain:Dropped`, from `StopMove`): an open small partner, the
-  dropped bag's spot beside it on the screen, and the drop within `Small.SnapReach` (80) across and
-  `Small.SnapRise` (160) up or down of it. The partner becomes the anchor, the dropped bag glides into
-  its spot (`GlideTo`, `Time.Glide`), its place saved there. The glide closes the distance it starts from its spot with
-  the spot as it is on each frame (`SmallPlace`) while the bag it glides beside is still its anchor (`chain:SmallAnchorOf`,
-  read as it starts), so an anchor whose size glides meanwhile (its names, next-small-names.md §14g) carries it
-  along: the anchor's glide places it too (`spotGlide`), whichever of the two goes first in a frame, and it ends beside the
-  anchor where the anchor ends. It glided to the spot as it was at the drop, and lerped from where it set out: a bank
-  dropped beside a backpack gliding wider for a name overlapped it by 136 pixels (found by the second bug review). An anchor
-  that lets it go on the way (a bank closing is no longer the chain's companion, `chain:Companion` being an open one) leaves
-  it going to the spot it read last, as before the second review: read on, the spot became the backpack's saved place and
-  it jumped back 10 units as the bank closed (found by the third bug review).
-- **Dragging the anchor moves both:** its partner (`chain:Follower`) is placed beside it every frame
-  of the drag (the mover's `OnUpdate`, cleared at the drop; a glide into its spot is finished first),
-  the braid with them; at the drop both places are saved.
-- **Dragging the other lets it go** (`chain:Detach`, from `StartMove`): the chain is `"apart"` and the
-  braid comes apart at once; dropped back beside the anchor, it chains again.
-- **The braid** (`UpdateCoupling` with `SmallPair`, `applyCoupling`): once both are open and still
-  (`SmallPlaced`: neither sliding, gliding or switching size), their ribbons twist into the braid
-  across the gap between their bodies where they are now (`SmallLeft`), the chained bag showing the
-  knot, which bursts. One of the pair closing lets go; it braids again when it opens.
-- **Sparkles between them, never over them:** the ribbon sparkles shorten as in full mode; a braided
-  small bag's edge sparkles live shorter and drift slower (`SetCoupling`), so they die before the
-  middle of a narrow gap (born up to 24 out, 24 + half the gap / 2 stays below the gap, which is at
-  least 64). Apart, they drift as before.
-- **When a chained bag's spot moves** (the gap changes: a tab rail grows; its anchor's size glided while it was busy,
-  `spotMoved`, next-small-resize.md §14g's snap, which settling it clears, as anything else that puts it on its spot does), it glides there
-  (`chain:Settle`, from `Update` and `Arrived`; `GlideTo`, above), but never while it slides in or switches size: a
-  slide's end says the bag has shown (a bank open waits for it), so it settles once it arrives. A bag
-  chained to a closed backpack stays where it is.
-- **A companion closing leaves the backpack beside it where it stands** (`chain:Released`, from the companion's `Hide` and
-  `OnHidden`): the backpack beside a companion (layout "companion") has an anchor only while a companion is open, then reads its
-  own saved place. As a small companion closes (not a parent hiding it), the open backpack's place is saved where it stands,
-  its bottom its spot's beside the companion (never one pushed down to keep its top on the screen, next-bag-anchor.md §30a), so
-  whatever moved it beside the companion (the companion's glides
-  and refits, its glide into its spot) is where it is placed from. Found with Autosize Bags (next-small-autosize.md §14i): its
-  next height glide took it back to where it was dropped.
 
 ### 14f. Coverage
 

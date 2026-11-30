@@ -1,11 +1,17 @@
 ---
 paths:
   - "next/panel.lua"
-  - "next/chain.lua"
+  - "next/panels.lua"
   - "spec/next/small_spec.lua"
   - "spec/next/vendor_spec.lua"
   - "spec/next/pixel_perfect_spec.lua"
 ---
+> **Chaining and the title ribbon were removed on 2026-11-29 (next-panels.md §12).** A mention below of chained bags, a
+> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
+> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
+> `FollowReach`, `Released` or `SettleSpot` records removed behavior; next-panels.md §12d lists what was removed.
+
 ### 14i. Autosize Bags (each bag's Size tab)
 
 Asked (2026-11-06): "we need to add a new feature to betterbags: autosize bags. this feature should go in appearance next to

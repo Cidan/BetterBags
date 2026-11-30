@@ -81,7 +81,6 @@ sonataNext:RegisterTheme({
     SearchFillFocus = { 0.02, 0.08, 0.04, 1 },
     Shadow = { 0, 0, 0, 0.9 },
     ButtonIcon = { 0.42, 1, 0.58, 1 },
-    Bead = { 0.75, 1, 0.82, 1 },
     ControlFill = { 0.015, 0.06, 0.03, 1 },
     ControlHover = { 0.03, 0.1, 0.05, 1 },
     ControlPressed = { 0.01, 0.04, 0.02, 1 },
@@ -243,9 +242,6 @@ sonataNext:RegisterTheme({
       { Font = "TitleMagenta", X = 2, Alpha = 0.45 },
     } },
     TitleGlow = { Texture = "Glow", Color = "Gold", Alpha = 0.18, X = 24, Y = 14, BlendMode = "ADD" },
-    -- A thin trace out of the window.
-    Ribbon = { Length = 300, Thickness = 1, Color = "Gold", BlendMode = "ADD",
-      Glow = { { 0, 0.9 }, { 2, 0.2 }, { -2, 0.2 } } },
     Spark = false,
     Cloud = false,
   },
@@ -292,13 +288,8 @@ sonataNext:RegisterTheme({
       Wobble = 1, Spin = 0, Alpha = 0.9, Spread = 70 },
     Edge = { Rate = 2, Max = 10, Life = { 1.2, 2.6 }, Size = { 2, 3 }, Speed = { 10, 30 }, Rise = { -2, 2 },
       Wobble = 1, Spin = 0, Alpha = 0.6, Reach = 24 },
-    Knot = { Rate = 0, Max = 16, Life = { 0.3, 0.8 }, Size = { 2, 4 }, Speed = { 20, 60 }, Rise = { -20, 20 },
-      Wobble = 1, Spin = 0, Alpha = 0.9, Burst = 14 },
   },
 
-  Chain = {
-    Thickness = 1, Amplitude = 5, Turn = 2.2,
-  },
 
   Drag = {
     -- A lifted section glows.

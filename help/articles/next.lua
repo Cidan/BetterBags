@@ -18,7 +18,7 @@ articles:Define({
   keywords = { L:G("small"), L:G("full size"), L:G("minimize"), L:G("maximize"), L:G("panel"), L:G("move bag"),
     L:G("size button"), L:G("small bags"), L:G("full height"), L:G("edge of the screen"),
     L:G("small mode"), L:G("side panel"), L:G("floating bag"),
-    L:G("compact or tall"), L:G("tall panel")
+    L:G("compact or tall"), L:G("tall panel"), L:G("attach"), L:G("dock windows"), L:G("snap bags"), L:G("overlap")
   },
   questions = { L:G("How do I make my bags smaller?"), L:G("How do I move my bags in BetterBags Next?"),
     L:G("How do I make my bags full height?"), L:G("How do I close the backpack?"),
@@ -28,9 +28,11 @@ articles:Define({
     L:G("How do I make my BetterBags Next window a small movable box?"),
     L:G("What do the buttons at the top of the backpack do in Next?"),
     L:G("Can I dock my bags to the left or right edge of the screen?"),
+    L:G("How do I place my bank next to my backpack?"),
+    L:G("How do I place my backpack right next to my bank or vendor window?"),
     L:G("Small and Full Size Bags")
   },
-  related = { "next-size", "next-chain", "anchors", "designs" },
+  related = { "next-size", "anchors", "designs" },
   body = {
     { heading = L:G("Panel Sizes") },
     { text = L:G("BetterBags Next displays every bag panel (Backpack, Bank, Guild Bank, and Vendor) in one shared size mode, defaulting to Small Bags.") },
@@ -46,7 +48,8 @@ articles:Define({
     } },
     { heading = L:G("Moving Panels") },
     { text = L:G("Drag any small panel by its title or by the title row above the search box (leaving the header buttons clickable) to move it anywhere on your screen, including during combat. BetterBags saves each panel's position separately.") },
-    { text = L:G("A panel does not move by dragging when it is in Full Size Bags mode, when its anchor is locked (or it is chained beside a locked bag), while it is closing or resizing, or while you hold an item on the cursor (clicking with an item on the cursor drops the item into the bag instead).") },
+    { text = L:G("Dragging does not move a panel while the panel is in Full Size Bags mode, while the panel's Bag Anchor is locked, while the panel is closing, while the panel is resizing, or while you hold an item on the cursor (clicking with an item on the cursor drops that item into the bag instead).") },
+    { text = L:G("Panels never attach to one another. In Full Size Bags, every panel remains at its screen edge, and left-clicking a panel title moves nothing. To place a companion panel next to Backpack, switch to Small Bags and drag each panel to the position you choose.") },
     { heading = L:G("Backpack Header") },
     { text = L:G("From the outer screen edge inward, the Backpack header provides these buttons:") },
     { list = {
@@ -57,7 +60,6 @@ articles:Define({
       L:G("The size button switches all BetterBags Next panels between Small Bags and Full Size Bags."),
     } },
     { see = "next-size" },
-    { see = "next-chain" },
     { see = "anchors" },
     { see = "designs" },
   },
@@ -100,7 +102,7 @@ articles:Define({
       L:G("Fit Names While Open defaults to disabled on all four bags. While disabled, a small panel widens so its title and section names remain uncut only when opening and when releasing a resize grip (without overwriting your saved width). While enabled, an open small panel widens automatically whenever a title or section name would be cut short, and narrows back to your saved or default width once the text fits again (retaining your chosen width if no width up to the screen width fits every name)."),
     } },
     { heading = L:G("Resize Grips") },
-    { text = L:G("Small Bags display resize grips in their bottom-left and bottom-right corners when you point at them, unless the active theme shows grips at all times. Full Size Bags have no resize grips, a chained bag hides the grip on the side facing its partner, and a bag whose anchor is locked (or that is chained beside a locked bag) hides both grips.") },
+    { text = L:G("Unlocked Small Bags display resize grips in the bottom-left and bottom-right corners when you point at the panel, unless the active theme displays grips at all times. A bag with a locked Bag Anchor hides both grips, and panels in Full Size Bags have no resize grips.") },
     { list = {
       L:G("Drag either grip to resize the panel live while items reflow immediately, including in combat; the opposite corner stays fixed. Clicking a grip while holding an item on the cursor drops that item into the bag instead."),
       L:G("Release a grip to snap the panel width with a bounce to the columns of its widest row, widening further if required so the title and section names remain whole up to the screen width. With Autosize disabled, both width and height are saved; with Autosize enabled, dragging vertically still works during the drag, then releasing bounces the height back to fit the contents and saves only the width (preserving any height saved earlier for when Autosize is off)."),
@@ -117,62 +119,6 @@ articles:Define({
     { open = { page = "vendor", tab = "size", text = L:G("Vendor Size Tab") } },
     { see = "next-panels" },
     { see = "section-layout" },
-  },
-})
-
-articles:Define({
-  id = "next-chain", group = "next", design = "next",
-  title = L:G("Chaining Bags"),
-  summary = L:G("Backpack and companion panels side by side"),
-  keywords = { L:G("chain"), L:G("side by side"), L:G("together"), L:G("couple"), L:G("join"), L:G("braid"), L:G("next to"),
-    L:G("partner"), L:G("companion"),
-    L:G("dock windows"), L:G("snap bags"), L:G("chain panels"),
-    L:G("Chaining Bags Together")
-  },
-  questions = { L:G("How do I put my bank next to my backpack?"), L:G("How do I chain my bags?"),
-    L:G("How do I separate my bags again?"),
-    L:G("How do I put my backpack right next to my bank or vendor window?"),
-    L:G("Why do my bags snap together when I open the bank?"),
-    L:G("How do I unchain my backpack from the bank or merchant?"),
-    L:G("Can I keep my small backpack and bank attached side by side?"),
-    L:G("Why do my bank and backpack overlap instead of sitting next to each other?"),
-    L:G("How does chaining work for full size panels?")
-  },
-  related = { "next-panels", "anchors" },
-  body = {
-    { text = L:G("With BetterBags Next, you can chain Backpack side by side with whichever companion panel is open (Bank, Vendor, or Guild Bank). Full Size Bags and Small Bags each store their own saved chain, and switching sizes clears any active braid and applies the new size's saved chain.") },
-    { heading = L:G("Full Size Bags") },
-    { text = L:G("In Full Size Bags, left-click a panel's title while both Backpack and a companion panel are open to change the chain. Pointing at a panel's title displays a tooltip describing what a click does, and right-clicking a title never chains.") },
-    { list = {
-      L:G("When the panels are placed apart on opposite screen edges, left-clicking either title slides that panel beside its partner, making the partner the anchor at its screen edge."),
-      L:G("Left-clicking the chained panel's title returns the chained panel to its own screen edge."),
-      L:G("Left-clicking the anchor panel's title slides both panels together to the opposite screen edge, preserving their side-by-side order so the other panel becomes the anchor."),
-      L:G("When no partner is open, left-clicking a title does nothing."),
-      L:G("When the screen is too narrow for both panels and their tab rails to fit side by side, clicking displays the message There is not enough room on the screen to chain the bags. without chaining."),
-      L:G("When a screen resize or UI scale change leaves too little room, the panels display apart without overwriting your saved chain."),
-      L:G("A chained companion opens alone at its own edge only when all of its Interactions settings are set to Leave Alone; otherwise the companion is delayed until Backpack opens and slides in beside Backpack."),
-    } },
-    { heading = L:G("Small Bags") },
-    { text = L:G("In Small Bags, drag panels together to chain them instead of clicking their titles. Left-clicking a small panel's title has no effect. When a small panel is locked, its title's tooltip displays text indicating that the panel is locked; otherwise, the tooltip displays: Drag to move it.") },
-    { list = {
-      L:G("Drag a small panel by its title or title row close to an open partner's facing side (a companion to the left of Backpack, or Backpack to the right of a companion) and release to snap the pair together."),
-      L:G("A dropped panel chains only when its own Bag Anchor is free (not shown and not locked), the partner is open in Small Bags, and the pair fits on the screen; the partner dropped beside becomes the anchor of the pair."),
-      L:G("Chained small panels align along the anchor panel's anchored edge: their bottoms by default, or their tops when the anchor panel's Bag Anchor is set to a top corner."),
-      L:G("Dragging the anchor panel moves both chained panels together, while dragging the chained panel away detaches the chained panel and sets the small chain apart."),
-      L:G("Showing or locking a chained small panel's Bag Anchor unchains that panel where it stands, and locking the anchor panel locks the chained panel beside it until the anchor is unlocked."),
-      L:G("When a companion is chained beside Backpack, the companion opens beside Backpack's saved or default position even while Backpack is closed; when Backpack is chained beside a companion, closing the companion saves Backpack's position where it stands."),
-    } },
-    { heading = L:G("Chain Effects") },
-    { text = L:G("Once two chained panels settle side by side, their ribbons twist into a braid across the gap with a glowing knot that bursts with sparkles. On the Animation tab under Appearance, Braid, Sparkles, and Title Ribbon are separate toggles, and theme support varies across themes.") },
-    { list = {
-      L:G("Braid does not display on the Plain, Quiet, ElvUI, or Guild Wars 2 themes."),
-      L:G("Knot sparkles do not display on the Plain, Quiet, Rainy Window, ElvUI, Guild Wars 2, or Parchment themes."),
-      L:G("Title Ribbon does not display on the Plain, Quiet, Rainy Window, ElvUI, Guild Wars 2, or Papercraft themes."),
-      L:G("The title hover highlight does not display on the Plain, Quiet, or ElvUI themes."),
-    } },
-    { open = { page = "appearance", tab = "animation", text = L:G("Open Animation Settings") } },
-    { see = "next-panels" },
-    { see = "anchors" },
   },
 })
 
@@ -249,7 +195,7 @@ articles:Define({
   pages = { "vendor", "vendor:general" },
   related = { "confirm-sale", "auto-sell", "tsm", "next-size" },
   body = {
-    { text = L:G("With BetterBags Next active, talking to a merchant opens BetterBags Next's vendor window instead of Blizzard's merchant frame, displaying the merchant's items sorted into your Backpack's categories with prices. As Full Size Bags, the vendor window opens at the left edge of the screen unless you have chained it beside Backpack; as Small Bags, the vendor window is movable. When TradeSkillMaster's saved choice is its own vendor window, BetterBags Next's vendor window remains closed and TradeSkillMaster's window opens instead.") },
+    { text = L:G("When BetterBags Next is active, talking to a merchant opens the BetterBags Next Vendor window instead of Blizzard's merchant frame and displays the merchant's items sorted into your Backpack categories with prices. The Vendor window opens at the left edge of the screen in Full Size Bags and is movable in Small Bags. When the saved choice in TradeSkillMaster is its own vendor window, the BetterBags Next Vendor window remains closed and the TradeSkillMaster window opens instead.") },
     { heading = L:G("Vendor Settings") },
     { text = L:G("In the Settings Window, the Vendor page has General and Size tabs. On Vendor > General, Enable Vendor Window enables or disables BetterBags Next's vendor window without reloading the UI while you are away from vendors, and Hide Known Items (off by default) omits items already known from the Buy tab. The Size tab provides Icon Scale, Bag Scale, Autosize, and Fit Names While Open for the vendor window.") },
     { text = L:G("You can also switch Hide Known Items with the Hide Known Items button in the vendor window's header, positioned directly after Filter (or directly after Settings wherever Filter is absent: on Classic, and on retail when a game rule disables Filter). In themes with header buttons arranged down a side strip (Guild Wars 2 and Make It So), the button is positioned in that side strip in the same order; in themes that list header buttons in a menu, Hide Known Items is listed as a menu entry with a check mark while the setting is on. The button displays an eye icon while known items are shown and the eye struck through while known items are hidden. Clicking the button switches the same setting as Vendor > General, and the Buy tab redraws immediately.") },
@@ -310,7 +256,7 @@ articles:Define({
   },
   settings = { "nextGuildBank" },
   pages = { "guild", "guild:general" },
-  related = { "next-chain", "groups" },
+  related = { "next-panels", "groups" },
   body = {
     { text = L:G("On every game client except Classic Era, BetterBags Next replaces Blizzard's guild bank window with a Guild Bank panel on the left side of the screen when Enable Guild Bank Window is on.") },
     { heading = L:G("Two Views") },
@@ -340,7 +286,7 @@ articles:Define({
     { setting = "nextGuildBank", bag = "Guild Bank" },
     { open = { page = "guild", text = L:G("Open Guild Bank Settings") } },
     { open = { page = "guild", tab = "general", text = L:G("Open Guild Bank General") } },
-    { see = "next-chain" },
+    { see = "next-panels" },
     { see = "groups" },
   },
 })
@@ -505,9 +451,9 @@ articles:Define({
     L:G("How does the bank panel work?"),
     L:G("The Bank in BetterBags Next")
   },
-  related = { "bank-basics", "warbank", "next-chain" },
+  related = { "bank-basics", "warbank", "next-panels" },
   body = {
-    { text = L:G("In BetterBags Next, the Bank panel opens on the left side of your screen. By default, Bank and Backpack are placed apart at opposite screen edges; they remain separate until you chain them by clicking a panel title in Full Size Bags or dragging them close in Small Bags.") },
+    { text = L:G("With BetterBags Next enabled, the Bank panel opens on the left side of your screen and Backpack opens on the right side. While Full Size Bags is active, both panels remain at their screen edges; while Small Bags is active, you can drag each panel to any position.") },
     { heading = L:G("Group Tabs") },
     { text = L:G("Enable Groups applies only to Backpack, so the BetterBags Next Bank always displays its group tabs down the side rail while Show Bank Tabs is off. Click + to create a group, right-click a custom group tab to rename or delete it, and drag tabs up or down to reorder them within their block.") },
     { text = L:G("On retail, your Warbank groups appear below your character bank groups in teal, and selecting a Warbank group tints the top of the panel teal on themes that draw a header wash (Papercraft applies no tint). On retail, the Bank footer always displays your Warband bank's gold whichever group or bank tab is shown; on WoW: Forever, it displays your character's gold, and on Classic Era, The Burning Crusade Anniversary (TBC), and Mists of Pandaria Classic, it shows no gold. If a retail or WoW: Forever character owns no character bank tab yet, a Purchase Bank button appears in the center of the character bank view to buy the first tab.") },
@@ -530,6 +476,6 @@ articles:Define({
     { open = { page = "bank", tab = "general", text = L:G("Open Bank General") } },
     { see = "bank-basics" },
     { see = "warbank" },
-    { see = "next-chain" },
+    { see = "next-panels" },
   },
 })
