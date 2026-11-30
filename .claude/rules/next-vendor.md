@@ -208,7 +208,8 @@ the sell cursor). So the frame must stay shown, on tab 1, and never be seen:
     whose anchoring is secret"). Nine mutations, each caught. Not seen in game.
 - **Header buttons** (from the screen edge): close; settings; the filter (retail and Forever, unless
   `Enum.GameRule.MerchantFilterDisabled`: Blizzard's own radio list, each spec, the class, Bind on
-  Equip, everything, through `MenuUtil.CreateContextMenu`, `SetMerchantFilter`); Sell Junk; Repair
+  Equip, everything, through `MenuUtil.CreateContextMenu`, `SetMerchantFilter`); Hide Known Items (every client, §10b
+  "Hide Known Items"); Sell Junk; Repair
   All; the guild's repair (only where `CanGuildBankRepair()`). Repair buttons only at a vendor that
   repairs (`CanMerchantRepair()`), disabled with nothing to repair; Sell Junk disabled with no junk
   (`SetHeaderButtonEnabled`: a disabled glyph fades). Icons: the theme's glyphs, the same on every
@@ -247,6 +248,23 @@ the sell cursor). So the frame must stay shown, on tab 1, and never be seen:
   Enable Vendor Window in its section, drawn disabled while Enable Vendor Window is off (it does nothing then). A settings
   row, not an entry in the header's Filter menu: that menu is Blizzard's and shows on retail and Forever only, and the
   request names Classic's grimoires (CLAUDE.md, one interface for every case).
+  - **Its header button** (asked: "can we add this as a toggle icon in the vendor window please?"; the user chose an icon
+    by state and its place by Filter). `knownButton`, after the filter (after settings where there is none), on every
+    client: the setting's own switch, as the size and anchor buttons are theirs, its icon by state (`KnownIconKey`:
+    `knownButtonShown`, an eye, while known items show; `knownButtonHidden`, the eye struck through, while they are
+    hidden), its tooltip what a click does, as Show Blizzard Bags' does (`KnownTooltip`: "Hide Known Items" or "Show
+    Known Items", and a line). A click (`ToggleHideKnown`) writes the setting and sends `vendor/HideKnownChanged`, as the
+    row does; the vendor's handler (`OnHideKnownChanged`) draws the icon again, the tooltip too while it owns it (a click
+    under the pointer, as the dock's cards do), and Buy while shown; the settings window draws its rows again on it while
+    shown (`next/settings/content.lua` `OnEnable`, as for `CVAR_UPDATE`), so each control follows the other. In a theme
+    that lists the header in its bag button's menu it is a checked entry ("Hide Known Items", `checked`, as Show Bank Tabs).
+    Its glyphs (next-themes.md §11): `known.png`, `knownhidden.png` from `tools/textures/next_icons.py`, Papercraft's
+    `icon_known.png`, `icon_knownhidden.png` drawn by hand, Make It So's `block_known.png`, `block_knownhidden.png` (LILAC,
+    as the filter's), and every other theme inherits Default's. Left as it is (bug review): the settings window's handler
+    checks `settings:IsShown()` before `Refresh`, which no test sees removed, as `Refresh` does nothing without a page
+    (`next/settings/window.lua` `Refresh`); it stays, as the `CVAR_UPDATE` handler beside it does. The tooltip guard
+    (`GameTooltip:IsOwned`) is tested with the tooltip owned by another frame: the mock's `Hide` keeps its owner, so a
+    tooltip hidden by leaving the button cannot show it.
   - **What is known** (`NextMerchant:ReadItems`, `item.isKnown`): the item's tooltip has a whole "Already known" line
     (`ITEM_SPELL_KNOWN`, TooltipScanner's `known` mark) outside the item a recipe makes (search-indexing.md §12, which
     this change narrowed: a recipe for a toy already owned is not known), or it is an heirloom the player has
@@ -465,7 +483,11 @@ Hide Known Items (§10b): `spec/next/merchant_spec.lua` ("says which items are a
 setting at once and releases what it hides, nothing while hidden, the empty text, Buyback untouched; "keeps what it buys
 with Hide Known Items on"), `spec/tooltip_spec.lua` ("a recipe already known": the made item's line, the recipe's own
 before and after it, a pet's own learn line, no learn line), `spec/config/catalog_spec.lua`, `spec/database_spec.lua`,
-`spec/next/settings/content_spec.lua`, `spec/integration/help_coverage_spec.lua` (the help names it).
+`spec/next/settings/content_spec.lua`, `spec/integration/help_coverage_spec.lua` (the help names it). Its header button:
+`spec/next/vendor_spec.lua` ("its header": the order on retail and Classic, the title's room and the anchors with it;
+"Hide Known Items": the icon by state, the click, the settings window's change, the tooltip and its refresh under the
+pointer, the menu entry), `spec/next/settings/content_spec.lua` ("shows Hide Known Items again when the vendor's button
+changes it"), `spec/sonata/next_themes_spec.lua` (Default's glyphs, Make It So's textures).
 `spec/next/vendor_spec.lua` (the panel,
 no drags, its search box; header buttons per client, shown and enabled per vendor, the title's
 room, the game rule; opening, tabs and footers, button reuse, updates; "flashing Buyback as something is sold": a

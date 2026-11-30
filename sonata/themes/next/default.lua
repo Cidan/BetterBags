@@ -96,6 +96,9 @@ sonataNext:RegisterTheme({
     IconGuildRepair = "Interface\\AddOns\\BetterBags\\textures\\next\\icons\\guildrepair.png",
     -- The vendor's TradeSkillMaster button: two arrows passing, one window for the other.
     IconSwap = "Interface\\AddOns\\BetterBags\\textures\\next\\icons\\swap.png",
+    -- The vendor's Hide Known Items button, by its state: an eye while known items show, struck through while hidden.
+    IconKnown = "Interface\\AddOns\\BetterBags\\textures\\next\\icons\\known.png",
+    IconKnownHidden = "Interface\\AddOns\\BetterBags\\textures\\next\\icons\\knownhidden.png",
     -- The controls' glyphs: a dropdown's chevron, a menu's check, the search box's magnifier, a plus.
     IconChevron = "Interface\\AddOns\\BetterBags\\textures\\next\\icons\\chevron.png",
     IconBack = "Interface\\AddOns\\BetterBags\\textures\\next\\icons\\back.png",
@@ -430,6 +433,8 @@ sonataNext:RegisterTheme({
         repairAllButton = { Texture = "IconRepair" },
         guildRepairButton = { Texture = "IconGuildRepair" },
         tsmButton = { Texture = "IconSwap" },
+        knownButtonShown = { Texture = "IconKnown" },
+        knownButtonHidden = { Texture = "IconKnownHidden" },
       } },
   },
 

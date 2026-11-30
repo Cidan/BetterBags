@@ -300,7 +300,9 @@ close button included.
   button by state), `bankTabsButton`, `depositButton` (the Warbank), `depositGoldButton`,
   `withdrawGoldButton` (the guild bank's: renamed from `depositButton`/`withdrawButton`, which would
   have shared the Warbank's key), `filterButton`, `sellJunkButton`, `repairAllButton`,
-  `guildRepairButton`, `tsmButton` (the vendor's TradeSkillMaster button, `IconSwap`; tradeskillmaster.md §3). Default
+  `guildRepairButton`, `tsmButton` (the vendor's TradeSkillMaster button, `IconSwap`; tradeskillmaster.md §3),
+  `knownButtonShown` and `knownButtonHidden` (the vendor's Hide Known Items button by state, `IconKnown` an eye and
+  `IconKnownHidden` the eye struck through; next-vendor.md §10b). Default
   names its glyphs in `Textures` (`IconSettings`, `IconAnchor`, ...), so a
   theme can repoint one file for every use. The panels' button lists carry no art; a key the theme
   gives no icon is an error naming it (`SetHeaderIcon`), and every theme inherits Default's.

@@ -263,6 +263,18 @@ def swap():
     return union(line(3.0, 6.0, 16.4, 6.0), chevron(16.9, 6.0, 1, 0, 3.4),
                  line(17.0, 14.0, 3.6, 14.0), chevron(3.1, 14.0, -1, 0, 3.4))
 
+def eye():
+    # The vendor's Hide Known Items button, known items shown (next-vendor.md §10b): an eye, its lids meeting at its
+    # corners, its iris a ring.
+    upper = quad((2.4, 10.0), (10.0, 1.6), (17.6, 10.0), 20)
+    lower = quad((17.6, 10.0), (10.0, 18.4), (2.4, 10.0), 20)
+    return union(stroke(upper + lower[1:-1], True), ring(10.0, 10.0, 2.6))
+
+def eyeHidden():
+    # The same button, known items hidden: the eye struck through, cut away around the slash so the two stay apart.
+    slash = line(3.4, 3.4, 16.6, 16.6)
+    return union(cut(eye(), slash, 1.4), slash)
+
 # The controls' glyphs (next-settings.md): a dropdown's chevron, the settings window's Back, a menu's
 # check, a search box's magnifier, the plus of a button that makes something new, and a round switch's disc.
 
@@ -427,6 +439,7 @@ GLYPHS = {
     "small": shrink, "full": expand,
     "banktabs": tabs, "deposit": deposit, "withdraw": withdraw, "depositgold": depositGold, "withdrawgold": withdrawGold,
     "filter": filt, "selljunk": tag, "repair": repair, "guildrepair": guildRepair, "swap": swap,
+    "known": eye, "knownhidden": eyeHidden,
     "chevron": chevronDown, "back": chevronLeft, "check": check, "search": magnifier, "plus": plus,
     "circle": circle, "minimize": minimize, "maximize": maximize,
     "quiver": arrow, "ammopouch": cartridges, "soulbag": skull, "leatherworking": hide, "inscription": quill,

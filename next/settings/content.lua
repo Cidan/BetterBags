@@ -741,6 +741,12 @@ function content:OnEnable()
       settings:Refresh(ctx)
     end
   end)
+  -- Hide Known Items has a switch on the vendor's header too (next-vendor.md §10b), which may change it while it shows.
+  events:RegisterMessage('vendor/HideKnownChanged', function(ctx)
+    if settings:IsShown() then
+      settings:Refresh(ctx)
+    end
+  end)
 end
 
 -- What a plugin's AceConfig options are read with (AceConfigDialog-3.0's rules): these members are

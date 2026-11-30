@@ -1212,6 +1212,20 @@ describe("NextSettingsContent", function()
       assert.is_true(shown("Enable Guild Bank Window"))
     end)
 
+    -- The vendor's header button switches Hide Known Items (next-vendor.md §10b) while the page may show.
+    it("shows Hide Known Items again when the vendor's button changes it while the window shows", function()
+      local hide = false
+      override(db, "GetNextVendorHideKnown", function() return hide end)
+      settings:Open("vendor", "general")
+      render:Flush()
+      content:OnEnable()
+      local row = rowTitled("Hide Known Items")
+      assert.is_false(row.control:GetChecked())
+      hide = true
+      handlers["vendor/HideKnownChanged"](nil)
+      assert.is_true(row.control:GetChecked())
+    end)
+
     -- Hide Known Items (issue #1387): beside Enable Vendor Window, on the vendor's General tab only.
     it("shows Hide Known Items beside Enable Vendor Window, on the vendor's General tab only", function()
       settings:Open("general")
