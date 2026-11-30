@@ -474,8 +474,8 @@ describe("What each setting asks the bags for", function()
     local options, place
 
     before_each(function()
-      options = { pick = "highest", layout = "row", growX = "left", growY = "down", scale = 100, background = true,
-        hideInCombat = true }
+      options = { pick = "highest", conjuredFirst = true, layout = "row", growX = "left", growY = "down", scale = 100,
+        background = true, hideInCombat = true }
       place = { out = false }
       override(db, "GetNextFoodDrinkOption", function(_, name) return options[name] end)
       override(db, "SetNextFoodDrinkOption", function(_, name, value) options[name] = value end)
@@ -486,7 +486,8 @@ describe("What each setting asks the bags for", function()
       end)
     end)
 
-    for _, case in ipairs({ { "Bar Background", "background" }, { "Hide Bar in Combat", "hideInCombat" } }) do
+    for _, case in ipairs({ { "Conjured Items First", "conjuredFirst" }, { "Bar Background", "background" },
+      { "Hide Bar in Combat", "hideInCombat" } }) do
       it("saves " .. case[1] .. " on or off and tells the bar, reading nothing", function()
         local found = settings(case[1])
         assert.are.equal(1, #found)

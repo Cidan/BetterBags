@@ -28,11 +28,12 @@ local function isNestedBlock(line)
   return types ~= nil and types.NestedBlock ~= nil and line.type == types.NestedBlock
 end
 
--- markLine notes what a whole tooltip line says about the item: a toy ("Toy", TOY) or something
--- already known ("Already known", ITEM_SPELL_KNOWN). The joined text cannot tell a whole line from
--- words inside one. A recipe's tooltip holds the item it makes after a NestedBlock line, in the same
--- list (a retail dump: a toy recipe's tooltip has the toy's "Toy" line), so a toy line counts only
--- before it (nested). Returns marks, made the first time a line marks something.
+-- markLine notes what a whole tooltip line says about the item: a toy ("Toy", TOY), something
+-- already known ("Already known", ITEM_SPELL_KNOWN) or a conjured item ("Conjured Item", ITEM_CONJURED:
+-- the Food & Drink bar's Conjured Items First and the legacy auction house's answer read it). The joined
+-- text cannot tell a whole line from words inside one. A recipe's tooltip holds the item it makes after
+-- a NestedBlock line, in the same list (a retail dump: a toy recipe's tooltip has the toy's "Toy" line),
+-- so a toy line counts only before it (nested). Returns marks, made the first time a line marks something.
 ---@param marks? table
 ---@param text? string
 ---@param nested? boolean The line is in the nested item's lines.
@@ -47,6 +48,9 @@ local function markLine(marks, text, nested)
   elseif text == _G.ITEM_SPELL_KNOWN then
     marks = marks or {}
     marks.known = true
+  elseif text == _G.ITEM_CONJURED then
+    marks = marks or {}
+    marks.conjured = true
   end
   return marks
 end
@@ -71,8 +75,9 @@ end
 
 local LIMITED_DURATION = { "ITEM_DURATION_DAYS", "ITEM_DURATION_HOURS", "ITEM_DURATION_MIN", "ITEM_DURATION_SEC" }
 
--- markClassicLine also notes what keeps an item off the legacy auction house, for items:LegacyAuctionableOf: conjured,
--- a limited duration, a wrapped gift. Retail's scan leaves these out: its client answers for itself.
+-- markClassicLine also notes what else keeps an item off the legacy auction house, for items:LegacyAuctionableOf
+-- (markLine notes a conjured item): a limited duration, a wrapped gift. Retail's scan leaves these out: its client
+-- answers for itself.
 ---@param marks? table
 ---@param text? string
 ---@return table?
@@ -83,9 +88,7 @@ local function markClassicLine(marks, text)
   end
   local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
   local mark
-  if plain == _G.ITEM_CONJURED then
-    mark = "conjured"
-  elseif _G.ITEM_WRAPPED_BY and plain:find(linePattern(_G.ITEM_WRAPPED_BY)) then
+  if _G.ITEM_WRAPPED_BY and plain:find(linePattern(_G.ITEM_WRAPPED_BY)) then
     mark = "wrapped"
   else
     for _, name in ipairs(LIMITED_DURATION) do

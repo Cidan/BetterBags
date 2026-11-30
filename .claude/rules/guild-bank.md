@@ -171,8 +171,8 @@ request, until what the check answers is captured:
   `ERR_GUILD_BANK_QUEST_ITEM`, `ERR_GUILD_BANK_WRAPPED_ITEM` (the live client's strings,
   `Resources/GlobalStrings/enUS.lua` of Ketho/BlizzardInterfaceResources on its `live` branch; not under `.libraries`). The
   read holds whether an item is bound (`bindingInfo.bound`) and a quest item (`questInfo.isQuestItem`);
-  retail's tooltip scan records no conjured or wrapped mark (`data/tooltip.lua`, `markClassicLine`), so
-  it would have to.
+  retail's tooltip scan records a conjured mark (`data/tooltip.lua`, `markLine`, since #1379) but no
+  wrapped mark (`markClassicLine`), so it would have to.
 - A client without the check (TBC Anniversary, Mists: the `classic` and `classic_anniversary` branches'
   `BankDocumentation.lua` have no such function) never dimmed anything there.
 

@@ -242,6 +242,16 @@ describe("Constants Module Offsets", function()
     assert.are.equal("down", options.growY)
   end)
 
+  -- BetterBags Next's Food & Drink bar (food-drink.md §5). Conjured Items First is on by default (issue #1379: the
+  -- player asked for a toggle to opt out of it).
+  it("picks conjured food and drink first, then the highest item level, until told", function()
+    loadfile("core/constants.lua")("BetterBags")
+    local const = addon:GetModule("Constants")
+    local options = const.DATABASE_DEFAULTS.profile.nextFoodDrink
+    assert.are.equal("highest", options.pick)
+    assert.is_true(options.conjuredFirst)
+  end)
+
   -- Asked: "a toggle of 'clamp bags to screen', and it should default to off" (window.md §3a).
   it("leaves clamping the bags to the screen off by default", function()
     loadfile("core/constants.lua")("BetterBags")

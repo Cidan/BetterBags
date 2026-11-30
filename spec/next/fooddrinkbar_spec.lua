@@ -119,8 +119,8 @@ describe("NextFoodDrinkBar", function()
     tween:Init()
     motion:Init()
     bar.instance = nil
-    options = { pick = "highest", layout = "row", growX = "left", growY = "down", scale = 100, background = true,
-      hideInCombat = true }
+    options = { pick = "highest", conjuredFirst = true, layout = "row", growX = "left", growY = "down", scale = 100,
+      background = true, hideInCombat = true }
     place = { out = false }
     picks = {}
     home = { frame = CreateFrame("Frame", nil, UIParent), closing = false }

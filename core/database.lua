@@ -665,7 +665,7 @@ function DB:SetNextCurrencyTracker(out, x, y)
   end
 end
 
----@alias NextFoodDrinkOption "pick"|"layout"|"growX"|"growY"|"scale"|"background"|"hideInCombat"
+---@alias NextFoodDrinkOption "pick"|"conjuredFirst"|"layout"|"growX"|"growY"|"scale"|"background"|"hideInCombat"
 
 -- The values a Food & Drink option is checked against: the rule, the bar's layouts and the ways it grows
 -- (food-drink.md §5).
@@ -685,8 +685,9 @@ local function nextFoodDrinkOption(name)
 end
 
 -- GetNextFoodDrinkOption returns how BetterBags Next's Food & Drink bar picks and shows (food-drink.md §5): which item
--- level it picks ("highest" or "lowest"), its layout ("row" or "column"), which way it grows (growX "left" or "right",
--- growY "down" or "up"), its scale (percent), its background, and whether it hides in combat.
+-- level it picks ("highest" or "lowest"), whether conjured items come first (conjuredFirst), its layout ("row" or
+-- "column"), which way it grows (growX "left" or "right", growY "down" or "up"), its scale (percent), its background,
+-- and whether it hides in combat.
 ---@param name NextFoodDrinkOption
 ---@return any
 function DB:GetNextFoodDrinkOption(name)

@@ -121,12 +121,15 @@ overridden `Events` methods on teardown.
 
 ## 5. Line marks
 
-Besides the joined text, each scan notes the whole left lines equal to `TOY` ("Toy") or
-`ITEM_SPELL_KNOWN` ("Already known") as marks (`markLine`), cached with the text under the same key
+Besides the joined text, each scan notes the whole left lines equal to `TOY` ("Toy"),
+`ITEM_SPELL_KNOWN` ("Already known") or `ITEM_CONJURED` ("Conjured Item") as marks (`markLine`:
+`toy`, `known`, `conjured`), cached with the text under the same key
 (`self.marks`, kept 1:1 with `cache`: `RemoveFromCache` and `ClearCache` drop both) and returned as
 the second value of `GetTooltipText`, `GetGuildBankItemText` and `GetMerchantItemText`. A
-resolution re-scan replaces both. They feed the `toy` and `known` search fields
-(search-indexing.md §12). A bag slot's Classic scan also marks `conjured` (`ITEM_CONJURED`), `limited` (`ITEM_DURATION_*`) and `wrapped` (`ITEM_WRAPPED_BY`), for the legacy auction house's answer (search-indexing.md §18), matched by a pattern made from each client's string, whose wording and word order differ by locale (`linePattern`: colors, `|4` plurals, frFR's `|2` article, positional arguments); retail's scan leaves them out, since its client answers for itself. Coverage: `spec/tooltip_spec.lua` ("line marks").
+resolution re-scan replaces both. `toy` and `known` feed the search fields of those names
+(search-indexing.md §12); `conjured` feeds the Food & Drink bar's Conjured Items First on every client (food-drink.md
+§2, issue #1379; before it, only a Classic scan marked it) and the legacy auction house's answer. `ITEM_CONJURED` has no
+color codes on any client, so the raw line is compared. A bag slot's Classic scan also marks `limited` (`ITEM_DURATION_*`) and `wrapped` (`ITEM_WRAPPED_BY`), for the legacy auction house's answer (search-indexing.md §18), matched by a pattern made from each client's string, whose wording and word order differ by locale (`linePattern`: colors, `|4` plurals, frFR's `|2` article, positional arguments); retail's scan leaves them out, since its client answers for itself. Coverage: `spec/tooltip_spec.lua` ("line marks").
 
 ## 6. A scan made before the item's data loaded
 
