@@ -55,7 +55,7 @@ describe("Core Init and Enable flow", function()
       "Async", "Context", "Debug", "Form", "Bucket", "TooltipScanner", "Groups",
       "EquipmentSets", "BagButton", "ItemRowFrame", "Perf", "PerfSessions", "RenderRecorder", "Simulator", "Render", "Window", "Sonata", "NextSettings", "NextSettingsHelp", "NextSettingsContent", "Tabs", "ChangelogWindow", "NextBag", "NextBank", "NextVendor",
       "GuildBank", "NextGuildBank", "Automation", "Seller", "ProfessionShoppingList", "Currencies", "FoodDrink",
-      "QuestItems",
+      "QuestItems", "GW2UI",
       "NextShatter",
       "NextSmoke", "NextBats", "NextBeam", "NextPaper", "NextSheen"
     }
@@ -308,6 +308,19 @@ describe("Core Init and Enable flow", function()
     hooked.OnShow(ctx, _G.CharacterFrame)
     hooked.OnHide(ctx, _G.CharacterFrame)
     assert.are.same({ { "shown", ctx, _G.CharacterFrame }, { "hidden", ctx, _G.CharacterFrame } }, ran)
+  end)
+
+  -- GW2_UI's character window stands in for Blizzard's when it is in use (integrations/gw2ui.lua,
+  -- interaction-bags.md §6b): its integration is enabled after Blizzard's panel is hooked.
+  it("enables the GW2_UI integration after hooking Blizzard's Character panel", function()
+    local order = {}
+    addon.HookScript = function(obj, script)
+      if obj == _G.CharacterFrame then table.insert(order, script) end
+    end
+    addon:GetModule("GW2UI").Enable = spy.new(function() table.insert(order, "GW2UI") end)
+    addon:OnInitialize()
+    addon:OnEnable()
+    assert.are.same({ "OnShow", "OnHide", "GW2UI" }, order)
   end)
 
   -- Every sale goes through the seller (automation.md §3), which listens to merchants and their errors.

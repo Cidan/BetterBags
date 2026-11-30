@@ -443,6 +443,45 @@ describe("what the backpack does at an interaction", function()
       assert.is_true(shown)
     end)
 
+    -- Another addon's window stands in for the panel (GW2_UI's, integrations/gw2ui.lua, §6b): Blizzard's show and hide
+    -- count no more, and that window's own open and close go through CharacterPanelOpened and CharacterPanelClosed.
+    describe("replaced by another addon's window", function()
+      before_each(function()
+        choices.CharacterFrame = "openClose"
+      end)
+
+      it("ignores Blizzard's Character panel", function()
+        addon.ReplaceCharacterPanel()
+        assert.are.equal("replaced", showPanel())
+        assert.are.same({}, later)
+        assert.is_false(shown)
+        shown = true
+        assert.are.equal("replaced", hidePanel())
+        assert.is_true(shown)
+      end)
+
+      it("opens and closes the backpack with that window, and holds it open at an interaction", function()
+        addon.ReplaceCharacterPanel()
+        assert.are.equal("opened", addon.CharacterPanelOpened(nil))
+        run()
+        assert.is_true(shown)
+        open("Merchant")
+        close("Merchant")
+        assert.is_true(shown, "that window is still open")
+        assert.are.equal("closed", addon.CharacterPanelClosed(nil))
+        run()
+        assert.is_false(shown)
+      end)
+
+      it("counts a Blizzard panel open before as closed", function()
+        showPanel()
+        addon.ReplaceCharacterPanel()
+        open("Merchant")
+        close("Merchant")
+        assert.is_false(shown)
+      end)
+    end)
+
     describe("with an interaction window open", function()
       before_each(function()
         choices.CharacterFrame = "openClose"

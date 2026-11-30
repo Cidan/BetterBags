@@ -282,6 +282,7 @@ integrations\tradeskillmaster.lua
 integrations\masque.lua
 integrations\simpleitemlevel.lua
 integrations\quickfind.lua
+integrations\gw2ui.lua
 
 core\bagsystem.lua
 core\init.lua

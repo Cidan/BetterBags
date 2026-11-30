@@ -16,6 +16,9 @@ paths:
   - "spec/core/constants_spec.lua"
   - "spec/database_spec.lua"
   - "spec/integration/character_panel_spec.lua"
+  - "integrations/gw2ui.lua"
+  - "spec/integrations/gw2ui_spec.lua"
+  - "spec/helpers/gw2ui.lua"
 ---
 # What the Backpack Does at an Interaction
 
@@ -207,12 +210,89 @@ built here (2026-11-29), with the overlap rule below.
   `ToggleCharacter` alone, which the gamepad support does not act on (its radial flag is set only by
   `ToggleBackpack_Combined`). The radial's open and the panel's in the same frame open it once: the second finds
   `backpackShouldOpen` cleared, or the backpack already open.
-- **Other addons:** GW2_UI shows its own character window instead and sets `CharacterFrame`'s `OnShow` script to hide it
-  (`Games/*/Character/*.lua`), which drops BetterBags' `OnShow` hook when it runs after it; the `OnHide` hook remains, so
-  set to Open and Close, each opening of GW2_UI's window (a show and a hide of `CharacterFrame`) closes the backpack.
-  The setting does not follow GW2_UI's window and is Leave Alone by default; not built for.
+- **Other addons:** GW2_UI's character window stands in for the panel (§6b).
 - **One interaction at a time:** `openInteraction` stores one name. Two followed interactions open at once, the newer
   hiding first, would leave none recorded; the interaction manager runs one at a time, and both handover orders are
   covered.
 - **Measured and inferred:** nothing captured in game (no game client here); the returns are there for the first
   capture of a player's report.
+
+## 6b. GW2_UI's character window
+
+Asked (2026-11-29): "can you add gw2 ui support for this as well?". Before, the setting did not follow GW2_UI's window.
+
+- **Why Blizzard's panel shows nothing then:** with GW2_UI's character window in use (its `windows.character` setting),
+  GW2_UI shows `GwCharacterWindow` instead (`Games/Shared/Character/windowBase.lua`), sets `CharacterFrame`'s `OnShow`
+  to `HideUIPanel(CharacterFrame)` (`Games/{Mainline,Forever}/Character/paperdoll.lua`,
+  `Games/ClassicShared/Character/heroPanel.lua` `KeepCharacterFrameHidden`), hooks `ToggleCharacter` to open its own
+  window, and binds the Character Info key to its window's secure button (`SetOverrideBinding`, `click_OnEvent`): the
+  key calls no `ToggleCharacter`, and `CharacterFrame` neither shows nor hides.
+- **The window:** a secure frame (`GwCharacterWindowTemplate`: state, attribute and show/hide handler templates) whose
+  `windowpanelopen` attribute selects a panel. Its handler (`GW.BuildCharacterWindowAttributeChangedHandler`) shows the
+  selected panel's tab container, then hides every other container, then shows the window when it is not visible; `nil`
+  hides the window and leaves the containers' flags as they are. Every open, close and tab switch goes through it, in
+  combat too (secure clicks and bindings). The containers (`windowsList` `FrameName`, `Games/*/Character/windowManager.lua`)
+  are children of the window with `CharWindow` (the window) and `TabFrame` set by `GW.LoadCharacter`.
+- **The tabs followed** (`CHARACTER_TABS`, `integrations/gw2ui.lua`): those standing in for Blizzard's Character panel's tabs
+  (`CHARACTERFRAME_SUBFRAMES`: retail Character, Reputation, Currency; Forever adds PvP rank, Skills, Statistics; Classic Era
+  Character, pet, Reputation, Skills, Honor; Wrath Currency in place of Honor): `GwPaperDollDetailsFrame` (GW2_UI's
+  Character tab, whose pages are Skills, Honor and the pet), `GwReputationDetailsFrame`, the currency tab
+  (`GwCurrencyDetailsFrame` on retail and Forever, `GwCurrencyFrame` on Wrath and Mists) and Forever's
+  `GwStatisticsDetailsFrame`. A frame counts only with `CharWindow` set to the window: Wrath and Mists make a
+  `GwCurrencyDetailsFrame` inside their currency tab, whose own flag stays set. Not followed: the spellbook, talents,
+  glyphs and professions tabs, and Wrath's PvP tab: Blizzard's interface shows each in a window of its own. So a switch from
+  the Character tab to the spellbook closes the backpack (Open and Close), and back opens it.
+- **Followed by own flags** (`GW2UI:Update`, run from each `OnShow` and `OnHide` of the window and those tabs): open is the
+  window's own shown flag and any followed tab's. Only a change calls `addon.CharacterPanelOpened` or
+  `addon.CharacterPanelClosed` (core/hooks.lua): a switch between two followed tabs (the new one shown before the old one
+  hides) changes nothing, and a parent's hide (a movie hiding `UIParent`) leaves every flag set, so no parent flag is
+  needed here. The hooks are `addon.HookScript`, as GW2_UI's own on the same window (`escape:Show()` from its `OnShow`).
+- **Blizzard's panel replaced:** `addon.ReplaceCharacterPanel` (called once the window is followed) makes `CharacterFrame`'s
+  handlers return `"replaced"` and counts the panel closed until GW2_UI's window opens. `CharacterFrame` still shows for a
+  moment whenever `ToggleCharacter` runs (GW2_UI's `OnShow` hides it), and for good when GW2_UI's Outfitter or MyRolePlay
+  button opens it (`hideCharframe = false`); neither counts.
+- **When the window appears:** `GW.LoadCharacter` makes it at GW2_UI's login (`PLAYER_LOGIN`; Classic Era its
+  `ADDON_LOADED`, always before BetterBags' `OnEnable`), before or after BetterBags' `OnEnable` elsewhere. GW2_UI embeds no
+  AceAddon and loads before BetterBags (its optional dependency), so with no Ace addon loaded before GW2_UI, GW2_UI's
+  `PLAYER_LOGIN` handler runs first; on Forever its professions tab calls `C_AddOns.LoadAddOn("Blizzard_Professions")`
+  (load on demand there), whose `ADDON_LOADED` has AceAddon enable BetterBags part way through `GW.LoadCharacter`, before
+  the reputation, currency and statistics tabs exist. So `GW2UI:Enable` attaches on the next frame (`C_Timer.After(0)`), and
+  after each `GW2_ADDON.LoadCharacter` (`GW2_ADDON = GW`, `Core/init.lua`). In a fight GW2_UI queues the call
+  (`GW.CombatQueue:Queue("load_character_window", GW.LoadCharacter)`) by the function `GW.LoadCharacter` is then, and runs it
+  from a 0.1 s ticker that skips in combat, 5 queued entries a tick (`Core/API/utils.lua`), not on `PLAYER_REGEN_ENABLED`. A
+  login queued before the hook (always on Classic Era) calls the original, which no hook sees, so each `PLAYER_REGEN_ENABLED`
+  starts `GW2UI:LookAfterFight`: a look at once, then every 0.25 s out of combat, 40 in all (10 s), until it attaches.
+  Found by the bug review: one look on the frame after the event came before the ticker, and nothing was followed until
+  the next fight ended. With GW2_UI's character tab off, the window (made for its spellbook or talents) has none of the
+  followed tabs: `"blizzard"`, and Blizzard's panel stays in use, as GW2_UI leaves it.
+- **Not built for (the bug review; nothing seen in a client):** the window closed while `UIParent` is hidden fires no
+  `OnHide`, so it counts open until its next show and hide (the UI hidden in a fight with the window open, then its key's
+  toggle-close); Blizzard's panel behaves alike (§6). A Blizzard panel open as a late attach replaces it (a login in a fight
+  with `CharacterFrame` opened during it) counts closed, so with Open and Close the backpack it opened stays open when it
+  closes.
+- **Not built for (the second review, of the timing; no order seen in a client):**
+  - A fight that ends between GW2_UI's `ADDON_LOADED` login and BetterBags' `PLAYER_LOGIN` (Classic Era only) with the
+    unhooked call queued: no `PLAYER_REGEN_ENABLED` reaches BetterBags, and the window is followed after the next fight.
+    Running `LookAfterFight` from `Enable`'s next frame would cover it.
+  - 40 looks cover about 480 calls queued ahead of the window's at 0.1 s a tick (the review's simulation); GW2_UI's login
+    queues far fewer (its estimate: under 250, one entry per key). If frames take 0.25 s or more, each look covers one
+    tick (inferred). Reading `GW2_ADDON.CombatQueue.byKey.load_character_window` would end the count, but it is GW2_UI's
+    internal state, which differs across its releases; not taken.
+  - With GW2_UI making no window at all (every window setting off), each fight's end runs 40 lookups of
+    `GwCharacterWindow`; the dump reads `"waiting"`.
+  - A fight starting within 0.25 s of the ticker making the window would hook its secure frames in combat (`Attach` runs
+    before `LookAfterFight`'s combat check); whether the client allows `HookScript` there was not confirmed.
+- **Returns and dump** (data-driven.md): `Enable` returns `"not loaded"` or `"waiting"`, `Attach` and `LookAfterFight` the
+  state (`"waiting"`, `"blizzard"`, `"attached"`), `Update` returns `"unchanged"` or what it called returned, and `/bbdb`'s dump records `GW2UI:Dump()` as
+  `debugDumpExtras.gw2ui` (loaded, state, and once attached whether it counted the window open and each frame's own flag).
+- **Measured and inferred:** nothing captured in game (no game client here); built from GW2_UI's source
+  (`.libraries/GW2_UI`, commit 78c4eeec, 2026-11-25). Coverage: `spec/integrations/gw2ui_spec.lua` over the stand-in
+  `spec/helpers/gw2ui.lua` (made from that source: `GW.LoadCharacter` with its fight queue, the attribute handler's order,
+  and the client's `OnShow`/`OnHide` for each frame whose visibility changed, which the frame mock does not run): retail's
+  tabs, Forever's statistics and spellbook, Wrath's currency child and PvP, a window already open as it attaches, a
+  parent's hide, the window made after BetterBags enables, part way through `GW.LoadCharacter`, and from the combat queue's
+  ticker after a fight in both orders and behind 30 other queued calls, the looks after a fight (their delays) and none in
+  one, the character tab off, one attach, the returns and the dump;
+  `spec/core/interaction_bags_spec.lua` ("replaced by another addon's window"), `spec/core/init_spec.lua` (enabled after
+  Blizzard's panel is hooked), `spec/integration/character_panel_spec.lua` (both designs on the whole addon) and
+  `spec/frames/debug_window_spec.lua` (the dump).

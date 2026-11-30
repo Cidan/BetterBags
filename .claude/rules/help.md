@@ -176,7 +176,9 @@ paragraphs of 40 to 70 words, two questions, four keywords) dropped round 2 to 8
 move searches for other articles off third place too (`item-order`, `next-size`, `groups`). Kept: a heading, three
 paragraphs of 17 to 28 words and the keyword "character panel", with no question: 72.3% / 90.5%, 71.5% / 90.0% and
 72.3% / 85.8%. Measured with a throwaway copy of this spec that writes each search's rank, run on the change and on the
-last commit.
+last commit. Its GW2_UI sentence (23 words, interaction-bags.md §6b) left all three unchanged. Rebased onto Conjured Items First, Hide Known Items and
+the removal of bag chaining (#1379, #1387, #1380): 72.8% / 90.5%, 71.3% / 90.0% and 72.0% / 85.8%, against 72.8% / 90.7%,
+71.3% / 90.0% and 72.0% / 85.8% without the Character Panel text; every floor kept.
 
 On round 3, a question, a short search and a search with a typo find their article first about 89% of the time; a
 symptom ("my bags keep...") 56%, WoW slang 60%, and those are most of what misses: a word search cannot tell what a

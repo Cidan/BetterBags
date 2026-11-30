@@ -888,6 +888,7 @@ articles:Define({
     { heading = L:G("Character Panel Behavior") },
     { text = L:G("Defaulting to Leave Alone, Character Panel applies those three choices across every tab of the Character panel.") },
     { text = L:G("When the Character panel and an interaction window are open, closing either leaves your Backpack open if the other is set to Open and Close or Open Only.") },
+    { text = L:G("When GW2_UI replaces the Character panel, Character Panel controls your Backpack only on the Character, Reputation, Currency, and (on WoW: Forever) Statistics tabs.") },
     { text = L:G("On WoW: Forever, set Character Panel to Open and Close or Open Only so choosing Character in the gamepad radial menu always opens your Backpack.") },
     { heading = L:G("Available Windows") },
     { text = L:G("Each setting in the Interactions section is shown only on game clients that include that window.") },

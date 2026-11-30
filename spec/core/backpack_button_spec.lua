@@ -58,7 +58,7 @@ describe("Bag-bar backpack button click", function()
       "QuickFind", "Refresh", "ItemLoader", "Views",
       "Async", "Context", "Debug", "Form", "Bucket", "TooltipScanner", "Groups",
       "EquipmentSets", "BagButton", "ItemRowFrame", "Perf", "PerfSessions", "RenderRecorder", "Simulator", "Render", "Window", "Sonata", "NextSettings", "NextSettingsHelp", "NextSettingsContent", "Tabs", "ChangelogWindow", "NextBag", "NextBank", "NextVendor",
-      "GuildBank", "NextGuildBank", "Automation", "Seller", "Currencies", "FoodDrink", "NextShatter",
+      "GuildBank", "NextGuildBank", "Automation", "Seller", "Currencies", "FoodDrink", "GW2UI", "NextShatter",
       "NextSmoke", "NextBats", "NextBeam", "NextPaper", "NextSheen"
     }
     for _, name in ipairs(modules) do

@@ -6,7 +6,7 @@
 local WholeAddon = dofile("spec/helpers/whole_addon.lua")
 
 describe("the backpack with the Character panel on the whole addon", function()
-  local handle, timers
+  local handle, timers, standIn
 
   after_each(function()
     if handle then
@@ -14,6 +14,11 @@ describe("the backpack with the Character panel on the whole addon", function()
     end
     handle = nil
     timers = nil
+    -- After the whole addon's restore, which puts back every global as it was when the addon loaded, the stand-in's too.
+    if standIn then
+      standIn:Restore()
+    end
+    standIn = nil
   end)
 
   -- A frame clock: every timer waits until the test runs it.
@@ -56,7 +61,9 @@ describe("the backpack with the Character panel on the whole addon", function()
   end
 
   ---@param design "classic"|"next"
-  local function start(design)
+  ---@param gw2? table GW2_UI's stand-in (spec/helpers/gw2ui.lua), its window made before BetterBags enables.
+  local function start(design, gw2)
+    if gw2 then gw2:Load() end
     local gameMenu = CreateFrame("Frame")
     gameMenu:Hide()
     handle = WholeAddon.Load({
@@ -118,6 +125,32 @@ describe("the backpack with the Character panel on the whole addon", function()
         frames()
         hidePanel()
         assert.is_false(isOpen(backpack), "closed with the panel")
+        assert.are.same({}, handle.errors)
+      end)
+
+      -- GW2_UI's character window stands in for Blizzard's (integrations/gw2ui.lua, interaction-bags.md §6b): its
+      -- Character, Reputation and Currency tabs open and close the backpack, its others and Blizzard's panel do not.
+      it("opens and closes the backpack with GW2_UI's character window, set to Open and Close", function()
+        local gw2 = dofile("spec/helpers/gw2ui.lua")
+        standIn = gw2.New({ tabs = gw2.TABS.mainline })
+        local addon = start(design, standIn)
+        local backpack = addon.Bags.Backpack
+        addon:GetModule("Database"):SetInteractionBags("CharacterFrame", "openClose")
+        standIn:Open("paperdoll")
+        frames()
+        assert.is_true(isOpen(backpack), "opened with GW2_UI's Character tab")
+        standIn:Open("professions")
+        frames()
+        assert.is_false(isOpen(backpack), "closed on its Professions tab")
+        standIn:Open("reputation")
+        frames()
+        assert.is_true(isOpen(backpack), "opened with its Reputation tab")
+        showPanel()
+        hidePanel()
+        assert.is_true(isOpen(backpack), "Blizzard's hidden panel counts no more")
+        standIn:Open(nil)
+        frames()
+        assert.is_false(isOpen(backpack), "closed with the window")
         assert.are.same({}, handle.errors)
       end)
 

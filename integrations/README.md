@@ -14,6 +14,7 @@ The integrations module provides seamless compatibility with popular World of Wa
   - [Profession Shopping List](#profession-shopping-list-professionshoppinglistlua)
   - [TradeSkillMaster](#tradeskillmaster-tradeskillmasterlua)
   - [QuickFind](#quickfind-quickfindlua)
+  - [GW2_UI](#gw2_ui-gw2uilua)
 - [Integration Architecture](#integration-architecture)
 - [Usage](#usage)
 - [Adding New Integrations](#adding-new-integrations)
@@ -246,6 +247,46 @@ QuickFind:RegisterSource({ name = 'BetterBags Items', get = function() return qu
   settings page, on by default) switches at once: while it is off the source is empty (`GetItemResults`) and
   no login message is printed
 
+### GW2_UI (`gw2ui.lua`)
+
+Applies the Character Panel setting (General > Interactions, `.claude/rules/interaction-bags.md` §6b) to GW2_UI's character
+window, which GW2_UI shows in place of Blizzard's Character panel (`CharacterFrame`) while its character window setting
+is on.
+
+**Features:**
+- The backpack opens and closes with GW2_UI's window on the tabs that stand in for the Character panel's: Character
+  (its pages included: Skills, Honor, the pet), Reputation, Currency, and Statistics on WoW: Forever
+- Its spellbook, talents, glyphs, professions and Wrath PvP tabs are windows of their own in Blizzard's interface: opening
+  the window on one of them opens nothing, and switching to one counts as the panel closing
+- Blizzard's `CharacterFrame`, which GW2_UI hides as it shows, counts no more (`addon.ReplaceCharacterPanel`)
+
+**Key Components:**
+```lua
+-- GW2_UI's namespace (Core/init.lua) and the function that makes its window (Games/Shared/Character/windowBase.lua)
+GW2_ADDON.LoadCharacter
+-- its window and the tab containers it makes in it, each with CharWindow set to the window
+GwCharacterWindow, GwPaperDollDetailsFrame, GwReputationDetailsFrame, GwCurrencyDetailsFrame / GwCurrencyFrame,
+GwStatisticsDetailsFrame
+```
+
+**Behavior:**
+- Nothing without GW2_UI (`GW2_ADDON` absent), and nothing with GW2_UI's character tab off: Blizzard's panel stays in use
+- Follows the window once it exists: on the frame after `Enable`, after each `GW2_ADDON.LoadCharacter`, or after a fight
+  ends, looking every 0.25 s for up to 10 s (GW2_UI makes the window from its combat queue's ticker when the login happens
+  in a fight)
+- Reads the window's and those tabs' own shown flags after each of their `OnShow` and `OnHide`, and calls
+  `addon.CharacterPanelOpened` or `addon.CharacterPanelClosed` only when the result changed: a switch between two of
+  those tabs, or a movie hiding `UIParent`, changes nothing
+
+**Methods:**
+| Method | Description | Parameters | Returns |
+|--------|-------------|------------|---------|
+| `Enable()` | Wait for the window (`core/init.lua` calls it after hooking `CharacterFrame`) | - | `"not loaded"`, `"waiting"` |
+| `Attach()` | Hook the window and the followed tabs once they exist | - | `"waiting"`, `"blizzard"`, `"attached"` |
+| `LookAfterFight(tries)` | Look for the window, then every 0.25 s out of combat, up to `tries` times | `number` | the state `Attach` found |
+| `Update(ctx)` | Read whether the window is open on a followed tab, and apply a change | `Context` | `"unchanged"`, or what the call returned |
+| `Dump()` | What it follows, for `/bbdb`'s dump (`debugDumpExtras.gw2ui`) | - | `table` |
+
 ## Integration Architecture
 
 ### Automatic Detection
@@ -282,7 +323,7 @@ end)
 
 Integrations are automatic and require no configuration:
 
-1. **Install the third-party addon** (ConsolePort, Masque, Pawn, SimpleItemLevel, Profession Shopping List, TradeSkillMaster, or QuickFind)
+1. **Install the third-party addon** (ConsolePort, Masque, Pawn, SimpleItemLevel, Profession Shopping List, TradeSkillMaster, QuickFind, or GW2_UI)
 2. **Load BetterBags** - Integration automatically detects and activates
 3. **Check chat** - Confirmation message appears when integration loads
 
