@@ -163,4 +163,6 @@ reasoning about it can suggest a cause; it does not establish one.
   ("That food's level is not high enough for your pet"). Coverage: `spec/debug/itemprobe_spec.lua` ("records whether the
   pet can eat the item", "records the pet, the spell targeting an item and the item context"),
   `spec/frames/debug_window_spec.lua` ("dumps each backpack item"), `spec/debug/perf_sessions_spec.lua` ("the pet and a
-  spell targeting an item"). Not captured yet.
+  spell targeting an item"). Not captured yet. The fixes it was built for were then made without a capture, at the
+  user's request (feed-pet.md); `items:OnPetChanged` returns what it did (`"unchanged"`, `"not feeding"`, `"asked"`), so
+  the same capture shows them working.

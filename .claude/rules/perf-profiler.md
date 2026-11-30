@@ -226,7 +226,8 @@ A stall BetterBags cannot see into (the sort's, refresh-scheduler.md §6) needs 
   (`Blizzard_Game/Mainline/EventImplementation.lua` on the forever branch; other windows trigger `ItemContextChanged` as
   they show and hide, and `ENCHANT_SPELL_SELECTED` through `ItemButtonUtil.OpenAndFilterBags`), so the
   `Items.ResolveItemContextMatchResult` calls after a `[pet] UNIT_PET` or a `[pet] UNIT_HEALTH` show whether anything asked
-  once the pet appeared, and `[pet] UI_ERROR_MESSAGE` the client refusing a food. Every event is in the API documentation
+  once the pet appeared (`Items.OnPetChanged` returns what BetterBags' own watcher did, feed-pet.md §3), and
+  `[pet] UI_ERROR_MESSAGE` the client refusing a food. Every event is in the API documentation
   of every branch here; of the APIs, `C_Spell.GetTargetSpellID`, `C_PetInfo.CanPetEatItem`, `GetPetFoodTypes` and
   `GetPetHappiness` are documented only in Forever's (the `C_PetInfo` namespace is on every branch).
   - **Cost** (bug review): the events are registered on every client and for every class, so any capture has `[pet]`

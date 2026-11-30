@@ -26,7 +26,7 @@ globals = {
 	"DISABLED_FONT_COLOR",
 	"SetPortraitTexture",
 	"UnitExists",
-	-- Whether the hunter pet is dead (debug/perf/sessions.lua, PetState)
+	-- Whether the hunter pet is dead (data/items.lua, OnPetChanged; debug/perf/sessions.lua, PetState)
 	"UnitIsDead",
 	-- The guild bank (data/guildbank.lua, BetterBags Next's guild bank)
 	"GuildBankFrame",
