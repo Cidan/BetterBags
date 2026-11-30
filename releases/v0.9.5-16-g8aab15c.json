@@ -1,0 +1,23 @@
+{
+  "id": 1796018391,
+  "version": "v0.9.5-16-g8aab15c",
+  "channel": "alpha",
+  "date": "2026-11-30",
+  "from": "ce20604f290293972a1b33ca7768e0d84144de20",
+  "to": "8aab15ce6e374efa912651e443ea2f249224a014",
+  "headline": "Bag chaining, the title ribbon, and title-row sparkles and shimmer are removed from BetterBags Next.",
+  "entries": [
+    {
+      "category": "Improved",
+      "title": "Removed bag chaining in BetterBags Next",
+      "details": "Full Size Bags remain at their screen edges; left-clicking a title no longer moves a panel. Small Bags no longer attach, move together, or lock together, and unlocked bags show both resize grips. Removed the Animation tab Braid option, companions' interactions option, and Chaining Bags help article.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Removed title ribbon and title sparkles in BetterBags Next",
+      "details": "Panels in BetterBags Next no longer display the title ribbon, title-row sparkles, Title Shimmer, or the gold glow beside the title. Inner-side edge sparkles, small title-glow sparkles, pulsing cloud glow, and title hover glow remain. Title Ribbon and Title Shimmer are removed from the Animation tab.",
+      "clients": []
+    }
+  ]
+}
