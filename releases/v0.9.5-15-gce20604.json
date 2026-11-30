@@ -1,0 +1,25 @@
+{
+  "id": 1796009953,
+  "version": "v0.9.5-15-gce20604",
+  "channel": "alpha",
+  "date": "2026-11-30",
+  "from": "20f18e51917b44a1b35b4fc0579ca5381743763f",
+  "to": "ce20604f290293972a1b33ca7768e0d84144de20",
+  "headline": "Added a Hide Known Items toggle to BetterBags Next's vendor window and excluded crafted item lines when checking recipe tooltips.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Hide Known Items in BetterBags Next's vendor window",
+      "details": "Toggle Hide Known Items under Vendor \u003e General (off by default) or the vendor header eye button or menu entry. When enabled, Buy omits collected heirlooms and Already known items while leaving Shopping List items visible, or displays \"This vendor sells only items already known\" when none remain.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Ignore crafted item lines in recipe tooltip checks",
+      "details": "The Toy mark and the known search field across bags, the guild bank, and the vendor now exclude crafted item lines in recipe tooltips, so recipes no longer match as a toy or as known from the item they craft.",
+      "clients": [
+        "Retail"
+      ]
+    }
+  ]
+}
