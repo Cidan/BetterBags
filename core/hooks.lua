@@ -46,6 +46,16 @@ if addon.hasWarbank then
   interactionEvents[Enum.PlayerInteractionType.AccountBanker] = "AccountBanker"
 end
 
+-- The interaction whose window is open, by its name in interactionEvents, or nil. A window's hide clears only its own
+-- name: walking from a mailbox to a vendor, the vendor's show can come before the mailbox's hide.
+local openInteraction = nil
+
+-- Whether Blizzard's Character panel (CharacterFrame) is open on any of its tabs, and whether its last hide was its
+-- parent's (a movie hides UIParent; Alt+Z closes every window first), whose next show is the parent's too
+-- (interaction-bags.md §6).
+local characterPanelOpen = false
+local characterPanelHiddenByParent = false
+
 -- SetBlizzardBankType sets the bank type of Blizzard's hidden BankPanel, which decides where
 -- right-click deposits go. Its own function so the profiler measures it: inline Blizzard calls
 -- are not measured (perf-profiler.md §2). Do not inline it.
@@ -123,6 +133,7 @@ function addon.OpenInteractionWindow(ctx, _, interactionType)
     addon.atAuctionHouse = true
   end
   addon.atInteracting = true
+  openInteraction = name
   -- Left alone, the backpack is recalculated for the window here, as opening it would have (OnUpdate).
   if database:GetInteractionBags(name) == "none" then
     events:SendMessage(ctx, 'bags/Rederive', interactionRecalculation())
@@ -141,12 +152,73 @@ function addon.CloseInteractionWindow(ctx, _, interactionType)
   addon.atInteracting = false
   addon.atWarbank = false
   addon.atAuctionHouse = false
+  if openInteraction == name then
+    openInteraction = nil
+  end
   events:SendMessage(ctx, 'bags/Rederive', interactionRecalculation())
   if database:GetInteractionBags(name) ~= "openClose" then
     return
   end
+  -- The Character panel is still open and opens the backpack: it closes with the panel.
+  if characterPanelOpen and database:GetInteractionBags("CharacterFrame") ~= "none" then
+    return
+  end
   addon.backpackShouldClose = true
   events:SendMessageLater(ctx, 'bags/OpenClose')
+end
+
+-- CharacterPanelShown runs as Blizzard's Character panel (CharacterFrame) shows, on any of its tabs (hooked in
+-- addon:OnEnable): the backpack opens unless the panel is set to Leave Alone, saved as "CharacterFrame" beside the
+-- interactions (interaction-bags.md §6). The panel dims nothing in the bags, so it sends no recalculation and leaves
+-- atInteracting as it is. A backpack already open is asked nothing: at an interaction, opening it again sends the
+-- interaction's recalculation (OnUpdate), whose resetLayout sorts the backpack afresh. A close asked for in the same
+-- frame (an interaction's hide) is still overridden by the open. It returns what it did: "opened", "unchanged" (Leave
+-- Alone), "already open" or "parent" (the show of a parent that hid the panel, which opens nothing).
+---@param ctx Context
+---@return string
+function addon.CharacterPanelShown(ctx)
+  if characterPanelHiddenByParent then
+    characterPanelHiddenByParent = false
+    return "parent"
+  end
+  characterPanelOpen = true
+  if database:GetInteractionBags("CharacterFrame") == "none" then
+    return "unchanged"
+  end
+  local backpack = addon.Bags.Backpack
+  if backpack:IsShown() and not backpack:IsClosing() and not addon.backpackShouldClose then
+    return "already open"
+  end
+  debug:Log("Interaction", "CharacterPanelShown")
+  addon.backpackShouldOpen = true
+  events:SendMessageLater(ctx, 'bags/OpenClose')
+  return "opened"
+end
+
+-- CharacterPanelHidden runs as the Character panel hides: set to Open and Close, the backpack closes, unless an
+-- interaction window that opens the backpack is still open, which closes it as that window closes. It returns what it
+-- did: "closed", "unchanged" (Open Only or Leave Alone), "interaction" (left open for that window) or "parent" (its
+-- own shown flag still set: a parent hid it, which closes nothing).
+---@param ctx Context
+---@param frame Frame CharacterFrame
+---@return string
+function addon.CharacterPanelHidden(ctx, frame)
+  if frame:IsShown() then
+    characterPanelHiddenByParent = true
+    return "parent"
+  end
+  characterPanelHiddenByParent = false
+  characterPanelOpen = false
+  if database:GetInteractionBags("CharacterFrame") ~= "openClose" then
+    return "unchanged"
+  end
+  if openInteraction ~= nil and database:GetInteractionBags(openInteraction) ~= "none" then
+    return "interaction"
+  end
+  debug:Log("Interaction", "CharacterPanelHidden")
+  addon.backpackShouldClose = true
+  events:SendMessageLater(ctx, 'bags/OpenClose')
+  return "closed"
 end
 
 ---@param ctx Context

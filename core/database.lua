@@ -236,9 +236,10 @@ local function interactionName(name)
   end
 end
 
--- GetInteractionBags returns what the backpack does at an interaction, by its name in Enum.PlayerInteractionType
--- (interaction-bags.md): "openClose" (it opens with the interaction's window and closes with it), "open" (it opens,
--- and stays open after) or "none" (it is left as it is). Opened and closed at every interaction until told otherwise.
+-- GetInteractionBags returns what the backpack does at an interaction, by its name in Enum.PlayerInteractionType,
+-- or with Blizzard's Character panel, "CharacterFrame" (interaction-bags.md): "openClose" (it opens with the window
+-- and closes with it), "open" (it opens, and stays open after) or "none" (it is left as it is). Opened and closed at
+-- every interaction, and left as it is with the Character panel, until the player picks otherwise.
 ---@param name string
 ---@return InteractionBags
 function DB:GetInteractionBags(name)

@@ -10,8 +10,13 @@ describe("Core Init and Enable flow", function()
   local oldModules
   local oldAddons
   local oldCCVar
+  local oldCharacterFrame
 
   before_each(function()
+    -- Blizzard's Character panel, made at startup on every client (CharacterFrame.xml: parent UIParent, hidden).
+    oldCharacterFrame = rawget(_G, "CharacterFrame")
+    _G.CharacterFrame = CreateFrame("Frame", nil, UIParent)
+    _G.CharacterFrame:Hide()
     oldBags = addon.Bags
     addon.Bags = {}
     originalUISpecialFrames = _G.UISpecialFrames
@@ -166,6 +171,7 @@ describe("Core Init and Enable flow", function()
     _G.UISpecialFrames = originalUISpecialFrames
     addon._bindingFrame = oldBindingFrame
     _G.C_CVar = oldCCVar
+    _G.CharacterFrame = oldCharacterFrame
 
     -- Restore modules
     addon.modules = {}
@@ -277,6 +283,31 @@ describe("Core Init and Enable flow", function()
     addon:OnEnable()
     assert.spy(f.Init).was.called(1)
     assert.spy(f.Enable).was.called(1)
+  end)
+
+  -- What the backpack does with Blizzard's Character panel (interaction-bags.md §6, #1378): its show and hide, on any of
+  -- its tabs, through addon.HookScript (no handler runs once the settings shut down, initialization.md §7), each looked
+  -- up by name as it runs, so a capture's call trace records it (perf-profiler.md §2).
+  it("follows Blizzard's Character panel as it shows and hides", function()
+    local hooked = {}
+    addon.HookScript = function(obj, script, func)
+      if obj == _G.CharacterFrame then
+        hooked[script] = func
+      end
+    end
+    addon:OnInitialize()
+    addon:OnEnable()
+    assert.is_function(hooked.OnShow)
+    assert.is_function(hooked.OnHide)
+    local saved = { addon.CharacterPanelShown, addon.CharacterPanelHidden }
+    local ran = {}
+    addon.CharacterPanelShown = function(ctx, frame) table.insert(ran, { "shown", ctx, frame }) end
+    addon.CharacterPanelHidden = function(ctx, frame) table.insert(ran, { "hidden", ctx, frame }) end
+    finally(function() addon.CharacterPanelShown, addon.CharacterPanelHidden = saved[1], saved[2] end)
+    local ctx = {}
+    hooked.OnShow(ctx, _G.CharacterFrame)
+    hooked.OnHide(ctx, _G.CharacterFrame)
+    assert.are.same({ { "shown", ctx, _G.CharacterFrame }, { "hidden", ctx, _G.CharacterFrame } }, ran)
   end)
 
   -- Every sale goes through the seller (automation.md §3), which listens to merchants and their errors.

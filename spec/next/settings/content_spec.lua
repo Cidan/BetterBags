@@ -439,7 +439,7 @@ describe("NextSettingsContent", function()
           "animateItemMovement [classic]" } },
         { "General", "Interactions", { "interactionTrade", "interactionBank", "interactionWarbank", "interactionVendor",
           "interactionMail", "interactionAuctionHouse", "interactionGuildBank", "interactionVoidStorage",
-          "interactionScrapper", "interactionItemUpgrade" } },
+          "interactionScrapper", "interactionItemUpgrade", "interactionCharacter" } },
         { "General", "Search", { "inBagSearch", "enterToMakeCategory [classic]" } },
         { "General", "Items", { "upgradeProvider", "newItemDuration", "categorySell", "questItemsInQuestSection" } },
         { "General", "What's New", { "changelogOnLogin" } },
@@ -449,7 +449,8 @@ describe("NextSettingsContent", function()
     -- Only the interactions the player's client has (interaction-bags.md): the Warband bank where there is one, the
     -- guild bank where there is one, Void Storage on Cataclysm and Mists Classic (patch 4.3.0 to 11.2.0 on retail),
     -- the Scrapper on retail (8.0.1), Item Upgrade on retail and Mists Classic (Blizzard_ItemUpgradeUI's game types).
-    -- WoW: Forever runs retail's code in Vanilla's world (camelot-forever.md).
+    -- WoW: Forever runs retail's code in Vanilla's world (camelot-forever.md). Blizzard's Character panel is on every
+    -- client (#1378).
     it("lists only the interactions the player's client has", function()
       local section
       for _, s in ipairs(pages:Sections(pages:Get("general").tabs[1])) do
@@ -471,16 +472,17 @@ describe("NextSettingsContent", function()
         return out
       end
       assert.are.same({ "Trade", "Bank", "Warbank", "Vendor", "Mail", "AuctionHouse", "GuildBank", "Scrapper",
-        "ItemUpgrade" }, listed({ isRetail = true, hasWarbank = true, hasGuildBank = true }), "retail")
-      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse" },
+        "ItemUpgrade", "Character" }, listed({ isRetail = true, hasWarbank = true, hasGuildBank = true }), "retail")
+      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "Character" },
         listed({ isRetail = true, isForever = true }), "WoW: Forever")
-      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "GuildBank", "VoidStorage", "ItemUpgrade" },
-        listed({ isMists = true, hasGuildBank = true }), "Mists Classic")
-      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "GuildBank", "VoidStorage" },
+      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "GuildBank", "VoidStorage", "ItemUpgrade",
+        "Character" }, listed({ isMists = true, hasGuildBank = true }), "Mists Classic")
+      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "GuildBank", "VoidStorage", "Character" },
         listed({ isCata = true, hasGuildBank = true }), "Cataclysm Classic")
-      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "GuildBank" },
+      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "GuildBank", "Character" },
         listed({ isBCC = true, hasGuildBank = true }), "TBC Classic")
-      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse" }, listed({ isClassic = true }), "Classic Era")
+      assert.are.same({ "Trade", "Bank", "Vendor", "Mail", "AuctionHouse", "Character" }, listed({ isClassic = true }),
+        "Classic Era")
     end)
 
     -- Asked: "all the enable/disable toggles in general need to move to a general tab in each respective bag menu", and
@@ -677,7 +679,8 @@ describe("NextSettingsContent", function()
           end
         end
       end
-      -- The general pages' 39 (the Animation tab's Title Shimmer gone with the point glow, Braid and Title Ribbon with chaining;
+      -- The general pages' 40 (Character Panel the latest, #1378, after the ten Interactions; the Animation tab's Title
+      -- Shimmer gone with the point glow, Braid and Title Ribbon with chaining;
       -- Quest Items in Quest Section the latest before, quest-items.md; the ten Interactions before it,
       -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
@@ -688,7 +691,7 @@ describe("NextSettingsContent", function()
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 6 (its switch, Hide Known Items beside it, #1387, and its Size tab).
-      assert.are.equal(39 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
+      assert.are.equal(40 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.

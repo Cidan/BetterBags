@@ -858,7 +858,8 @@ articles:Define({
   keywords = { L:G("auto open"), L:G("open bags"), L:G("close bags"), L:G("vendor"), L:G("mailbox"), L:G("trade"),
     L:G("auction house"), L:G("open and close"), L:G("leave alone"), L:G("interactions"),
     L:G("mailbox bags"), L:G("vendor open"),
-    L:G("pop up"), L:G("pops up"), L:G("opens by itself"), L:G("on its own")
+    L:G("pop up"), L:G("pops up"), L:G("opens by itself"), L:G("on its own"),
+    L:G("character panel")
   },
   questions = { L:G("How do I stop my bags opening at the mailbox?"), L:G("Why do my bags open at a vendor?"),
     L:G("How do I stop my backpack from opening on its own?"),
@@ -873,7 +874,7 @@ articles:Define({
   },
   settings = { "interactionTrade", "interactionBank", "interactionWarbank", "interactionVendor", "interactionMail",
     "interactionAuctionHouse", "interactionGuildBank", "interactionVoidStorage", "interactionScrapper",
-    "interactionItemUpgrade" },
+    "interactionItemUpgrade", "interactionCharacter" },
   related = { "auto-sell", "bank-basics" },
   body = {
     { heading = L:G("Behavior Choices") },
@@ -884,10 +885,14 @@ articles:Define({
       L:G("Leave Alone leaves your Backpack as it is when the interaction window opens and closes; if your Backpack is already open, BetterBags still updates item dimming and stack unmerging during the visit and clears those updates afterward."),
     } },
     { text = L:G("Under any Interactions choice, pressing Escape still closes your Backpack.") },
+    { heading = L:G("Character Panel Behavior") },
+    { text = L:G("Defaulting to Leave Alone, Character Panel applies those three choices across every tab of the Character panel.") },
+    { text = L:G("When the Character panel and an interaction window are open, closing either leaves your Backpack open if the other is set to Open and Close or Open Only.") },
+    { text = L:G("On WoW: Forever, set Character Panel to Open and Close or Open Only so choosing Character in the gamepad radial menu always opens your Backpack.") },
     { heading = L:G("Available Windows") },
     { text = L:G("Each setting in the Interactions section is shown only on game clients that include that window.") },
     { list = {
-      L:G("Trade, Bank, Vendor, Mailbox, and Auction House appear on every game client."),
+      L:G("Trade, Bank, Vendor, Mailbox, Auction House, and Character Panel appear on every game client."),
       L:G("Warband Bank appears only on clients with a Warband bank (Retail, excluding WoW: Forever)."),
       L:G("Guild Bank appears only on clients with a guild bank."),
       L:G("Void Storage appears only on Cataclysm Classic and Mists of Pandaria Classic."),
@@ -899,6 +904,7 @@ articles:Define({
     { setting = "interactionVendor" },
     { setting = "interactionMail" },
     { setting = "interactionAuctionHouse" },
+    { setting = "interactionCharacter" },
     { open = { page = "general", tab = "main", text = L:G("Open Interactions Settings") } },
     { see = "auto-sell" },
     { see = "bank-basics" },

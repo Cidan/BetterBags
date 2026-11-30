@@ -3,6 +3,7 @@
 -- window opens the backpack and closes it again (Open and Close, the default: what it always did), only opens
 -- it (Open Only), or leaves it as it is (Leave Alone). Asked: #471 ("a toggle added to turn off bags closing
 -- when leaving an NPC") and #755 (no auto open and no auto close on some interactions, trade among them).
+-- Blizzard's Character panel has the same three choices (#1378), Leave Alone by default.
 
 local addon = LibStub("AceAddon-3.0"):GetAddon("BetterBags")
 
@@ -41,6 +42,7 @@ describe("what the backpack does at an interaction", function()
     for _, name in ipairs(NAMES) do
       choices[name] = "openClose"
     end
+    choices.CharacterFrame = "none"
     StubBetterBagsModule("Database").GetInteractionBags = function(_, name)
       assert.is_not_nil(choices[name], "asked about " .. tostring(name))
       return choices[name]
@@ -65,6 +67,7 @@ describe("what the backpack does at an interaction", function()
       Show = function() shown = true end,
       Hide = function() shown = false end,
       IsShown = function() return shown end,
+      IsClosing = function() return false end,
     } }
 
     loadfile("core/hooks.lua")("BetterBags")
@@ -263,6 +266,254 @@ describe("what the backpack does at an interaction", function()
         assert.is_true(handOver("MailInfo", "Merchant", closeFirst))
       end)
     end
+  end)
+
+  -- Blizzard's Character panel (CharacterFrame, on any of its tabs), saved as "CharacterFrame" beside the interactions
+  -- (#1378). Its window dims nothing in the bags, so it sends no recalculation and leaves atInteracting as it is. While
+  -- the panel and an interaction window are both open, the backpack closes only once neither of them that opens it is
+  -- open.
+  describe("the Character panel", function()
+    -- Stands in for CharacterFrame: its own shown flag stays set when only its parent hid it (a movie hides UIParent,
+    -- MovieFrameMixin:OnShow; Alt+Z closes every window first, CloseAllWindows in the TOGGLEUI binding).
+    local panel
+
+    before_each(function()
+      panel = { shown = false }
+      function panel:IsShown() return self.shown end
+    end)
+
+    local function showPanel()
+      panel.shown = true
+      local did = addon.CharacterPanelShown(nil, panel)
+      run()
+      return did
+    end
+
+    local function hidePanel()
+      panel.shown = false
+      local did = addon.CharacterPanelHidden(nil, panel)
+      run()
+      return did
+    end
+
+    -- The panel's OnHide and then its OnShow as its parent hides it and shows it again, its own flag set all along.
+    local function parentHidesAndShows()
+      local hid = addon.CharacterPanelHidden(nil, panel)
+      run()
+      local showed = addon.CharacterPanelShown(nil, panel)
+      run()
+      return hid, showed
+    end
+
+    it("leaves the backpack as it is until the player picks otherwise", function()
+      assert.are.equal("unchanged", showPanel())
+      assert.are.same({}, later, "nothing sent as it shows")
+      assert.is_false(shown, "not opened")
+      shown = true
+      assert.are.equal("unchanged", hidePanel())
+      assert.are.same({}, later, "nothing sent as it hides")
+      assert.is_true(shown, "not closed")
+      assert.is_false(addon.backpackShouldOpen)
+      assert.is_false(addon.backpackShouldClose)
+    end)
+
+    it("opens the backpack with the panel and closes it with it, set to Open and Close", function()
+      choices.CharacterFrame = "openClose"
+      assert.are.equal("opened", showPanel())
+      assert.is_true(shown)
+      assert.are.equal("closed", hidePanel())
+      assert.is_false(shown)
+    end)
+
+    it("closes a backpack the player opened first, set to Open and Close, as every interaction does", function()
+      choices.CharacterFrame = "openClose"
+      shown = true
+      showPanel()
+      hidePanel()
+      assert.is_false(shown)
+    end)
+
+    it("opens the backpack, and leaves it open after, set to Open Only", function()
+      choices.CharacterFrame = "open"
+      showPanel()
+      assert.is_true(shown)
+      assert.are.equal("unchanged", hidePanel())
+      assert.is_true(shown, "still open")
+      assert.is_false(addon.backpackShouldClose)
+    end)
+
+    it("reads the choice as the panel shows and again as it hides", function()
+      choices.CharacterFrame = "openClose"
+      showPanel()
+      choices.CharacterFrame = "open"
+      hidePanel()
+      assert.is_true(shown, "changed to Open Only while it showed")
+    end)
+
+    it("sends no recalculation and leaves the interaction state as it is", function()
+      choices.CharacterFrame = "openClose"
+      showPanel()
+      hidePanel()
+      assert.are.same({}, rederives())
+      assert.is_false(addon.atInteracting)
+    end)
+
+    it("opens the backpack recalculated for a vendor the player is at", function()
+      choices.CharacterFrame, choices.Merchant = "openClose", "none"
+      open("Merchant")
+      sent = {}
+      showPanel()
+      assert.is_true(shown)
+      assert.are.same({ RECALCULATION }, rederives())
+      assert.is_true(addon.atInteracting, "still at the vendor")
+    end)
+
+    -- Found by the bug review: opening it again at a vendor sent the vendor's recalculation (OnUpdate), whose
+    -- resetLayout dropped the backpack's kept item gaps and sorted it afresh.
+    for _, choice in ipairs({ "openClose", "open" }) do
+      it("asks nothing of a backpack already open at a vendor, so its layout stays, set to " .. choice, function()
+        choices.CharacterFrame = choice
+        open("Merchant")
+        assert.is_true(shown)
+        sent = {}
+        assert.are.equal("already open", showPanel())
+        assert.are.same({}, later)
+        assert.are.same({}, rederives())
+        assert.is_true(shown)
+      end)
+    end
+
+    -- Found by the second review: no spec held a backpack sliding out (BetterBags Next's Hide, 0.24 s) as closed.
+    it("opens a backpack that is sliding out", function()
+      choices.CharacterFrame = "open"
+      shown = true
+      addon.Bags.Backpack.IsClosing = function() return true end
+      assert.are.equal("opened", showPanel())
+    end)
+
+    it("opens the backpack an interaction's hide is closing in the same frame", function()
+      choices.CharacterFrame = "openClose"
+      open("Merchant")
+      addon.CloseInteractionWindow(nil, nil, Enum.PlayerInteractionType.Merchant)
+      panel.shown = true
+      assert.are.equal("opened", addon.CharacterPanelShown(nil, panel))
+      run()
+      assert.is_true(shown)
+    end)
+
+    -- Its own show counts it as open whatever its choice, so a choice changed while it is open applies.
+    it("counts the panel as open under Leave Alone, so Open and Close chosen while it is open keeps a vendor's close",
+      function()
+        showPanel()
+        choices.CharacterFrame = "openClose"
+        open("Merchant")
+        close("Merchant")
+        assert.is_true(shown, "the panel is open and now set to Open and Close")
+      end)
+
+    it("counts no interaction that opened behind the game menu, which BetterBags does not follow", function()
+      choices.CharacterFrame = "openClose"
+      _G.GameMenuFrame = { IsShown = function() return true end }
+      addon.OpenInteractionWindow(nil, nil, Enum.PlayerInteractionType.Merchant)
+      _G.GameMenuFrame = { IsShown = function() return false end }
+      showPanel()
+      assert.are.equal("closed", hidePanel())
+      assert.is_false(shown)
+    end)
+
+    -- What a BetterBags Next panel does when only a parent hid it (panelProto:OnHidden, hiddenByParent).
+    it("neither closes nor opens the backpack when only the panel's parent hides it and shows it again", function()
+      choices.CharacterFrame = "openClose"
+      showPanel()
+      local hid, showed = parentHidesAndShows()
+      assert.are.same({ "parent", "parent" }, { hid, showed })
+      assert.is_true(shown, "not closed by the parent's hide")
+      shown = false
+      parentHidesAndShows()
+      assert.is_false(shown, "a backpack the player closed is not opened again")
+    end)
+
+    it("closes the backpack at the panel's own close after its parent showed it again, and opens it at the next", function()
+      choices.CharacterFrame = "openClose"
+      showPanel()
+      parentHidesAndShows()
+      assert.are.equal("closed", hidePanel())
+      assert.is_false(shown)
+      assert.are.equal("opened", showPanel())
+      assert.is_true(shown)
+    end)
+
+    describe("with an interaction window open", function()
+      before_each(function()
+        choices.CharacterFrame = "openClose"
+      end)
+
+      for _, choice in ipairs({ "openClose", "open" }) do
+        it("leaves the backpack open as the panel closes at a vendor set to " .. choice, function()
+          choices.Merchant = choice
+          open("Merchant")
+          showPanel()
+          assert.are.equal("interaction", hidePanel())
+          assert.is_true(shown, "the vendor's window is still open")
+          close("Merchant")
+          assert.are.equal(choice == "openClose", not shown, "the vendor's own choice as it closes")
+        end)
+
+        it("leaves the backpack open as a vendor set to Open and Close closes with the panel set to " .. choice,
+          function()
+            choices.CharacterFrame = choice
+            showPanel()
+            open("Merchant")
+            close("Merchant")
+            assert.is_true(shown, "the panel is still open")
+            hidePanel()
+            assert.are.equal(choice == "openClose", not shown, "the panel's own choice as it closes")
+          end)
+      end
+
+      it("closes the backpack with the panel at a vendor set to Leave Alone", function()
+        choices.Merchant = "none"
+        open("Merchant")
+        showPanel()
+        assert.are.equal("closed", hidePanel())
+        assert.is_false(shown)
+      end)
+
+      it("closes the backpack with a vendor while the panel is set to Leave Alone", function()
+        choices.CharacterFrame = "none"
+        showPanel()
+        open("Merchant")
+        close("Merchant")
+        assert.is_false(shown)
+      end)
+
+      it("leaves the backpack open while the panel's parent hid it and a vendor closes", function()
+        showPanel()
+        open("Merchant")
+        addon.CharacterPanelHidden(nil, panel)
+        close("Merchant")
+        assert.is_true(shown, "the panel is still open, under its hidden parent")
+      end)
+
+      -- Walking from a mailbox to a vendor, the vendor's show first: the mailbox's hide ends the mailbox, not the vendor.
+      it("counts the next window as open when it showed before the last one hid", function()
+        open("MailInfo")
+        addon.OpenInteractionWindow(nil, nil, Enum.PlayerInteractionType.Merchant)
+        addon.CloseInteractionWindow(nil, nil, Enum.PlayerInteractionType.MailInfo)
+        run()
+        showPanel()
+        assert.are.equal("interaction", hidePanel())
+        assert.is_true(shown, "at the vendor")
+      end)
+
+      it("closes the backpack with the panel once the vendor has closed", function()
+        open("Merchant")
+        close("Merchant")
+        showPanel()
+        assert.are.equal("closed", hidePanel())
+        assert.is_false(shown)
+      end)
+    end)
   end)
 
   it("asks nothing about an interaction it does not follow", function()

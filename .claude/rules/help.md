@@ -170,6 +170,14 @@ the questions were dropped: rounds 1, 2 and 3 at 72.5% / 90.7%, 71.5% / 90.0% an
 under `/tmp` loading the articles as `quality_spec.lua` does, run from a `git archive` of HEAD with `libs` linked) and
 compare, adding one piece of the text at a time.
 
+Before the Character Panel setting (#1378, interaction-bags.md §6) the three rounds stood at 72.8% / 90.7%, 71.8% / 90.0%
+and 72.3% / 86.0%: round 2's first three exactly on its floor. The Interactions article's first text for it (three
+paragraphs of 40 to 70 words, two questions, four keywords) dropped round 2 to 89.2%: a longer article and new words
+move searches for other articles off third place too (`item-order`, `next-size`, `groups`). Kept: a heading, three
+paragraphs of 17 to 28 words and the keyword "character panel", with no question: 72.3% / 90.5%, 71.5% / 90.0% and
+72.3% / 85.8%. Measured with a throwaway copy of this spec that writes each search's rank, run on the change and on the
+last commit.
+
 On round 3, a question, a short search and a search with a typo find their article first about 89% of the time; a
 symptom ("my bags keep...") 56%, WoW slang 60%, and those are most of what misses: a word search cannot tell what a
 symptom means. `spec/help/quality_spec.lua` keeps every round at least what it finds now, less a little (the floors were

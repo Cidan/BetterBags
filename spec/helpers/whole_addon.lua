@@ -266,6 +266,10 @@ function WholeAddon.Load(opts)
   end
   -- Blizzard's combined bags start hidden (Mainline/ContainerFrame.xml: hidden="true").
   ContainerFrameCombinedBags:Hide()
+  -- Blizzard's Character panel, whose show and hide BetterBags hooks at startup (Mainline/CharacterFrame.xml and
+  -- Camelot/CharacterFrame.xml: parent="UIParent" hidden="true").
+  setGlobal("CharacterFrame", CreateFrame("Frame", "CharacterFrame", UIParent))
+  CharacterFrame:Hide()
   for i = 1, 13 do setGlobal("ContainerFrame" .. i, CreateFrame("Frame", "ContainerFrame" .. i)) end
   local bagBar = { unpack(BAG_BAR_BUTTONS) }
   if forever then table.insert(bagBar, "KeyRingButton") end
