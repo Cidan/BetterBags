@@ -142,6 +142,10 @@ reasoning about it can suggest a cause; it does not establish one.
   300 units past the screen's left), not from a capture. The saved variables record each Next corner's screen (`nextSmallCorners[kind].width`, `.height`). Added with the fix for
   issue #1383, which was reproduced in specs from the report (a bag placed at the right of an ultrawide screen, then a smaller
   window); not captured yet: no game client here.
+- **GW2_UI's character window** (interaction-bags.md §6b): the dump stores `debugDumpExtras.gw2ui` (`GW2UI:Dump()`: whether
+  GW2_UI is loaded, whether its window is followed, and then whether it counted the window open and the window's and each
+  followed tab's own shown flag), and `GW2UI:Enable`, `Attach` and `Update` return what they did. Added with the Character
+  Panel setting's GW2_UI support, built from GW2_UI's source with no game client here. Not captured yet.
 - **What the quest log answered** (quest-items.md §6): the dump stores `debugDumpExtras.questItems`
   (`QuestItems:Dump()`: the setting, the generation, the Quest class's name, the API that listed the log, its shown
   entries, each quest's objectives as `C_QuestLog.GetQuestObjectives` returned them and the item names read from them),

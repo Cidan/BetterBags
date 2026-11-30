@@ -73,9 +73,9 @@ Manages all persistent data storage and settings using AceDB-3.0.
 - **Category Management**: Custom category creation, deletion, and item assignment
 - **Filter Settings**: Category filters, stacking options, sorting preferences
 - **Item Settings**: Item level display, new item marking, item locking, and per-character max item level tracking (emits `itemLevel/MaxChanged` for color refresh)
-- **Interactions**: what the backpack does at each interaction, by its name in `Enum.PlayerInteractionType`
-  (`GetInteractionBags`, `SetInteractionBags`: `"openClose"` by default, `"open"`, `"none"`;
-  `.claude/rules/interaction-bags.md`)
+- **Interactions**: what the backpack does at each interaction, by its name in `Enum.PlayerInteractionType`, and
+  with Blizzard's Character panel, `"CharacterFrame"` (`GetInteractionBags`, `SetInteractionBags`: `"openClose"` by
+  default, `"none"` for the Character panel, `"open"`; `.claude/rules/interaction-bags.md`)
 - **Design and Integration Switches**: `GetNextEnabled`; BetterBags Next's vendor and guild bank windows
   (`GetNextVendorEnabled`, `GetNextGuildBankEnabled`, `.claude/rules/next-bagsystem.md` §11g); the QuickFind
   integration (`GetQuickFindEnabled`, `.claude/rules/quickfind.md`); each on by default but BetterBags Next
@@ -123,6 +123,9 @@ Manages UI hooks and interaction with the default Blizzard interface.
   opens it, or leaves it unchanged, as the player picks per interaction (`DB:GetInteractionBags`, General >
   Interactions, `.claude/rules/interaction-bags.md`); every one recalculates the bags for the window as it opens
   and closes
+- Responds to Blizzard's Character panel (`CharacterPanelShown`, `CharacterPanelHidden`, hooked on `CharacterFrame`
+  by `init.lua`) with the same three choices, Leave Alone by default; while the panel and an interaction window are
+  both open, the backpack closes only once neither of them that opens it is open (interaction-bags.md §6)
 - Forces hiding of Blizzard bag frames
 - Manages button highlight states
 - Coordinates bag opening/closing with game events
@@ -137,7 +140,8 @@ Main initialization module that coordinates addon startup.
 - Sets up keybinding overrides
 - Creates main bag instances (Backpack and Bank)
 - Initializes all submodules in correct order
-- Registers core event handlers
+- Registers core event handlers, and hooks Blizzard's `CharacterFrame` (`OnShow`, `OnHide`) for the Character Panel
+  setting (`.claude/rules/interaction-bags.md` §6)
 - Manages compatibility with other addons via `applyCompat()`
 
 #### Addon Compatibility Checks (`applyCompat`)

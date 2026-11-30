@@ -469,7 +469,7 @@ define('newItemDuration', {
 local interactionChoices = { ["Open and Close"] = "openClose", ["Open Only"] = "open", ["Leave Alone"] = "none" }
 
 ---@param id string
----@param name string The interaction's name in Enum.PlayerInteractionType.
+---@param name string The interaction's name in Enum.PlayerInteractionType, or "CharacterFrame" (the Character panel).
 ---@param title string
 ---@param opening string What the player does, for the description ("you talk to a vendor").
 ---@param keywords string[]
@@ -506,6 +506,9 @@ interactionOption('interactionScrapper', 'ScrappingMachine', 'Scrapper', 'you us
   { 'interaction', 'open', 'close', 'scrapper', 'scrapping machine' })
 interactionOption('interactionItemUpgrade', 'ItemUpgrade', 'Item Upgrade', 'you upgrade an item',
   { 'interaction', 'open', 'close', 'item upgrade', 'upgrade' })
+-- Blizzard's Character panel (interaction-bags.md §6, #1378), on every client.
+interactionOption('interactionCharacter', 'CharacterFrame', 'Character Panel', 'you open the Character panel',
+  { 'interaction', 'open', 'close', 'character', 'character panel', 'paper doll', 'equipment', 'gear' })
 
 --[[
 -- Each bag

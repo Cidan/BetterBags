@@ -105,7 +105,8 @@ const.DATABASE_DEFAULTS = {
     clampBagsToScreen = false,
     interactionBags = { TradePartner = "openClose", Banker = "openClose", AccountBanker = "openClose",
       Merchant = "openClose", MailInfo = "openClose", Auctioneer = "openClose", GuildBanker = "openClose",
-      VoidStorageBanker = "openClose", ScrappingMachine = "openClose", ItemUpgrade = "openClose" },
+      VoidStorageBanker = "openClose", ScrappingMachine = "openClose", ItemUpgrade = "openClose",
+      CharacterFrame = "none" },
     nextEnabled = false,
     nextVendorEnabled = true,
     nextVendorHideKnown = false,
@@ -716,6 +717,11 @@ describe("Database", function()
       assert.are.equal("none", DB:GetInteractionBags("Merchant"))
       DB:SetInteractionBags("Merchant", "openClose")
       assert.are.equal("openClose", DB:GetInteractionBags("Merchant"))
+      -- Blizzard's Character panel (#1378), saved beside them: left as it is until the player picks otherwise.
+      assert.are.equal("none", DB:GetInteractionBags("CharacterFrame"))
+      DB:SetInteractionBags("CharacterFrame", "openClose")
+      assert.are.equal("openClose", DB:GetInteractionBags("CharacterFrame"))
+      assert.are.equal("openClose", DB:GetInteractionBags("Banker"), "each its own")
       assert.has_error(function() DB:GetInteractionBags("Innkeeper") end)
       assert.has_error(function() DB:SetInteractionBags("Innkeeper", "open") end)
       assert.has_error(function() DB:SetInteractionBags("Merchant", "close") end)

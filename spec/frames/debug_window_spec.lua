@@ -34,6 +34,8 @@ local gamepad = stubModule("Gamepad")
 gamepad.Dump = gamepad.Dump or function() return { available = false } end
 local questItems = stubModule("QuestItems")
 questItems.Dump = questItems.Dump or function() return { enabled = false } end
+local gw2ui = stubModule("GW2UI")
+gw2ui.Dump = gw2ui.Dump or function() return { loaded = false, state = "not loaded" } end
 perfSessions.GetArmedLoads = perfSessions.GetArmedLoads or function() return 0 end
 perfSessions.ArmDiagnostics = perfSessions.ArmDiagnostics or function() end
 ResetModuleStub("ItemProbe", "debug/itemprobe.lua")
@@ -239,12 +241,15 @@ describe("DebugWindow", function()
     override(itemProbe, "Client", function() return { version = "12.1.5" } end)
     override(gamepad, "Dump", function() return { available = true, on = true, shown = { "BetterBagsNextBackpack" } } end)
     override(questItems, "Dump", function() return { enabled = true, needed = { "Wolf Pelt" } } end)
+    override(gw2ui, "Dump", function() return { loaded = true, state = "attached", open = false } end)
     local dump = debugWindow.contentFrames[3]
     dump.dumpButton:GetScript("OnClick")(dump.dumpButton)
     -- WoW: Forever's gamepad interface (integrations/gamepad.lua): what the gamepad support knows.
     assert.are.same({ available = true, on = true, shown = { "BetterBagsNextBackpack" } }, extras.gamepad)
     -- The quest log's objectives as the client answered them (data/questitems.lua, quest-items.md).
     assert.are.same({ enabled = true, needed = { "Wolf Pelt" } }, extras.questItems)
+    -- GW2_UI's character window, when Character Panel follows it (integrations/gw2ui.lua, interaction-bags.md §6b).
+    assert.are.same({ loaded = true, state = "attached", open = false }, extras.gw2ui)
     assert.are.same({ asked = "0_1" }, stored["0_1"].apiProbe)
     assert.are.equal(42, stored["0_1"].itemInfo.itemID, "the item as BetterBags read it, as before")
     assert.is_nil(stored["0_2"].apiProbe, "an empty slot has nothing to ask about")

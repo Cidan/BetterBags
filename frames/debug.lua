@@ -318,6 +318,9 @@ function debugWindow:CreateDumpFrame()
         questItems = addon:GetModule('QuestItems'):Dump(),
         -- The hunter pet and what decides the dimming for Feed Pet (issue #1385).
         pet = itemProbe:Pet(),
+        -- GW2_UI's character window, when Character Panel follows it in place of Blizzard's (integrations/gw2ui.lua,
+        -- interaction-bags.md §6b).
+        gw2ui = addon:GetModule('GW2UI'):Dump(),
       }
       -- The bank's items exist only while it is open.
       local bankInfo = itemsModule.slotInfo[const.BAG_KIND.BANK]

@@ -192,6 +192,11 @@ on the next frame:
 
 Nothing on the mouse style.
 
+Blizzard's Character panel (interaction-bags.md §6): the Character entry's `ToggleCharacter` shows `CharacterFrame`, whose
+`OnShow` hook opens the backpack as well unless Character Panel is set to Leave Alone (once: the second request finds
+`backpackShouldOpen` cleared). Closing the panel from the entry runs `ToggleCharacter` alone, which nothing here acts on;
+only Character Panel set to Open and Close closes the backpack then.
+
 ## 8. Diagnostics
 
 `Gamepad:Dump()` goes in `/bbdb`'s dump (`debugDumpExtras.gamepad`, data-driven.md): the style, the restriction,

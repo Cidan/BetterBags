@@ -63,6 +63,9 @@ local simpleItemLevel = addon:GetModule('SimpleItemLevel')
 ---@class QuickFindIntegration: AceModule
 local quickfind = addon:GetModule('QuickFind')
 
+---@class GW2UI: AceModule
+local gw2ui = addon:GetModule('GW2UI')
+
 ---@class Refresh: AceModule
 local refresh = addon:GetModule('Refresh')
 
@@ -460,6 +463,12 @@ function addon:OnEnable()
 
   events:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', self.OpenInteractionWindow)
   events:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_HIDE', self.CloseInteractionWindow)
+  -- What the backpack does with Blizzard's Character panel, made at startup on every client (interaction-bags.md §6).
+  -- Each handler is looked up as it runs, so a capture's call trace records it (perf-profiler.md §2).
+  addon.HookScript(CharacterFrame, "OnShow", function(ctx, frame) addon.CharacterPanelShown(ctx, frame) end)
+  addon.HookScript(CharacterFrame, "OnHide", function(ctx, frame) addon.CharacterPanelHidden(ctx, frame) end)
+  -- GW2_UI's character window, which stands in for Blizzard's when it is in use (integrations/gw2ui.lua, §6b).
+  gw2ui:Enable()
 
   events:RegisterMessage('items/RefreshBackpack/Done', function(ctx, slotInfo)
     ---@cast slotInfo +SlotInfo
