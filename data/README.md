@@ -373,9 +373,12 @@ Which items BetterBags Next's Food & Drink bar selects (`.claude/rules/food-drin
   casts when used (`C_Item.GetItemSpell`): its name compared with what the client calls three reference spells in its
   own language (Food 433, Drink 430, Food & Drink 369166, read once with `C_Spell.GetSpellName`), and a mage's conjured
   food by its spell ID (it is named Refreshment, as buff food is). Only consumables count; buff food and alcohol never do.
-- **The pick**: `FoodDrink:Picks()` is `{ food = pick?, drink = pick? }`, each the stack of the item the rule selects
-  (`nextFoodDrink.pick`: the highest or lowest item level; then the lower item ID; of that item, the smallest stack) with
-  the count of every stack of it.
+- **The pick**: `FoodDrink:Picks()` returns `{ food = pick?, drink = pick? }`, where each pick is the stack of the
+  selected item and the count of every stack of that item. Selection order: with `nextFoodDrink.conjuredFirst` on
+  (default on), a conjured item (whose `itemInfo.tooltipMarks.conjured` is true, set by `TooltipScanner` on every
+  client when a tooltip line equals `ITEM_CONJURED`, "Conjured Item") before any non-conjured item; then
+  `nextFoodDrink.pick` (highest or lowest item level); then the lower item ID; of that item, the smallest stack,
+  then the first bag and slot.
 - **When**: on every committed read of the backpack (`items/RefreshBackpack/Done`) and `fooddrink/OptionsChanged`;
   `fooddrink/Changed` is sent only when a pick changed. In combat nothing changes, and one read is delayed until combat ends
   (`Async:AfterCombat`).

@@ -133,8 +133,8 @@ const.DATABASE_DEFAULTS = {
     nextCurrency = { capBars = false, gains = true, hideEmpty = true, itemsEverywhere = true, layout = "row",
       scale = 100, background = true, hideInCombat = false, growX = "left", growY = "down" },
     nextCurrencyTracker = { out = false },
-    nextFoodDrink = { pick = "highest", layout = "row", growX = "left", growY = "down", scale = 100, background = true,
-      hideInCombat = true },
+    nextFoodDrink = { pick = "highest", conjuredFirst = true, layout = "row", growX = "left", growY = "down", scale = 100,
+      background = true, hideInCombat = true },
     nextFoodDrinkBar = { out = false },
     showBagButton = true,
     enableBankBag = true,
@@ -665,10 +665,13 @@ describe("Database", function()
 
     -- The Food & Drink bar (food-drink.md §5).
     describe("BetterBags Next's Food & Drink bar", function()
-      it("picks the highest item level, in a row growing left, hidden in combat, until told", function()
+      it("picks conjured items first, then the highest item level, in a row growing left, hidden in combat, until told", function()
         assert.are.equal("highest", DB:GetNextFoodDrinkOption("pick"))
         DB:SetNextFoodDrinkOption("pick", "lowest")
         assert.are.equal("lowest", DB:GetNextFoodDrinkOption("pick"))
+        assert.is_true(DB:GetNextFoodDrinkOption("conjuredFirst"))
+        DB:SetNextFoodDrinkOption("conjuredFirst", false)
+        assert.is_false(DB:GetNextFoodDrinkOption("conjuredFirst"))
         assert.are.equal("row", DB:GetNextFoodDrinkOption("layout"))
         DB:SetNextFoodDrinkOption("layout", "column")
         assert.are.equal("column", DB:GetNextFoodDrinkOption("layout"))

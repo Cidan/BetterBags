@@ -1424,12 +1424,23 @@ local foodDrinkPicks = { ["Highest Item Level"] = "highest", ["Lowest Item Level
 foodDrinkOption('nextFoodDrinkPick', {
   kind = "dropdown",
   title = 'Pick',
-  description = 'Which of your food and drink the bar offers: the highest item level, or the lowest to use up old food '
-    .. 'first. Buff food and drinks with alcohol are never offered.',
+  description = 'Sets whether the Food & Drink bar selects qualifying food and drink with the highest item level or the '
+    .. 'lowest (to consume older items first); buff food and alcoholic drinks are never selected. When Conjured Items '
+    .. 'First is on, Pick applies among conjured items and separately among non-conjured items.',
   keywords = { 'food', 'drink', 'item level', 'highest', 'lowest', 'best', 'choose' },
   items = { 'Highest Item Level', 'Lowest Item Level' },
   get = function() return choiceOf(foodDrinkPicks, db:GetNextFoodDrinkOption('pick')) end,
   write = function(value) db:SetNextFoodDrinkOption('pick', foodDrinkPicks[value]) end,
+})
+
+foodDrinkOption('nextFoodDrinkConjuredFirst', {
+  option = 'conjuredFirst',
+  kind = "toggle",
+  title = 'Conjured Items First',
+  description = 'When on, the Food & Drink bar selects conjured items (items with the Conjured Item tooltip line) before '
+    .. 'non-conjured items for both food and drink, using Pick among conjured items and separately among non-conjured '
+    .. 'items. When off, the Food & Drink bar uses Pick alone.',
+  keywords = { 'food', 'drink', 'conjured', 'mage', 'water', 'mana', 'priority', 'first' },
 })
 
 local foodDrinkLayouts = { ["Row"] = "row", ["Column"] = "column" }

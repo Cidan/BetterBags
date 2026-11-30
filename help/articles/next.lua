@@ -423,7 +423,8 @@ articles:Define({
   title = L:G("Food & Drink"),
   summary = L:G("Screen bar for eating and drinking"),
   keywords = { L:G("food"), L:G("drink"), L:G("eat"), L:G("water"), L:G("mana"), L:G("bar"), L:G("food and drink"),
-    L:G("eat button"), L:G("water button"), L:G("mage food"), L:G("consumable bar")
+    L:G("eat button"), L:G("water button"), L:G("mage food"), L:G("consumable bar"), L:G("conjured"),
+    L:G("conjured item"), L:G("mage water")
   },
   questions = { L:G("How do I eat from a button?"), L:G("How do I show my food and drink on screen?"),
     L:G("Why is my buff food not on the bar?"),
@@ -434,8 +435,8 @@ articles:Define({
     L:G("How do I choose which food or water the bar uses?"),
     L:G("The Food & Drink Bar")
   },
-  settings = { "nextFoodDrinkBar", "nextFoodDrinkPick", "nextFoodDrinkLayout", "nextFoodDrinkGrow", "nextFoodDrinkScale",
-    "nextFoodDrinkBackground", "nextFoodDrinkHideInCombat" },
+  settings = { "nextFoodDrinkBar", "nextFoodDrinkPick", "nextFoodDrinkConjuredFirst", "nextFoodDrinkLayout",
+    "nextFoodDrinkGrow", "nextFoodDrinkScale", "nextFoodDrinkBackground", "nextFoodDrinkHideInCombat" },
   pages = { "fooddrink", "fooddrink:display" },
   related = { "next-currencies" },
   body = {
@@ -457,7 +458,8 @@ articles:Define({
     { text = L:G("The Food & Drink page has a single Display tab containing all settings for the bar. Button size uses the Backpack's Icon Scale on Backpack > Size.") },
     { list = {
       L:G("Show Food & Drink Bar (default off): Displays or hides the bar. Turning it on while the Backpack is open launches the bar out of the Backpack."),
-      L:G("Pick (default Highest Item Level): Sets whether the bar selects the qualifying item with the Highest Item Level or the Lowest Item Level to consume older items first."),
+      L:G("Pick (default Highest Item Level): Sets whether the bar selects qualifying items by Highest Item Level or Lowest Item Level (to consume older items first). When Conjured Items First is on, Pick applies separately among conjured items and non-conjured items; when Conjured Items First is off, Pick applies across all qualifying items."),
+      L:G("Conjured Items First (default on): When on, the bar selects conjured items (with the Conjured Item tooltip line, such as mage-conjured food and water) before non-conjured items for food and drink, using Pick among conjured items and separately among non-conjured items. When off, the bar uses Pick alone."),
       L:G("Bar Layout (default Row): Arranges the two buttons horizontally in a Row or vertically in a Column."),
       L:G("Bar Grows (default Left in a Row, Down in a Column): Sets whether the bar expands Left or Right when Bar Layout is Row, or Up or Down when Bar Layout is Column."),
       L:G("Bar Scale (50% to 200%, default 100%): Adjusts the scale of the bar card."),
@@ -466,6 +468,7 @@ articles:Define({
     } },
     { setting = "nextFoodDrinkBar" },
     { setting = "nextFoodDrinkPick" },
+    { setting = "nextFoodDrinkConjuredFirst" },
     { setting = "nextFoodDrinkLayout" },
     { setting = "nextFoodDrinkGrow" },
     { setting = "nextFoodDrinkScale" },

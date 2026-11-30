@@ -159,6 +159,17 @@ words were tuned against; round 3 was not, and measures the search:
 Rounds 1 and 2 with the keyword titles: 72.3% / 90.7% and 72.3% / 90.5% (from 71.8% / 91.0% and 72.0% / 90.2%), every
 floor kept; nothing tuned.
 
+**Text added to an article moves other articles.** Conjured Items First (#1379, food-drink.md §5): the Food & Drink
+article's new entries first used "group" and "orders", and the article took the first three of round 1's "arrange groups
+horizontally" (section-layout) and round 2's "...arranged inside each labeled group?" (item-order); either of two new
+questions alone pushed round 2's next-size out of its first three (the questions field's average length, b 0.9, moves
+every article's score); the three keywords alone moved nothing. Round 2's first three was 90.0% at its floor, so it fell
+to 89.5%. The writer wrote the entries again without the words of the category, section and item order articles, and
+the questions were dropped: rounds 1, 2 and 3 at 72.5% / 90.7%, 71.5% / 90.0% and 72.3% / 86.0% (from 72.8% / 90.7%,
+71.8% / 90.0% and 72.3% / 86.0%). To find what moved, rank every query with the tree before and after (a throwaway spec
+under `/tmp` loading the articles as `quality_spec.lua` does, run from a `git archive` of HEAD with `libs` linked) and
+compare, adding one piece of the text at a time.
+
 On round 3, a question, a short search and a search with a typo find their article first about 89% of the time; a
 symptom ("my bags keep...") 56%, WoW slang 60%, and those are most of what misses: a word search cannot tell what a
 symptom means. `spec/help/quality_spec.lua` keeps every round at least what it finds now, less a little (the floors were

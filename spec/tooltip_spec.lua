@@ -859,13 +859,15 @@ describe("TooltipScanner", function()
         assert.is_nil(marksOf("<Gift Someone>"), "its own parentheses are text")
       end)
 
-      it("leaves them out of a retail scan, whose client answers for itself", function()
+      -- The Food & Drink bar's Conjured Items First reads the conjured mark on every client (food-drink.md §2).
+      it("marks a conjured item in a retail scan too, and leaves the rest out: its client answers for itself", function()
         addon.isRetail = true
         _G.C_TooltipInfo = { GetBagItem = function()
-          return { lines = { { leftText = "Conjured Item" }, { leftText = "Duration: 14 min" } } }
+          return { lines = { { leftText = "Conjured Mana Bun" }, { leftText = "Conjured Item" },
+            { leftText = "Duration: 14 min" }, { leftText = "<Gift from Someone>" } } }
         end }
         local _, _, marks = tooltipScanner:ExtractRetail(0, 1)
-        assert.is_nil(marks)
+        assert.are.same({ conjured = true }, marks)
       end)
     end)
 

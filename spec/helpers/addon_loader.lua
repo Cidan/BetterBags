@@ -204,8 +204,8 @@ end
 ---@param override fun(tbl: table, key: string, value: any)
 _G.UseNextFoodDrink = function(database, override)
   local bar = { out = false }
-  local options = { pick = "highest", layout = "row", growX = "left", growY = "down", scale = 100, background = true,
-    hideInCombat = true }
+  local options = { pick = "highest", conjuredFirst = true, layout = "row", growX = "left", growY = "down", scale = 100,
+    background = true, hideInCombat = true }
   override(database, "GetNextFoodDrinkOption", function(_, name) return options[name] end)
   override(database, "SetNextFoodDrinkOption", function(_, name, value) options[name] = value end)
   override(database, "GetNextFoodDrinkBar", function() return bar.out, bar.x, bar.y end)

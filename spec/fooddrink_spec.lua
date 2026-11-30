@@ -45,7 +45,8 @@ describe("FoodDrink", function()
   end
 
   -- put puts an item in a bag slot as the bags' read has it (data/items.lua), its use spell as GetItemSpell answers
-  -- for its link (ItemDocumentation.lua: its name and spell ID).
+  -- for its link (ItemDocumentation.lua: its name and spell ID); a conjured item's tooltip has the Conjured Item line,
+  -- which the read's tooltip scan marks (TooltipScanner, itemInfo.tooltipMarks).
   local function put(bag, slot, id, fields)
     fields = fields or {}
     local link = "item:" .. id
@@ -54,6 +55,7 @@ describe("FoodDrink", function()
       itemInfo = {
         itemID = id, itemLink = link, classID = fields.classID or 0, itemLevel = fields.itemLevel or 1,
         currentItemCount = fields.count or 1, itemIcon = 1000 + id, traits = not fields.cold and {} or nil,
+        tooltipMarks = fields.conjured and { conjured = true } or nil,
       },
     }
     bags[data.slotkey] = data
@@ -81,7 +83,7 @@ describe("FoodDrink", function()
   before_each(function()
     replaced, sent, messages, bags, spells, afterCombat = {}, {}, {}, {}, {}, {}
     combat = false
-    options = { pick = "highest" }
+    options = { pick = "highest", conjuredFirst = true }
     override(const, "BAG_KIND", { BACKPACK = 0, BANK = 1 })
     override(database, "GetNextFoodDrinkOption", function(_, name) return options[name] end)
     override(items, "GetAllSlotInfo", function() return { [0] = { itemsBySlotKey = bags } } end)
@@ -229,6 +231,74 @@ describe("FoodDrink", function()
       empty(0, 1)
       read()
       assert.are.equal("0_2", slotOf(foodDrink:Picks().food))
+    end)
+  end)
+
+  -- Conjured Items First (food-drink.md §2, issue #1379): a conjured item, by its tooltip's Conjured Item line, comes
+  -- before every item that is not; the rule's item level orders the conjured items, and the rest after them.
+  describe("Conjured Items First", function()
+    it("picks a conjured item over a higher item level, for food and for drink", function()
+      put(0, 1, 113509, { spell = { "Refreshment", 167152 }, itemLevel = 15, count = 20, conjured = true })
+      put(0, 2, 4599, { spell = FOOD, itemLevel = 35 })
+      put(0, 3, 159, { spell = DRINK, itemLevel = 25 })
+      read()
+      local picks = foodDrink:Picks()
+      assert.are.equal("0_1", slotOf(picks.food))
+      assert.are.equal("0_1", slotOf(picks.drink))
+    end)
+
+    it("knows a conjured item by its tooltip's line, whatever spell it casts", function()
+      -- The classic clients' Conjured Bread and Conjured Water cast Food and Drink, as vendor food does.
+      put(0, 1, 1113, { spell = FOOD, itemLevel = 5, conjured = true })
+      put(0, 2, 4599, { spell = FOOD, itemLevel = 35 })
+      put(0, 3, 5350, { spell = DRINK, itemLevel = 5, conjured = true })
+      put(0, 4, 159, { spell = DRINK, itemLevel = 25 })
+      read()
+      local picks = foodDrink:Picks()
+      assert.are.equal("0_1", slotOf(picks.food))
+      assert.are.equal("0_3", slotOf(picks.drink))
+    end)
+
+    it("orders the conjured items by the rule's item level, before any other", function()
+      put(0, 1, 1113, { spell = FOOD, itemLevel = 5, conjured = true })
+      put(0, 2, 22895, { spell = FOOD, itemLevel = 55, conjured = true })
+      put(0, 3, 4599, { spell = FOOD, itemLevel = 35 })
+      put(0, 4, 117, { spell = FOOD, itemLevel = 1 })
+      read()
+      assert.are.equal("0_2", slotOf(foodDrink:Picks().food))
+      options.pick = "lowest"
+      for _, fn in ipairs(messages["fooddrink/OptionsChanged"]) do fn(ctx()) end
+      assert.are.equal("0_1", slotOf(foodDrink:Picks().food), "the lowest conjured item, not the lowest of all")
+      empty(0, 1)
+      empty(0, 2)
+      read()
+      assert.are.equal("0_4", slotOf(foodDrink:Picks().food), "with no conjured item left, the rule alone")
+    end)
+
+    it("orders by item level alone when off, and picks again when turned on", function()
+      options.conjuredFirst = false
+      put(0, 1, 113509, { spell = { "Refreshment", 167152 }, itemLevel = 15, conjured = true })
+      put(0, 2, 4599, { spell = FOOD, itemLevel = 35 })
+      read()
+      assert.are.equal("0_2", slotOf(foodDrink:Picks().food))
+      assert.are.equal(1, sentOf("fooddrink/Changed"))
+      options.conjuredFirst = true
+      for _, fn in ipairs(messages["fooddrink/OptionsChanged"]) do fn(ctx()) end
+      assert.are.equal("0_1", slotOf(foodDrink:Picks().food))
+      assert.are.equal(2, sentOf("fooddrink/Changed"))
+    end)
+
+    it("picks a conjured item once a later read marks it", function()
+      -- Its mark absent on one read and present on the next (a retail tooltip resolving late: TooltipScanner and the
+      -- recalculation it asks for are refresh_pipeline_spec's and tooltip_spec's); here only FoodDrink's next read.
+      local bun = put(0, 1, 113509, { spell = { "Refreshment", 167152 }, itemLevel = 15 })
+      put(0, 2, 4599, { spell = FOOD, itemLevel = 35 })
+      read()
+      assert.are.equal("0_2", slotOf(foodDrink:Picks().food))
+      bun.itemInfo.tooltipMarks = { conjured = true }
+      read()
+      assert.are.equal("0_1", slotOf(foodDrink:Picks().food))
+      assert.are.equal(2, sentOf("fooddrink/Changed"))
     end)
   end)
 

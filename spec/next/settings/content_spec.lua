@@ -642,7 +642,8 @@ describe("NextSettingsContent", function()
         nextCurrencyCapBars = true, nextCurrencyGains = true, nextCurrencyHideEmpty = true,
         nextCurrencyItemsEverywhere = true, nextCurrencyTracker = true, nextCurrencyLayout = true,
         nextCurrencyScale = true, nextCurrencyBackground = true, nextCurrencyHideInCombat = true,
-        nextCurrencyGrow = true, nextFoodDrinkBar = true, nextFoodDrinkPick = true, nextFoodDrinkLayout = true,
+        nextCurrencyGrow = true, nextFoodDrinkBar = true, nextFoodDrinkPick = true, nextFoodDrinkConjuredFirst = true,
+        nextFoodDrinkLayout = true,
         nextFoodDrinkGrow = true, nextFoodDrinkScale = true, nextFoodDrinkBackground = true,
         nextFoodDrinkHideInCombat = true, sectionGap = true }
       addon.hasGuildBank = true
@@ -679,13 +680,14 @@ describe("NextSettingsContent", function()
       -- The general pages' 42 (Quest Items in Quest Section the latest, quest-items.md; the ten Interactions before it,
       -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
-      -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 7 (food-drink.md §5), each bag's 44
+      -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 8 (Conjured Items First the latest,
+      -- #1379; food-drink.md §5), each bag's 44
       -- (Show Free Space the latest, #1393; Then By and And Then By before it, #108; Hide Empty Groups before them, #1321;
       -- Gap Between Sections before it,
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 5 (its switch and its Size tab).
-      assert.are.equal(42 + 10 + 7 + 3 * 44 + 2 + 1 + 5, named)
+      assert.are.equal(42 + 10 + 8 + 3 * 44 + 2 + 1 + 5, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -711,8 +713,8 @@ describe("NextSettingsContent", function()
           table.insert(settingsShown, row.setting)
         end
       end
-      assert.are.same({ "nextFoodDrinkBar", "nextFoodDrinkPick", "nextFoodDrinkLayout", "nextFoodDrinkGrow",
-        "nextFoodDrinkScale", "nextFoodDrinkBackground", "nextFoodDrinkHideInCombat" }, settingsShown)
+      assert.are.same({ "nextFoodDrinkBar", "nextFoodDrinkPick", "nextFoodDrinkConjuredFirst", "nextFoodDrinkLayout",
+        "nextFoodDrinkGrow", "nextFoodDrinkScale", "nextFoodDrinkBackground", "nextFoodDrinkHideInCombat" }, settingsShown)
     end)
 
     -- The bank's Tabs hold its own Hide Empty Groups (#1321), never the backpack's Enable Groups.

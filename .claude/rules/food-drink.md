@@ -10,8 +10,8 @@ paths:
 # BetterBags Next's Food & Drink bar (`data/fooddrink.lua`, `next/fooddrinkbar.lua`, `next/screencard.lua`)
 
 Two buttons on a small card that stays on screen, bags open or closed: the food and the drink in your bags that the
-player's rule picks (the highest item level, or the lowest). A right click eats or drinks it; when it runs out, the
-button moves to the next one the rule picks.
+player's rule picks (conjured items first with Conjured Items First on, then the highest item level, or the lowest). A
+right click eats or drinks it; when it runs out, the button moves to the next one the rule picks.
 
 Asked (2026-11-14): "a set of two buttons ... a food button, and a drink button. the buttons will show you the highest
 (or lowest ...) item level food and drink you have in bags. you can click them to use those items and eat/drink, and the
@@ -21,6 +21,11 @@ noisy"); "these don't need to be secure action buttons ... they just need to be 
 bagid + slotid"; "right click to eat works, can we block left clicks?"; "update as we get new items to make sure we
 select the right items, and if in combat, update after combat ends"; no drop-an-item-to-make-the-bar gesture ("could
 get confusing fast").
+
+Asked (2026-11-29, issue #1379, a player: "I would like to be able to configure things such that I always consume
+conjured items first", with "a toggle to opt-out"): "let's make this a toggle option". On by default, as the player asked
+for an opt-out. The player's second selector (conjured items by highest or lowest item level) is not built: the conjured
+items are ordered by Pick, as the rest are (§2).
 
 ## 1. What is food and what is drink (`FoodDrink:Kind`)
 
@@ -58,13 +63,28 @@ tables (wago.tools DB2, retail 12.1.5.70783, Mists Classic, TBC Anniversary and 
 ## 2. What is picked, and when (`FoodDrink`)
 
 - **The pick** (`Pick`, `fooddrink/Changed`): for food, then drink, every stack in the backpack's bags
-  (`items:GetAllSlotInfo()[BACKPACK].itemsBySlotKey`) of that kind (both counts for both); the item with the highest
-  item level (`itemInfo.itemLevel`), or the lowest with Pick set so; at the same item level, the lower item ID. Of that
-  item, the smallest stack (eat a partial stack first), then the lowest bag and slot. Its count is every stack of it in
-  the bags. Nothing of a kind: no pick.
+  (`items:GetAllSlotInfo()[BACKPACK].itemsBySlotKey`) of that kind (both counts for both); with Conjured Items First on
+  (`conjuredFirst`, §5), a conjured item before any item that is not; then the item with the highest item level
+  (`itemInfo.itemLevel`), or the lowest with Pick set so; at the same item level, the lower item ID. Of that item, the
+  smallest stack (eat a partial stack first), then the lowest bag and slot. Its count is every stack of it in the bags.
+  Nothing of a kind: no pick. So Pick orders the conjured items, and the rest after them; with no conjured item in the
+  bags, the pick is what it is with the setting off.
+- **A conjured item** (`conjured`) is one whose tooltip has the client's "Conjured Item" line: the `conjured` mark of
+  `itemInfo.tooltipMarks`, which the read's tooltip scan notes (`TooltipScanner`'s `markLine`, `ITEM_CONJURED`,
+  tooltip-scanning.md §5), on every client, so the bar scans nothing of its own. No API says it: `wow-ui-source` and the
+  API annotations have only `Enum.AuctionHouseError.ConjuredItem`. `ITEM_CONJURED` is `"Conjured Item"` on all four clients
+  (`Resources/GlobalStrings/enUS.lua` of Ketho/BlizzardInterfaceResources, `live`, `classic`, `classic_era` and
+  `classic_anniversary` branches, 2026-11-29) and has no color codes, and Wowhead's retail tooltip for Conjured Mana Bun
+  (113509) has the line, with item level 15: under Highest Item Level, any food above it came first (the issue). A spell
+  or item ID list cannot do it: the classic clients' Conjured Bread and Conjured Water cast the same Food and Drink spells
+  as vendor food (§1), and a list of items goes out of date. A mark that arrives late (a retail tooltip read before it
+  resolved, tooltip-scanning.md §1) moves the pick on the read after: `TOOLTIP_DATA_UPDATE` recalculates the backpack,
+  whose sweep ends in `items/RefreshBackpack/Done`. **Not captured:** no game client here; that `C_TooltipInfo.GetBagItem`'s
+  `leftText` for the line is exactly `ITEM_CONJURED` on retail is read from the string and Wowhead's tooltip. A `/bbdb`
+  dump with conjured food in the backpack records its tooltip lines (`ItemProbe`, data-driven.md) and settles it.
 - **When**: every committed read of the backpack (`items/RefreshBackpack/Done`: what the bags hold changed, a new item
-  among them) and `fooddrink/OptionsChanged` (the rule). `fooddrink/Changed` is sent only when a pick's slot, item or
-  count changed.
+  among them) and `fooddrink/OptionsChanged` (the rule: Pick, Conjured Items First). `fooddrink/Changed` is sent only
+  when a pick's slot, item or count changed.
 - **Combat** (asked): a read in combat changes nothing on the bar. The first one queues one read for when combat ends
   (`Async:AfterCombat`, PLAYER_REGEN_ENABLED, after the lockdown has ended), which reads the bags as they are then.
 - An item read cold (`itemInfo.traits` nil: its data has not loaded, data-loader.md §19) is skipped; the read after its
@@ -139,6 +159,7 @@ their lists), each a catalog setting (`config/catalog.lua`, `foodDrinkOption`) t
 |---|---|---|
 | Show Food & Drink Bar (`nextFoodDrinkBar`) | the bar's `out` (`nextFoodDrinkBar`, `DB:Get/SetNextFoodDrinkBar`) | off |
 | Pick (`nextFoodDrinkPick`: Highest Item Level / Lowest Item Level) | `pick` | highest |
+| Conjured Items First (`nextFoodDrinkConjuredFirst`, §2) | `conjuredFirst` | on (issue #1379) |
 | Bar Layout (`nextFoodDrinkLayout`: Row / Column) | `layout` | row |
 | Bar Grows (`nextFoodDrinkGrow`: Left / Right in a row, Up / Down in a column) | `growX`, `growY` | left, down |
 | Bar Scale (`nextFoodDrinkScale`, 50% to 200%, steps of 5) | `scale` | 100 |
@@ -148,12 +169,21 @@ their lists), each a catalog setting (`config/catalog.lua`, `foodDrinkOption`) t
 **The Food & Drink page** (`fooddrink`, BetterBags group after Currencies, BetterBags Next only, every client): one tab,
 Display. A right click on the bar's card opens it.
 
+**The help** (`next-fooddrink`, `help/articles/next.lua`): every setting in `settings`, its own list entry and row. The
+Pick and Conjured Items First entries are the writer's, written again without "group" and "order", and the article has
+no question about conjured food, only the keywords `conjured`, `conjured item` and `mage water`: the first wording and
+any added question moved other articles out of the help search's measured first three (help.md §2).
+
 ## 6. Coverage
 
 - `spec/fooddrink_spec.lua`: what counts (Food, Drink, Food & Drink, a mage's Refreshment; buff food, alcohol, a tankard,
   raw fish and an item read cold do not; names read in the client's language), the pick (highest and lowest, ties, the
   smallest stack, the count of every stack, both kinds), when it is sent (only on a change), combat (nothing in combat,
-  one read after, the bags as they are then).
+  one read after, the bags as they are then), and Conjured Items First (a conjured item over a higher item level for
+  food and drink, by its mark whatever spell it casts, Pick ordering the conjured items and then the rest, off and on
+  again, a mark arriving on a later read).
+- `spec/tooltip_spec.lua`: a retail scan marks a conjured item and leaves the legacy auction house's other marks out.
+- `spec/core/constants_spec.lua`: the defaults (`spec/database_spec.lua` reads defaults of its own).
 - `spec/next/screencard_spec.lua`: the card as a kind of its own (placing, growing, keeping on screen, dropping and
   remembering, putting away, emerging, combat and pet battles).
 - `spec/next/fooddrinkbar_spec.lua`: the bar (its buttons BetterBags' item buttons pointed at the picks, right click
@@ -193,6 +223,17 @@ placing it again as the card's already does (removed: it only lays out now); and
 drag, which nothing could see (removed). It also found two specs that failed run alone, because the bar, made once per
 spec run, listened to whichever test's events came first (`small_spec`'s count of Icon Scale listeners, `chain_spec`'s one
 handler per event): `UseNextFoodDrink` makes the next backpack make the bar again, and `chain_spec` keeps every handler.
+
+The review of Conjured Items First (#1379) found no bug a player can hit; each mutation removing the feature (the
+conjured branch of `better`, the option ignored or inverted, `markLine`'s branch, the default off, the page row) failed a
+spec. It found Pick's settings description and `data/README.md` still describing item level alone (both written again),
+and the late-mark spec's comment claiming the tooltip pipeline it does not drive (corrected). Left, not built for:
+- A Classic "Conjured Item" line carrying color codes would no longer be marked: `markClassicLine` compared the line with
+  codes stripped, `markLine` compares it raw. `ITEM_CONJURED` has none on any client, and GW2_UI's Classic sort compares
+  the raw line (`.libraries/GW2_UI/Games/ClassicShared/Inventory/sort.lua`). A `/bbdb` dump on Classic with conjured water
+  settles it.
+- A "Conjured Item" line inside a nested block (a recipe's made item, tooltip-scanning.md §5) marks the outer item, as
+  "Already known" does; no recipe or container is known to nest a conjured item, and none is a consumable the bar reads.
 
 Left, as noted by the reviews and not built for:
 - Hovering a button clears the item's new-item glow in the bags (`ContainerFrameItemButtonMixin:OnUpdate` calls

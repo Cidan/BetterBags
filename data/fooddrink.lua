@@ -19,8 +19,9 @@ local items = addon:GetModule('Items')
 local async = addon:GetModule('Async')
 
 -- FoodDrink is what BetterBags Next's Food & Drink bar eats and drinks (.claude/rules/food-drink.md): the food and the
--- drink in the bags that the player's rule picks, the highest item level or the lowest, read again whenever the bags
--- are read, never in combat (nothing on the bar can be eaten there) and once more when combat ends.
+-- drink in the bags that the player's rule picks, conjured items first (Conjured Items First), then the highest item
+-- level or the lowest, read again whenever the bags are read, never in combat (nothing on the bar can be eaten there)
+-- and once more when combat ends.
 ---@class FoodDrink: AceModule
 ---@field names table<string, NextFoodDrinkKind> The reference spells' names in the client's language, read once.
 ---@field picks table<NextFoodDrinkKind, NextFoodDrinkPick?>
@@ -86,13 +87,29 @@ function foodDrink:Kind(data)
   return name ~= nil and self.names[name] or nil
 end
 
--- better says whether a should be picked over b: by the rule's item level, then the lower item ID; of one item, the
--- smallest stack, then the first bag and slot.
+-- conjured says whether an item is conjured: its tooltip has the client's Conjured Item line (TooltipScanner's mark,
+-- read with the item).
+---@param data ItemData
+---@return boolean
+local function conjured(data)
+  local marks = data.itemInfo.tooltipMarks
+  return marks ~= nil and marks.conjured == true
+end
+
+-- better says whether a should be picked over b: with Conjured Items First on, a conjured item over one that is not;
+-- then by the rule's item level, then the lower item ID; of one item, the smallest stack, then the first bag and slot.
 ---@param a ItemData
 ---@param b ItemData
 ---@param lowest boolean
+---@param conjuredFirst boolean
 ---@return boolean
-local function better(a, b, lowest)
+local function better(a, b, lowest, conjuredFirst)
+  if conjuredFirst then
+    local ac, bc = conjured(a), conjured(b)
+    if ac ~= bc then
+      return ac
+    end
+  end
   local ai, bi = a.itemInfo, b.itemInfo
   if ai.itemLevel ~= bi.itemLevel then
     if lowest then
@@ -118,6 +135,7 @@ end
 function foodDrink:read()
   local slotInfo = items:GetAllSlotInfo()[const.BAG_KIND.BACKPACK]
   local lowest = database:GetNextFoodDrinkOption("pick") == "lowest"
+  local conjuredFirst = database:GetNextFoodDrinkOption("conjuredFirst") == true
   local best, counts = {}, {}
   for _, data in pairs(slotInfo and slotInfo.itemsBySlotKey or {}) do
     local kind = self:Kind(data)
@@ -125,7 +143,8 @@ function foodDrink:read()
       local id = data.itemInfo.itemID
       counts[id] = (counts[id] or 0) + data.itemInfo.currentItemCount
       for _, want in ipairs({ "food", "drink" }) do
-        if (kind == want or kind == "both") and (best[want] == nil or better(data, best[want], lowest)) then
+        if (kind == want or kind == "both")
+          and (best[want] == nil or better(data, best[want], lowest, conjuredFirst)) then
           best[want] = data
         end
       end
