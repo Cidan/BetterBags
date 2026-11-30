@@ -1,0 +1,17 @@
+{
+  "id": 1796019239,
+  "version": "v0.9.5-17-g566c3a3",
+  "channel": "alpha",
+  "date": "2026-11-30",
+  "from": "8aab15ce6e374efa912651e443ea2f249224a014",
+  "to": "566c3a3ca9bebcc38d5c6ddbcd840723f37d2227",
+  "headline": "Adds a Character Panel setting under General \u003e Interactions, with support for GW2_UI's character window.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Character Panel interaction setting and GW2_UI support",
+      "details": "Adds a Character Panel dropdown under General \u003e Interactions with Open and Close, Open Only, and Leave Alone (default). Closing the panel or an interaction window leaves the backpack open if the other is open and set to open the backpack. Supports Blizzard's panel and GW2_UI's character window.",
+      "clients": []
+    }
+  ]
+}
