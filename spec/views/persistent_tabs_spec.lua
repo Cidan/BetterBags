@@ -23,7 +23,6 @@ end
 database.GetGroup = function() return nil end
 database.GetBagView = function() return 1 end
 database.GetInBagSearch = function() return false end
-database.GetShowNewItemFlash = function() return false end
 database.GetGroupsEnabled = function() return true end
 database.GetActiveGroup = function() return 1 end
 database.GetShowBankTabs = function() return false end

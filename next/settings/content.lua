@@ -371,9 +371,8 @@ local function bagPage(id, bag, general, shown, design)
         { setting = 'keystoneLevel', hidden = function() return not addon.isRetail end } } },
       { title = L:G("Quality"), rows = { { setting = 'glowIntensity' } } },
       { title = L:G("Stacking"), rows = {
-        { setting = 'markRecentItems' }, { setting = 'newItemFlash' }, { setting = 'mergeStacks' },
-        { setting = 'mergeUnstackable' }, { setting = 'dontMergePartial' }, { setting = 'dontMergeTransmog' },
-        { setting = 'unmergeAtShop' },
+        { setting = 'markRecentItems' }, { setting = 'mergeStacks' }, { setting = 'mergeUnstackable' },
+        { setting = 'dontMergePartial' }, { setting = 'dontMergeTransmog' }, { setting = 'unmergeAtShop' },
       } },
     } },
     { id = "categories", title = L:G("Categories"), sections = {

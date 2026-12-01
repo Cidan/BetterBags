@@ -106,18 +106,6 @@ function DB:SetMarkRecentItems(kind, value)
 end
 
 ---@param kind BagKind
----@return boolean
-function DB:GetShowNewItemFlash(kind)
-  return DB.data.profile.newItems[kind].showNewItemFlash
-end
-
----@param kind BagKind
----@param value boolean
-function DB:SetShowNewItemFlash(kind, value)
-  DB.data.profile.newItems[kind].showNewItemFlash = value
-end
-
----@param kind BagKind
 ---@param view BagView
 function DB:SetBagView(kind, view)
   DB.data.profile.views[kind] = view

@@ -779,20 +779,6 @@ function itemFrame.itemProto:FinishItemDraw(_ctx, decoration)
 end
 
 ---@param ctx Context
-function itemFrame.itemProto:FlashItem(ctx)
-	self.blank = false
-	local decoration = self:GetDecoration(ctx)
-	if decoration.NewItemTexture then
-		decoration.NewItemTexture:SetAtlas("bags-glow-white")
-		decoration.NewItemTexture:Show()
-	end
-	if not decoration.flashAnim:IsPlaying() and not decoration.newitemglowAnim:IsPlaying() then
-		decoration.flashAnim:Play()
-		decoration.newitemglowAnim:Play()
-	end
-end
-
----@param ctx Context
 function itemFrame.itemProto:ClearFlashItem(ctx)
 	self.blank = false
 	local decoration = self:GetDecoration(ctx)
