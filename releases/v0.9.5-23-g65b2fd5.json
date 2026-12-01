@@ -1,0 +1,23 @@
+{
+  "id": 1796103999,
+  "version": "v0.9.5-23-g65b2fd5",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "9cc31839c4e67e48c58401fcf466f334f1e407a2",
+  "to": "65b2fd594032b56ba66405708421c607319251c0",
+  "headline": "Masque now skins BetterBags Next under any classic Bag Theme, and item buttons are restyled under non-Masque Bag Themes.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Masque now skins BetterBags Next with any classic Bag Theme",
+      "details": "Masque now skins BetterBags Next item, Food \u0026 Drink, vendor, and guild bank buttons even when a classic Bag Theme without Masque, such as ElvUI, is saved. Switching bag designs updates Masque skinning, and the Masque help article now states that the classic Bag Theme applies only to classic bags.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Item buttons restyle under non-Masque Bag Themes",
+      "details": "Switching to a classic Bag Theme without Masque, such as the ElvUI Bag Theme, previously left Masque's default icon coordinates on item buttons. Buttons removed from Masque are now restyled with the active Bag Theme, and quality borders are redrawn after switching.",
+      "clients": []
+    }
+  ]
+}
