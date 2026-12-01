@@ -289,6 +289,8 @@ describe("NextDrag", function()
     override(stubs.database, "GetNextIconScale", function() return 100 end)
     -- Its anchor (docs/next-bag-anchor.md): free; a full-size bag shows none.
     override(stubs.database, "GetNextAnchorState", function() return "free" end)
+    -- Its Sort Button setting (#1342): on.
+    override(stubs.database, "GetNextSortButton", function() return true end)
     override(stubs.database, "GetNextSectionColumns", function() return 1 end)
     override(stubs.database, "GetNextSectionFill", function() return "across" end)
     override(stubs.database, "GetNextSectionSpan", function() return false end)

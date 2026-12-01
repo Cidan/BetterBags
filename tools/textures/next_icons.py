@@ -144,6 +144,19 @@ def gear():
 def close():
     return union(line(4.3, 4.3, 15.7, 15.7), line(15.7, 4.3, 4.3, 15.7))
 
+def sort():
+    # A broom, as Blizzard's sort button (bags-button-autosort), with a sparkle.
+    ox, oy = 16.6, 3.4
+    ux, uy = -1 / math.sqrt(2), 1 / math.sqrt(2)
+    vx, vy = 1 / math.sqrt(2), 1 / math.sqrt(2)
+    def p(u, v):
+        return (ox + ux * u + vx * v, oy + uy * u + vy * v)
+    handle = line(*p(0, 0), *p(6.2, 0))
+    head = stroke([p(7.4, -2.1), p(7.4, 2.1), p(15.4, 4.4), p(15.4, -4.4)], True)
+    bristle = stroke([p(10.8, 0), p(15.4, 0)])
+    star = fill([(4.8, 2.2), (5.5, 4.1), (7.4, 4.8), (5.5, 5.5), (4.8, 7.4), (4.1, 5.5), (2.2, 4.8), (4.1, 4.1)])
+    return union(handle, head, bristle, star)
+
 def anchorShape(cx=10.0, cy=10.0, k=1.0):
     # A ship's anchor, centered on cx, cy and k of its size: a ring, the shank, the stock across it, and the arms curving up
     # to their flukes.
@@ -435,7 +448,7 @@ def mortar():
     return union(stroke(arc_points(10, 10.0, 6.6, 0, 180, 24)), line(2.6, 10.0, 17.4, 10.0), pestle)
 
 GLYPHS = {
-    "settings": gear, "close": close, "anchor": anchorFree, "anchorshown": anchorShown, "lock": lock, "bags": bag,
+    "settings": gear, "close": close, "sort": sort, "anchor": anchorFree, "anchorshown": anchorShown, "lock": lock, "bags": bag,
     "small": shrink, "full": expand,
     "banktabs": tabs, "deposit": deposit, "withdraw": withdraw, "depositgold": depositGold, "withdrawgold": withdrawGold,
     "filter": filt, "selljunk": tag, "repair": repair, "guildrepair": guildRepair, "swap": swap,

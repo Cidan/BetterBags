@@ -49,6 +49,7 @@ function panels:Register(panel, role)
     events:RegisterMessage("next/ScalesChanged", function(ctx, kind) self:ScalesChanged(ctx, kind) end)
     events:RegisterMessage("next/FitNamesChanged", function(ctx) self:FitNamesChanged(ctx) end)
     events:RegisterMessage("next/AutosizeChanged", function(ctx) self:AutosizeChanged(ctx) end)
+    events:RegisterMessage("next/SortButtonChanged", function(ctx, kind) self:SortButtonChanged(ctx, kind) end)
     events:RegisterMessage("bags/ClampChanged", function(ctx) self:ClampChanged(ctx) end)
   end
 end
@@ -80,6 +81,20 @@ end
 -- (Update, snapping: FitSmall); a closed one takes it as it opens.
 ---@param ctx Context
 function panels:AutosizeChanged(ctx)
+  self:Update(ctx, true)
+end
+
+-- SortButtonChanged follows a bag's Sort Button (next/SortButtonChanged from its switch, #1342): that bag's panel shows or
+-- hides its sort button (UpdateSortButton), then every open small panel is fitted again (Update, snapping: FitSmall), as
+-- its header buttons and its whole title set how narrow it goes (MinWidth).
+---@param ctx Context
+---@param kind BagKind
+function panels:SortButtonChanged(ctx, kind)
+  for _, panel in ipairs(self:Panels()) do
+    if panel.kind == kind then
+      panel:UpdateSortButton()
+    end
+  end
   self:Update(ctx, true)
 end
 

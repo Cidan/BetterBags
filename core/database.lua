@@ -484,6 +484,24 @@ function DB:SetNextAnchorState(kind, state)
   DB.data.profile.nextAnchorStates[kind] = state ~= "free" and state or nil
 end
 
+-- GetNextSortButton returns whether a kind's BetterBags Next header shows its sort button (#1342): the backpack's and the
+-- bank's, until turned off.
+---@param kind BagKind
+---@return boolean
+function DB:GetNextSortButton(kind)
+  return DB.data.profile.nextSortButtons[kind] ~= false
+end
+
+---@param kind BagKind
+---@param on boolean
+function DB:SetNextSortButton(kind, on)
+  if on then
+    DB.data.profile.nextSortButtons[kind] = nil
+  else
+    DB.data.profile.nextSortButtons[kind] = false
+  end
+end
+
 -- GetNextSmallSize returns the size the player gave a kind's small panel with its grips (next.md
 -- §14g), in UIParent's units, or nothing while it is the default size.
 ---@param kind BagKind

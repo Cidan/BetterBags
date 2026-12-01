@@ -133,7 +133,7 @@ word; else a word one letter off (0.7) or, for a word of 8 letters or more, two 
 or two swapped. A stop word searches for nothing unless it is still being typed ("the" may become "theme").
 
 **Synonyms** are a player's words for what the articles name otherwise: storage and vault for the bank, a bucket for a
-category, a pouch for a bag, a skin for a theme, a toon for a character, other bag addons' words. They apply to every
+category, a pouch for a bag, a skin for a theme, a toon for a character, inner for inside, other bag addons' words. They apply to every
 article, so only words that mean one thing everywhere: "filter" and "rule" (AdiBags' and ArkInventory's categories)
 mean search in BetterBags, "bar" is the Food & Drink bar and the currency bar, and none of them is a synonym.
 
@@ -169,6 +169,15 @@ the questions were dropped: rounds 1, 2 and 3 at 72.5% / 90.7%, 71.5% / 90.0% an
 71.8% / 90.0% and 72.3% / 86.0%). To find what moved, rank every query with the tree before and after (a throwaway spec
 under `/tmp` loading the articles as `quality_spec.lua` does, run from a `git archive` of HEAD with `libs` linked) and
 compare, adding one piece of the text at a time.
+
+The sort button's return (#1342, next-bag-anchor.md §30b) added Sort Bags to the next-panels article's header list and Sort
+Bank to the next-bank article. Any "sort" in next-panels moved two searches: round 2's "inner sort" (item-order), as
+next-panels already said "inner" and item-order says "inside", and round 1's "arrange groups horizontally" and "arrange
+groups sidebyside" (section-layout), "arrange" being a synonym of sort. `inner = { "inside" }` was added to the synonyms
+(it means one thing everywhere), which put "inner sort" back; the list item was cut to the button's name and what it does
+(its setting is in the bag-menu and sorting articles), but no wording that names Sort Bags keeps section-layout in round
+1's first three, and the header list has to name it. Rounds 1, 2 and 3 at 72.3% / 90.0%, 71.3% / 90.0% and 72.0% / 85.8%
+(from 72.5% / 90.5%, 71.3% / 90.0% and 72.0% / 85.8%): every floor kept, round 1's first three at its floor.
 
 Before the Character Panel setting (#1378, interaction-bags.md §6) the three rounds stood at 72.8% / 90.7%, 71.8% / 90.0%
 and 72.3% / 86.0%: round 2's first three exactly on its floor. The Interactions article's first text for it (three

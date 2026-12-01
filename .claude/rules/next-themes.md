@@ -289,9 +289,10 @@ close button included.
   deposit, gold, filter, junk or repair icon, so BetterBags draws all sixteen, the gear and the close
   button too, so every button matches in weight and sharpness on every client (Blizzard's are 20
   pixels and blur when scaled up). Each is a set of signed-distance shapes (strokes, fills,
-  knock-outs) sampled once per pixel with a one-pixel edge: settings (a gear), close, the anchor button's three
-  (next-bag-anchor.md §30e: an anchor, the anchor in its square's corners, a padlock; the sort broom went with the sort
-  button), classic bags (a backpack), small and full size (arrows
+  knock-outs) sampled once per pixel with a one-pixel edge: settings (a gear), close, sort (a broom with a sparkle, as
+  Blizzard's bags-button-autosort; removed with the sort button and restored with it, #1342), the anchor button's three
+  (next-bag-anchor.md §30e: an anchor, the anchor in its square's corners, a padlock), classic bags (a backpack), small and
+  full size (arrows
   in, arrows out), bank tabs (a tabbed panel), Warbank deposit (an arrow into a tray), deposit and
   withdraw gold (a coin stack with an arrow), filter (a funnel), sell junk (a price tag), repair (a
   hammer), guild repair (a hammer with a guild shield). The same tool draws the bag types' glyphs,
@@ -301,8 +302,9 @@ close button included.
   `filterMode`), as Blizzard draws its map tiles on every client, so a 64-pixel glyph drawn at 22 units
   (often 14 to 22 pixels) stays smooth, and stays sharp on large screens.
 - **The theme gives every icon** (`Header.Buttons.Icons`, by button key): `settingsButton`,
-  `closeButton`, `anchorButtonFree`, `anchorButtonShown` and `anchorButtonLocked` (the anchor button by state,
-  next-bag-anchor.md §30b; it replaced `sortButton`), `bagsButton` (Show Blizzard Bags; it was `classicButton`, the switch to the
+  `closeButton`, `sortButton` (Default's `IconSort`; the other themes' art in next-bag-anchor.md §30e; #1342),
+  `anchorButtonFree`, `anchorButtonShown` and
+  `anchorButtonLocked` (the anchor button by state, next-bag-anchor.md §30b), `bagsButton` (Show Blizzard Bags; it was `classicButton`, the switch to the
   classic bags it replaced), `sizeButtonFull` and `sizeButtonSmall` (the size
   button by state), `bankTabsButton`, `depositButton` (the Warbank), `depositGoldButton`,
   `withdrawGoldButton` (the guild bank's: renamed from `depositButton`/`withdrawButton`, which would

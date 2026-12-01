@@ -124,6 +124,7 @@ const.DATABASE_DEFAULTS = {
     nextSmallCorners = {},
     nextAnchorStates = {},
     nextSmallSizes = {},
+    nextSortButtons = {},
     nextTheme = "Default",
     nextAnimation = { sparkles = true, titleCloud = true, ornaments = true,
       glitch = true, rain = true, shatter = true, snow = true, smoke = true, bats = true, beam = true, glassRain = true,
@@ -520,6 +521,18 @@ describe("Database", function()
       local _, _, _, _, width, height = DB:GetNextSmallCorner(0)
       assert.is_nil(width)
       assert.is_nil(height)
+    end)
+
+    -- Each kind of bag's Sort Button (#1342): the backpack's and the bank's shown until turned off.
+    it("GetNextSortButton / SetNextSortButton, per kind, shown until turned off", function()
+      assert.is_true(DB:GetNextSortButton(0))
+      assert.is_true(DB:GetNextSortButton(1))
+      DB:SetNextSortButton(0, false)
+      assert.is_false(DB:GetNextSortButton(0))
+      assert.is_true(DB:GetNextSortButton(1), "the bank's stays")
+      DB:SetNextSortButton(0, true)
+      assert.is_true(DB:GetNextSortButton(0))
+      assert.is_nil(DB.data.profile.nextSortButtons[0], "shown saves nothing")
     end)
 
     -- Each kind of bag's anchor (docs/next-bag-anchor.md): free until shown, then shown or locked.

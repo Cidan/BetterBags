@@ -135,6 +135,8 @@ describe("NextBag", function()
     override(stubs.database, "GetNextIconScale", function() return 100 end)
     -- Its anchor (docs/next-bag-anchor.md): free; a full-size bag shows none.
     override(stubs.database, "GetNextAnchorState", function() return "free" end)
+    -- Its Sort Button setting (#1342): on.
+    override(stubs.database, "GetNextSortButton", function() return true end)
     override(stubs.database, "GetNextSectionColumns", function() return 1 end)
     override(stubs.database, "GetNextSectionFill", function() return "across" end)
     override(stubs.database, "GetNextSectionSpan", function() return false end)
@@ -1501,19 +1503,22 @@ describe("NextBag", function()
     -- BetterBags' own glyphs (tools/textures/next_icons.py, next-themes.md §3), the same on every
     -- client, filtered trilinearly so they stay smooth drawn smaller than their 64 pixels.
     -- Asked: "an X at the top right of the backpack to close it".
-    -- Its anchor button where its sort button was (docs/next-bag-anchor.md), shown only while small: at full size the bag
-    -- buttons follow the settings button.
+    -- Its sort button after the settings button (#1342), then its anchor button (docs/next-bag-anchor.md), shown only while
+    -- small: at full size the bag buttons follow the sort button.
     it("draws its header icons with BetterBags' glyphs, the close button at the screen edge", function()
       local bag = opened()
       assert.are.equal("close", NextIconName(bag.closeButton))
       assert.are.equal("settings", NextIconName(bag.settingsButton))
+      assert.are.equal("sort", NextIconName(bag.sortButton))
+      assert.are.equal("TRILINEAR", bag.sortButton.icon._filterMode)
       assert.are.equal("anchor", NextIconName(bag.anchorButton))
       assert.are.equal("TRILINEAR", bag.anchorButton.icon._filterMode)
-      assert.is_nil(bag.sortButton)
       assert.is_false(bag.anchorButton:IsShown())
       assert.are.same({ "TOPRIGHT", bag.body, "TOPRIGHT", -style.PAD, -(style.TITLE_TOP + 3) },
         { bag.closeButton:GetPoint(1) })
       assert.are.same({ "TOPRIGHT", bag.closeButton, "TOPLEFT", -8, 0 }, { bag.settingsButton:GetPoint(1) })
+      assert.are.same({ "TOPRIGHT", bag.settingsButton, "TOPLEFT", -8, 0 }, { bag.sortButton:GetPoint(1) })
+      assert.are.same({ "TOPRIGHT", bag.sortButton, "TOPLEFT", -8, 0 }, { bag.bagsButton:GetPoint(1) })
     end)
 
     it("closes from its close button", function()
@@ -1530,7 +1535,7 @@ describe("NextBag", function()
       previousView = nil
       local bag = opened()
       assert.are.equal("bags", NextIconName(bag.bagsButton))
-      assert.are.same({ "TOPRIGHT", bag.settingsButton, "TOPLEFT", -8, 0 }, { bag.bagsButton:GetPoint(1) })
+      assert.are.same({ "TOPRIGHT", bag.sortButton, "TOPLEFT", -8, 0 }, { bag.bagsButton:GetPoint(1) })
       assert.is_nil(bag.classicButton, "the way back to the classic bags is in the settings")
       bag.bagsButton:GetScript("OnEnter")(bag.bagsButton)
       assert.are.equal("Show Blizzard Bags", GameTooltip:GetText())

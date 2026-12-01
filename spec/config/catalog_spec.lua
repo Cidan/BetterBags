@@ -481,6 +481,35 @@ describe("The settings catalog", function()
       sent)
   end)
 
+  -- Issue #1342: the sort button back in BetterBags Next's backpack and bank headers; asked: "we'll make it configurable".
+  it("shows or hides a bag's sort button, the backpack's and the bank's alone, and tells their panels", function()
+    local on = { [0] = true, [1] = true }
+    override(db, "GetNextSortButton", function(_, kind) return on[kind] end)
+    override(db, "SetNextSortButton", function(_, kind, value) on[kind] = value end)
+    addon.hasGuildBank = true
+    assert.is_true(catalog:Has("nextSortButton", backpack))
+    assert.is_true(catalog:Has("nextSortButton", bank))
+    assert.is_false(catalog:Has("nextSortButton", guild), "the guild bank has no sort button")
+    assert.is_false(catalog:Has("nextSortButton", vendor))
+    local toggle = catalog:Get("nextSortButton", backpack)
+    assert.are.equal("toggle", toggle.kind)
+    assert.are.equal("Sort Button", toggle.title)
+    assert.is_truthy(toggle.description:find("backpack", 1, true), "names its bag")
+    assert.is_truthy(catalog:Get("nextSortButton", bank).description:find("bank", 1, true))
+    local words = {}
+    for _, word in ipairs(toggle.keywords) do words[word] = true end
+    assert.is_true(words.sort and words.button and words.header)
+    assert.is_true(toggle.get(ctx()))
+    toggle.set(ctx(), false)
+    assert.is_false(on[0])
+    assert.is_false(toggle.get(ctx()))
+    assert.is_true(on[1], "the bank's stays")
+    catalog:Get("nextSortButton", bank).set(ctx(), false)
+    assert.is_false(on[1])
+    assert.are.same({ { message = "next/SortButtonChanged", args = { 0 } }, { message = "next/SortButtonChanged", args = { 1 } } },
+      sent)
+  end)
+
   for _, case in ipairs({ { "nextIconScale", "Icon Scale", "GetNextIconScale", "SetNextIconScale" },
     { "nextBagScale", "Bag Scale", "GetNextBagScale", "SetNextBagScale" } }) do
     it("saves a bag's " .. case[2] .. ", that bag's alone, and tells its panel", function()

@@ -159,7 +159,7 @@ Then, having used it in game ("the interaction is perfect"):
 
 - **State:** `nextAnchorStates[kind]` (`DB:Get/SetNextAnchorState`: "free", "shown" or "locked", free saving nothing),
   `panelProto:AnchorState()`. Separate from the classic anchor's (`anchorState`, `anchorPositions`).
-- **The button** (`key = "anchorButton"`) is where the sort button was in the backpack's and the bank's header
+- **The button** (`key = "anchorButton"`) is in the backpack's and the bank's header, after their sort button
   (`bagProto:GetHeaderButtons`, `bankProto:GetHeaderButtons` call `self:AnchorButton()`). A click cycles free → shown →
   locked → free. Its icon is its state's (`anchorButtonFree`, `anchorButtonShown`, `anchorButtonLocked` in a theme's
   `Header.Buttons.Icons`); its tooltip's title and its entry in a theme's bag button menu (`label`, a function: Plain lists it)
@@ -168,7 +168,25 @@ Then, having used it in game ("the interaction is perfect"):
   rests at its screen edge, so its button and square hide (its header laid out again, `LayoutHeader`), its state kept.
 - **Sorting:** the backpack's title sorts it on a right click as before (`bagProto:OnTitleRightClick`); the bank's does too now
   (`bankProto:OnTitleRightClick`, `TitleRightClickHint` "Right-click to sort the bank."), where the client can sort the bank
-  (`CanSort`: `C_Container.SortBankBags` or `SortBankBags`; it had a sort button only then).
+  (`NextBank:CanSort`, which `bankProto:CanSort` calls: `C_Container.SortBankBags` or `SortBankBags`).
+- **The sort button is back** (issue #1342). The anchor first replaced it, the title's right click being the way to sort;
+  players did not find it ("Not having a way to trigger a sort manually"; #1336 asked the same). Asked: "just add the button
+  back so people stop freaking the hell out please. we'll make it configurable."
+  - `key = "sortButton"`, in the header after the settings button and before the anchor, at both sizes: the backpack's
+    ("Sort Bags", `bagProto:Sort`), the bank's ("Sort Bank", `bankProto:Sort`) only where `CanSort` is true when the header
+    is built. The title's right click still sorts, and the bag button menu lists sorting once (next-themes-menubutton.md:
+    `MenuEntries` leaves out the title's sort while the button shows).
+  - **Sort Button**, a per-bag setting (the backpack's and the bank's Layout tab, Header section, Next only; on by default):
+    `nextSortButtons[kind]` (`DB:Get/SetNextSortButton`: false when off, nothing saved when on, so the table has no per-kind
+    defaults and the guild bank needs none). Its switch sends `next/SortButtonChanged` with the kind; `NextPanels:SortButtonChanged`
+    calls `UpdateSortButton` on that kind's panels, then `Update(ctx, true)`, which refits every open small panel
+    (`MinWidth` counts the shown header buttons). `UpdateSortButton` also runs as the backpack and the bank are made; it
+    shows the button by the setting and lays the header out again (`LayoutHeader`) only when that changes. Nothing else
+    shows or hides it (`UpdateAnchor` touches only the anchor button), so a size switch or a new theme leaves it as set.
+  - **Width:** a small backpack with both its sort and anchor buttons has six header buttons, so its narrowest is one
+    button and a gap wider (a grid step, `StepWidth`) than with five. Accepted; the setting off gives the narrower header
+    back. Specs of column snapping and grips that need a backpack narrower than four columns turn it off (`small_spec.lua`,
+    "Its header without the sort button").
 - **Unchaining** (`SetAnchorState` to shown or locked, small): `chain:Unchain` lets the bag go of the small chain where the
   chain would sit it beside a partner (a companion in layout "backpack", the backpack in layout "companion", the partner open
   or not), and its place is saved where it stood (`SavePlace` of its place at rest). An anchored bag dropped beside its
@@ -209,11 +227,16 @@ the title and title row with it) nor sizes (`StartSizing` refuses, `ResetSize` r
 ### 30e. Art
 
 Header glyphs (`tools/textures/next_icons.py`): `anchor` (an anchor), `anchorshown` (the anchor inside the corners of its
-square) and `lock` (a padlock), in the uitools style of the others; the sort glyph is gone with its button. Papercraft draws the
+square) and `lock` (a padlock), in the uitools style of the others. Papercraft draws the
 same three by hand (`next_papercraft.py`, `icon_anchor` and so on), Make It So has them as LCARS blocks (`next_makeitso.py`,
 `block_anchor` lilac, `block_anchorshown` sky, `block_lock` orange). GW2 has no anchor art: it inherits the Default glyphs in its
-glyph color (its sort art, `MicroCollections`, went with the button). `Textures`: `IconAnchor`, `IconAnchorShown`, `IconLock`
+glyph color. `Textures`: `IconAnchor`, `IconAnchorShown`, `IconLock`
 (Default, Papercraft), `BlockAnchor`, `BlockAnchorShown`, `BlockLock` (Make It So).
+
+The sort button's art (§30b, #1342) was removed with the button and restored with it, the files and their generators as they
+were before the anchor (`git checkout 28259a5f^`; `next_icons.py` regenerates `sort.png` byte for byte): `sort` (a broom with
+a sparkle) in Default (`IconSort`), Papercraft (`icon_sort`, `IconSort`), Make It So (`block_sort` lilac, `BlockSort`), and
+GW2's collections micro button (`MicroCollections`, its own art again as its highlight, the classic GW2 theme's Sort action).
 
 ### 30f. Left as it is
 

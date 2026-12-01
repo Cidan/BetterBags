@@ -90,8 +90,8 @@ articles:Define({
       L:G("Bank only: Sort Bank sorts the bank, and on retail the menu adds Clean Up Warbank, Deposit All Warbound Items, and Include tradeable reagents (which toggles the same per-character setting as Include Tradeable Reagents under Bank > General)."),
     } },
     { heading = L:G("Header Buttons") },
-    { text = L:G("In BetterBags Next, a full-size Backpack displays four buttons in its header: Close, Open Options Screen, Show Blizzard Bags (which toggles between Show Blizzard Bags and Show Categories), and the size button. The size button shows as an icon whose tooltip title reads Small Bags while the bag is full size and Full Size Bags while it is small.") },
-    { text = L:G("While Small Bags is active, a fifth anchor button appears in the header. Its label names the next action: Show Bag Anchor shows the anchor, Lock Bag hides the anchor and locks the bag against moving or resizing, and Unlock Bag releases the bag.") },
+    { text = L:G("In BetterBags Next, the header of a full-size Backpack displays five buttons: Close, Open Options Screen, Sort Bags, Show Blizzard Bags, and the size button. Show Blizzard Bags toggles between Show Blizzard Bags and Show Categories, and the size button displays an icon whose tooltip title is Small Bags while full size and Full Size Bags while small. Turning Sort Button off on the Backpack Layout tab removes Sort Bags from the header.") },
+    { text = L:G("When Small Bags is active, the header displays an anchor button after Sort Bags, or after Open Options Screen while Sort Button is off. The anchor button label names the next action: Show Bag Anchor displays the anchor, Lock Bag hides the anchor and locks the bag against moving or resizing, and Unlock Bag unlocks the bag.") },
     { text = L:G("Right-clicking the Backpack title sorts your bags. Right-clicking the Bank title sorts the bank (or the Warbank on retail while a Warbank tab shows); on retail, Shift-right-clicking the Bank title deposits warbound items instead of sorting.") },
     { heading = L:G("Theme Menus") },
     { text = L:G("With the Plain theme in BetterBags Next, only Close stays in the header, and every other header button moves into a menu opened by left-clicking the panel's corner bag button. That menu also includes the panel's sort action and, on panels without a size button, Small Bags, with Open Options Screen last and the anchor entry cycling through Show Bag Anchor, Lock Bag, and Unlock Bag.") },
@@ -117,6 +117,7 @@ articles:Define({
     L:G("Does BetterBags use Blizzard's bag sort?"), L:G("Can I sort my bags automatically?")
   },
   related = { "item-order", "section-order", "bag-menu", "warbank" },
+  settings = { "nextSortButton" },
   body = {
     { heading = L:G("Sort Behavior") },
     { text = L:G("Sorting rearranges items across physical bag, bank, or Warbank slots using the client's sort functions, clears Recent Items for the sorted bag, and collapses empty slot gaps. Sorting your backpack while the bank is open also sorts your bank, plus the Warbank on retail.") },
@@ -129,7 +130,7 @@ articles:Define({
     } },
     { heading = L:G("BetterBags Next") },
     { list = {
-      L:G("Right-click the Backpack or Bank panel title to sort that bag. With the Plain theme, you can also right-click the bag button or choose Sort Bags or Sort Bank in its menu."),
+      L:G("To sort Backpack or Bank, click Sort Bags in the Backpack header, click Sort Bank in the Bank header, or right-click the panel title. Turning Sort Button off on a bag's Layout tab removes its header button, while right-clicking the panel title still sorts. In the Plain theme, you can also right-click the bag button, choose Sort Bags in the bag button menu for Backpack, or choose Sort Bank in the bag button menu for Bank."),
       L:G("In the Bank on retail, right-clicking the panel title sorts the Warbank while a Warbank group tab or a Warbank tab under Show Bank Tabs is displayed."),
       L:G("Shift-right-clicking the Bank title deposits warbound items on retail, whereas on WoW: Forever it sorts the bank."),
     } },

@@ -200,8 +200,8 @@ describe("BetterBags Next's shipped themes", function()
   it("names a glyph BetterBags ships for every header button in Default", function()
     local theme = sonataNext:Resolve("Default")
     local icons = theme.Header.Buttons.Icons
-    local keys = { "settingsButton", "closeButton", "anchorButtonFree", "anchorButtonShown", "anchorButtonLocked",
-      "bagsButton", "sizeButtonFull",
+    local keys = { "settingsButton", "closeButton", "sortButton", "anchorButtonFree", "anchorButtonShown",
+      "anchorButtonLocked", "bagsButton", "sizeButtonFull",
       "sizeButtonSmall", "bankTabsButton", "depositButton", "depositGoldButton", "withdrawGoldButton",
       "filterButton", "sellJunkButton", "repairAllButton", "guildRepairButton", "tsmButton", "knownButtonShown",
       "knownButtonHidden" }
@@ -395,6 +395,10 @@ describe("BetterBags Next's shipped themes", function()
       -- The original's actions: Show Bags, Settings (sonata/themes/gw2.lua).
       assert.are.equal(GW .. "icons\\bagmicrobutton-up.png", art(t, icons.bagsButton))
       assert.are.equal(GW .. "icons\\bagmicrobutton-down.png", art(t, icons.bagsButton.Highlight))
+      -- Sort: the classic GW2 theme's (its side panel's Sort action), its own icon again as its highlight.
+      assert.are.equal(GW .. "icons\\microicons\\collectionsmicrobutton-up.png", art(t, icons.sortButton))
+      assert.are.same({ GW .. "icons\\microicons\\collectionsmicrobutton-up.png", "ADD" },
+        { art(t, icons.sortButton.Highlight), icons.sortButton.Highlight.BlendMode })
       -- Asked: one highlight for every button, as Show Blizzard Bags has: art over the icon (GW2_UI's -down art, or
       -- its own icon again as its micro menu draws it), no tint.
       for key, icon in pairs(icons) do
@@ -1455,7 +1459,8 @@ describe("BetterBags Next's shipped themes", function()
 
     it("draws every glyph by hand", function()
       local theme = t()
-      for _, name in ipairs({ "IconSettings", "IconClose", "IconAnchor", "IconAnchorShown", "IconLock", "IconBags", "IconSmall",
+      for _, name in ipairs({ "IconSettings", "IconClose", "IconSort", "IconAnchor", "IconAnchorShown", "IconLock", "IconBags",
+        "IconSmall",
         "IconFull", "IconBankTabs",
         "IconDeposit", "IconWithdraw", "IconDepositGold", "IconWithdrawGold", "IconFilter", "IconSellJunk", "IconRepair",
         "IconGuildRepair", "IconSwap", "IconKnown", "IconKnownHidden", "IconChevron", "IconBack", "IconCheck", "IconSearch",
@@ -1759,8 +1764,9 @@ describe("BetterBags Next's shipped themes", function()
         end
       end
       -- Its sort block gave way to the anchor button's three (docs/next-bag-anchor.md); the vendor's TradeSkillMaster
-      -- button's came after (tradeskillmaster.md), then the vendor's Hide Known Items button's two (next-vendor.md §10b).
-      assert.are.equal(33, count)
+      -- button's came after (tradeskillmaster.md), then the vendor's Hide Known Items button's two (next-vendor.md §10b),
+      -- then the sort block again, beside the anchor's (#1342).
+      assert.are.equal(34, count)
     end)
 
     -- Asked: "the bags obviously need the star trek beam down, and beam up animation for appearing and closing".

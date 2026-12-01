@@ -3117,8 +3117,22 @@ function panelProto:Held()
   return self:IsSmall() and self:AnchorState() == "locked"
 end
 
--- AnchorButton is the anchor button's header button (the backpack's and the bank's, where the sort button was: their titles
--- sort them on a right click): its icon its state's, its tooltip and its menu entry what a click does next.
+-- UpdateSortButton shows the panel's sort button (the backpack's and the bank's, #1342) while its kind's Sort Button setting
+-- is on, its header laid out again when that changes. Its title sorts it on a right click either way.
+function panelProto:UpdateSortButton()
+  local button = self.sortButton
+  if button == nil then
+    return
+  end
+  local shown = database:GetNextSortButton(self.kind)
+  if button:IsShown() ~= shown then
+    button:SetShown(shown)
+    self:LayoutHeader()
+  end
+end
+
+-- AnchorButton is the anchor button's header button (the backpack's and the bank's, after their sort button): its icon its
+-- state's, its tooltip and its menu entry what a click does next.
 ---@return NextHeaderButton
 function panelProto:AnchorButton()
   return {
@@ -4796,15 +4810,15 @@ function panelProto:SizeEntry()
 end
 
 -- MenuEntries is what a bag button's menu (Header.Buttons.Menu, NextMenuButton) lists after the header's row, none of it a
--- header button: what a right click on the title does (the backpack's and the bank's sort), and the switch to small bags on a
--- panel with no size button of its own, so every bag's menu has it (asked of the Plain theme: "add the missing button
--- interactions to the plain drop down menu ... minimize/maximize bags, etc, whatever is missing"). Each is a header button's
--- spec without its button (label, checked, menuTooltip, onClick).
+-- header button: what a right click on the title does (the backpack's and the bank's sort) while no shown sort button already
+-- lists it (#1342), and the switch to small bags on a panel with no size button of its own, so every bag's menu has it
+-- (asked of the Plain theme: "add the missing button interactions to the plain drop down menu ... minimize/maximize bags,
+-- etc, whatever is missing"). Each is a header button's spec without its button (label, checked, menuTooltip, onClick).
 ---@return table[]
 function panelProto:MenuEntries()
   local entries = {}
   local sort = self:TitleRightClickLabel()
-  if sort ~= nil then
+  if sort ~= nil and not (self.sortButton ~= nil and self.sortButton:IsShown()) then
     table.insert(entries, { label = sort, onClick = function(ctx) self:OnTitleRightClick(ctx) end })
   end
   if self.sizeButton == nil then
