@@ -216,18 +216,20 @@ A row of the category pane's item list (`config/categorypane.lua`): an item butt
 
 ### Search (`search.lua`)
 
-Search interface for filtering items.
+`search.lua` defines two search interfaces: `searchBox:Create` constructs the overlay Search window for the classic bags, and `searchBox:CreateBox` constructs an in-bag search box. The classic bags' Backpack window, the classic bags' Bank window, the BetterBags Next Backpack panel, the BetterBags Next Bank panel, and the BetterBags Next Guild Bank panel use `searchBox:CreateBox`.
 
 **Features:**
-- Real-time search
-- Category creation from search
-- Fade animations
-- Integrated search box
+- Real-time item filtering
+- Category creation from search: while Enable Enter to Make Category (`enterToMakeCategory`) is on, pressing Enter in a search box sends `config/NewCategoryFromSearch` with the box's text
+- Enter hint display: a search box displays "[Enter] Create a new category..." only while `enterToMakeCategory` is on and that box contains text; while the box is not visible, `UpdateEnterLabel()` displays or hides the hint without a fade, and `UpdateEnterLabel()` runs both when `search/EnterToMakeCategory` is sent on a setting change and when `Activate` runs upon switching back to the bag's design
+- Fade-in and fade-out animations
 
 **Key Functions:**
-- `BetterBags_ToggleSearch()` - Toggle search overlay
-- `UpdateSearch(ctx)` - Update search results
-- `Create(ctx, parent)` - Create search frame
+- `BetterBags_ToggleSearch()` - Toggle the classic search overlay, or the focus of the BetterBags Next Backpack's search box
+- `UpdateSearch(ctx)` - Filter bags and refresh search results
+- `UpdateEnterLabel()` - Display or hide the hint for Enable Enter to Make Category
+- `Create(ctx, parent)` - Construct the overlay Search window
+- `CreateBox(kind, parent)` - Construct an in-bag search box
 
 ### Currency Display (`currency.lua`)
 

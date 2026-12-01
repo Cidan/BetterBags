@@ -6019,11 +6019,12 @@ function panelProto:Deactivate(ctx)
 end
 
 -- Activate catches the panel up when BetterBags Next is switched back on: what its handlers would
--- have done while they were off (the search box's setting, the tabs, the money).
+-- have done while they were off (the search box's settings, the tabs, the money).
 ---@param ctx Context
 function panelProto:Activate(ctx)
   local _ = ctx
   self:UpdateSearchShown()
+  self.searchBox:UpdateEnterLabel()
   self:RefreshTabs()
   if self.moneyFrame then
     self.moneyFrame:Update()

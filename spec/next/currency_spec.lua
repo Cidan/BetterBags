@@ -214,6 +214,7 @@ describe("BetterBags Next's currencies", function()
       box.textBox = CreateFrame("EditBox", nil, box.frame, "BagSearchBoxTemplate")
       box.textBox:SetAllPoints()
       box.helpText = box.textBox.Instructions
+      box.UpdateEnterLabel = function() end
       return box
     end)
     override(stubs.sonata, "UnregisterElement", function() end)

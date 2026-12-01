@@ -53,10 +53,11 @@ and registered in Next's scope; it answers nothing (`off`).
    bags were in use (`makeMissing`, §11g), taking the merchant frame and the guild
    bank's again (`TakeOver`, hooking each once; only those switched on), and each bag that was made catching up
    (`Activate`; one switched off stays off, and one just made has nothing to catch up on): what its
-   handlers would have done while unhooked. Classic: the search box's setting, its behavior's
+   handlers would have done while unhooked. Classic: the search box's settings (shown with In-Bag
+   Search; its Enter hint with Enable Enter to Make Category, `UpdateEnterLabel`, next-settings.md §7), its behavior's
    `Resync` (the backpack lists its groups as tabs; the retail bank its tabs and Purchase Bank
    button; the Classic and Era banks nothing, they have no bank events), the money, the
-   currencies, the slots panel, the anchor as saved. Next: the search box's setting, the tabs, the
+   currencies, the slots panel, the anchor as saved. Next: the search box's settings (the same two), the tabs, the
    money; the bank its Purchase Bank button on retail; the vendor nothing (the next vendor that
    opens draws everything).
 4. **Taking over**: `addon.Bags.Backpack`, `addon.Bags.Bank`, `addon.Bags.GuildBank` and `addon.Vendor` become the new

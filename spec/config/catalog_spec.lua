@@ -733,6 +733,21 @@ describe("The settings catalog", function()
     end
   end)
 
+  -- The search boxes show their Enter hint only while it is on, so they are told at once (#1352).
+  it("turns Enter to Make Category on and off, telling the search boxes", function()
+    local on = true
+    override(db, "GetEnterToMakeCategory", function() return on end)
+    override(db, "SetEnterToMakeCategory", function(_, value) on = value end)
+    local setting = catalog:Get("enterToMakeCategory")
+    assert.are.equal("toggle", setting.kind)
+    setting.set(ctx(), false)
+    assert.is_false(on)
+    assert.is_false(setting.get(ctx()))
+    setting.set(ctx(), true)
+    assert.are.same({ { message = "search/EnterToMakeCategory", args = { false } },
+      { message = "search/EnterToMakeCategory", args = { true } } }, sent)
+  end)
+
   -- Before, only the changelog window's "Don't show me this again" checkbox set it (next-settings.md §7).
   it("turns What's New on login on and off, sending nothing", function()
     local auto = true

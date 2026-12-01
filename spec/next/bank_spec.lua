@@ -215,6 +215,7 @@ describe("NextBank", function()
       -- As searchBox:CreateBox makes it (frames/search.lua): a BagSearchBoxTemplate edit box.
       box.textBox = CreateFrame("EditBox", nil, box.frame, "BagSearchBoxTemplate")
       box.helpText = box.textBox.Instructions
+      box.UpdateEnterLabel = function() end
       calls.box = box
       return box
     end)

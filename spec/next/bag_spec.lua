@@ -183,6 +183,8 @@ describe("NextBag", function()
       box.helpText:ClearAllPoints()
       box.helpText:SetPoint("CENTER")
       box.helpText:SetText("Search Backpack")
+      box.enterLabelUpdates = 0
+      function box:UpdateEnterLabel() self.enterLabelUpdates = self.enterLabelUpdates + 1 end
       return box
     end)
     override(stubs.sonata, "UnregisterElement", function(_, kind, element)
@@ -781,6 +783,7 @@ describe("NextBag", function()
       allGroups[3] = { id = 3, name = "Ore" }
       bag:Activate(ctx())
       assert.is_false(bag.searchBox.frame:IsShown())
+      assert.are.equal(1, bag.searchBox.enterLabelUpdates, "its Enter hint, for the setting changed meanwhile")
       assert.is_not_nil(bag.tabs:Tab(3), "Ore listed")
       assert.are.equal(1, updates)
     end)

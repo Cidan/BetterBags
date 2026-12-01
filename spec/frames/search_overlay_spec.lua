@@ -191,4 +191,161 @@ describe("the overlay search panel", function()
     sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
     assert.are.equal(1, resets)
   end)
+
+  -- The hint names what Enter does, so it shows only while Enter to Make Category is on (#1352).
+  it("shows the Enter to Make Category hint while it holds a search, only while the setting is on", function()
+    local on = false
+    override(database, "GetEnterToMakeCategory", function() return on end)
+    local sf = create()
+    sf:Toggle(context:New("spec"))
+    sf.textBox:SetText("herb")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    assert.is_false(sf.enterLabel:IsShown(), "the setting is off")
+    on = true
+    sf.textBox:SetText("herbs")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    assert.is_true(sf.enterLabel:IsShown(), "the setting is on")
+    sf.enterLabelFadeIn:_complete()
+    sf.textBox:SetText("herbs!")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    assert.is_false(sf.enterLabelFadeIn:IsPlaying(), "already shown: not faded in again")
+    sf.textBox:SetText("")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    sf.enterLabelFadeOut:_complete()
+    assert.is_false(sf.enterLabel:IsShown(), "the box is empty")
+  end)
+
+  it("shows or hides the hint as soon as the setting changes", function()
+    local on = true
+    override(database, "GetEnterToMakeCategory", function() return on end)
+    local sf = create()
+    sf:Toggle(context:New("spec"))
+    sf.window.showAnimation:_complete()
+    sf.textBox:SetText("herb")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    sf.enterLabelFadeIn:_complete()
+    on = false
+    events:SendMessage(context:New("spec"), "search/EnterToMakeCategory", false)
+    sf.enterLabelFadeOut:_complete()
+    assert.is_false(sf.enterLabel:IsShown(), "turned off")
+    on = true
+    events:SendMessage(context:New("spec"), "search/EnterToMakeCategory", true)
+    assert.is_true(sf.enterLabel:IsShown(), "turned on")
+  end)
+
+  -- Its fade out still playing, the hint reads as shown, so the fade out is stopped rather than left to hide it.
+  it("keeps the hint when the setting is turned off and on again within one fade", function()
+    local on = true
+    override(database, "GetEnterToMakeCategory", function() return on end)
+    local sf = create()
+    sf:Toggle(context:New("spec"))
+    sf.window.showAnimation:_complete()
+    sf.textBox:SetText("herb")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    sf.enterLabelFadeIn:_complete()
+    on = false
+    events:SendMessage(context:New("spec"), "search/EnterToMakeCategory", false)
+    assert.is_true(sf.enterLabelFadeOut:IsPlaying(), "fading out")
+    on = true
+    events:SendMessage(context:New("spec"), "search/EnterToMakeCategory", true)
+    sf.enterLabelFadeOut:_complete()
+    assert.is_true(sf.enterLabel:IsShown())
+  end)
+
+  -- A box off the screen (a closed bag, the design not in use) shows or hides its hint at once, so it is right when the
+  -- box shows again.
+  it("shows or hides the hint without a fade while the box is not on the screen", function()
+    local on = true
+    override(database, "GetEnterToMakeCategory", function() return on end)
+    local sf = create()
+    sf.textBox:SetText("herb")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    assert.is_true(sf.enterLabel:IsShown(), "shown")
+    assert.is_false(sf.enterLabelFadeIn:IsPlaying(), "shown without a fade")
+    assert.are.equal(1, sf.enterLabel:GetAlpha())
+    on = false
+    events:SendMessage(context:New("spec"), "search/EnterToMakeCategory", false)
+    assert.is_false(sf.enterLabel:IsShown(), "hidden")
+    assert.is_false(sf.enterLabelFadeOut:IsPlaying(), "hidden without a fade")
+  end)
+
+  it("keeps the hint through a search typed, emptied and typed again within one fade", function()
+    override(database, "GetEnterToMakeCategory", function() return true end)
+    local sf = create()
+    sf:Toggle(context:New("spec"))
+    sf.window.showAnimation:_complete()
+    sf.textBox:SetText("o")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    sf.enterLabelFadeIn:_complete()
+    sf.textBox:SetText("")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    assert.is_true(sf.enterLabelFadeOut:IsPlaying(), "fading out")
+    sf.textBox:SetText("p")
+    sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    sf.enterLabelFadeOut:_complete()
+    sf.enterLabelFadeIn:_complete()
+    assert.is_true(sf.enterLabel:IsShown())
+  end)
+
+  -- Specs have no time: a fade still playing when the box shows again stands for a client that did not run it while
+  -- the box was off the screen. The setting changed meanwhile decides what shows, not the fade left part way.
+  describe("a fade left part way as the box goes off the screen", function()
+    local on, sf
+
+    local function typeText(text)
+      sf.textBox:SetText(text)
+      sf.textBox:GetScript("OnTextChanged")(sf.textBox, true)
+    end
+
+    local function setting(value)
+      on = value
+      events:SendMessage(context:New("spec"), "search/EnterToMakeCategory", value)
+    end
+
+    local function shownAgain()
+      sf.frame:Show()
+      sf.enterLabelFadeIn:_complete()
+      sf.enterLabelFadeOut:_complete()
+    end
+
+    before_each(function()
+      on = true
+      override(database, "GetEnterToMakeCategory", function() return on end)
+      sf = create()
+      sf:Toggle(context:New("spec"))
+      sf.window.showAnimation:_complete()
+    end)
+
+    it("shows the hint at full alpha after its fade in was stopped part way", function()
+      typeText("o")
+      assert.is_true(sf.enterLabelFadeIn:IsPlaying(), "fading in")
+      assert.are.equal(0, sf.enterLabel:GetAlpha(), "the fade in starts at alpha 0")
+      sf.frame:Hide()
+      setting(false)
+      setting(true)
+      shownAgain()
+      assert.is_true(sf.enterLabel:IsShown())
+      assert.are.equal(1, sf.enterLabel:GetAlpha())
+    end)
+
+    it("keeps the hint turned on again while its fade out was left part way", function()
+      typeText("ore")
+      sf.enterLabelFadeIn:_complete()
+      setting(false)
+      assert.is_true(sf.enterLabelFadeOut:IsPlaying(), "fading out")
+      sf.frame:Hide()
+      setting(true)
+      shownAgain()
+      assert.is_true(sf.enterLabel:IsShown())
+    end)
+
+    it("keeps the hint hidden, turned off while its fade in was left part way", function()
+      typeText("o")
+      assert.is_true(sf.enterLabelFadeIn:IsPlaying(), "fading in")
+      sf.frame:Hide()
+      setting(false)
+      shownAgain()
+      assert.is_false(sf.enterLabel:IsShown())
+    end)
+  end)
 end)

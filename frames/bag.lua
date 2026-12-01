@@ -214,11 +214,12 @@ function bagFrame.bagProto:Deactivate(ctx)
 end
 
 -- Activate catches the bag up when the classic design is switched back on: what its handlers would
--- have done while they were off (the search box's setting, its behavior's tabs and buttons, the
+-- have done while they were off (the search box's settings, its behavior's tabs and buttons, the
 -- money, the currencies, the slots panel), and its anchor as saved.
 ---@param ctx Context
 function bagFrame.bagProto:Activate(ctx)
 	self:UpdateSearchShown()
+	self.searchBox:UpdateEnterLabel()
 	self.behavior:Resync(ctx)
 	if self.moneyFrame then
 		self.moneyFrame:Update()

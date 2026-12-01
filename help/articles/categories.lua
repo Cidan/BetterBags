@@ -72,8 +72,8 @@ articles:Define({
       L:G("BetterBags Next: Drop an item on or click it onto the backpack or bank panel title, or onto the bag button when using the Plain theme. This opens a category picker where you can type a new name and choose the new-category entry to create the category and file the item into it."),
     } },
     { heading = L:G("Search Box") },
-    { text = L:G("With Enable Enter to Make Category enabled (the default), typing a search query in the search box and pressing Enter opens the Categories page and prompts for a name with that search prefilled as its Search Rule.") },
-    { text = L:G("The Enable Enter to Make Category row appears on the General page only when using the classic bags. BetterBags Next uses the same search box control, so pressing Enter in a BetterBags Next search box also starts a new category while the saved setting remains on.") },
+    { text = L:G("Enable Enter to Make Category is on by default. When you type a search query in a search box and press Enter while the setting is on, BetterBags opens the Categories page with an empty name field. After you enter a name and click Create, BetterBags saves that search query as the new category's Search Rule.") },
+    { text = L:G("Enable Enter to Make Category applies to the Backpack and Bank search boxes of both the classic bags and BetterBags Next, the BetterBags Next Guild Bank search box, and the classic Search window. It does not apply to the BetterBags Next Vendor window's search box. Each of those search boxes displays the hint [Enter] Create a new category... only while the box contains text and the setting is on. The settings window displays the Enable Enter to Make Category row in the Search section on the General page with both designs.") },
     { setting = "enterToMakeCategory" },
   },
 })

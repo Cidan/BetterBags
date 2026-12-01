@@ -5,6 +5,9 @@ paths:
   - "spec/next/settings/*_spec.lua"
   - "spec/config/catalog_spec.lua"
   - "spec/integration/next_settings_spec.lua"
+  - "frames/search.lua"
+  - "spec/frames/search_spec.lua"
+  - "spec/frames/search_overlay_spec.lua"
 ---
 # BetterBags Next's Settings
 
@@ -23,7 +26,7 @@ Every setting is defined once: its kind (`toggle`, `dropdown`, `slider`), name, 
 words a search finds it by (`keywords`), its choices (`items`, or `itemsFunction` read each time a
 menu opens, form-dropdowns.md) or range (`min`, `max`, `step`), and `get`/`set`: how it is read and
 written and what it sends so the bags show it (`bags/Rederive`, `bags/Redraw`, `bags/FullRefreshAll`,
-`search/SetInFrame`, `groups/EnabledChanged`; refresh-scheduler.md §9, §10). Before, all of this was
+`search/SetInFrame`, `search/EnterToMakeCategory`, `groups/EnabledChanged`; refresh-scheduler.md §9, §10). Before, all of this was
 written inside the classic window's code (since removed), so a second window would have had to copy
 every setter.
 
@@ -309,8 +312,7 @@ gone), it shows only what the bags in use read, and nothing the classic window h
   design does not have) or its search again, staying open. Closed, it does nothing; the next open
   builds for the design in use.
 - **What each design reads** (checked with `grep` over `next/`, `frames/`, `views/`, `core/`):
-  - **Classic only:** General → Bags: Enable Bag Fading, Animate Item Movement; General → Search:
-    Enable Enter to Make Category (only the classic bags' search box reads it); a bag's Layout →
+  - **Classic only:** General → Bags: Enable Bag Fading, Animate Item Movement; a bag's Layout →
     Window: Resizable Window, Snap to Content, Items Per Row, Columns, Opacity, Scale, and → Sections:
     Show Full Section Names (asked: rows and columns in the classic bags' Layout, not Next's);
     Appearance: Bag Theme (Sonata) and Settings Window (SonataNext: Next's themes draw this window);
@@ -322,6 +324,31 @@ gone), it shows only what the bags in use read, and nothing the classic window h
     Currencies). The classic themes' picker (item buttons) is not shown
     in Next (asked).
   - Everything else, both.
+- **Enable Enter to Make Category** (General → Search, `enterToMakeCategory`), both designs (#1352). Every bag search box
+  is `searchBox:CreateBox`'s (`frames/search.lua`: the classic Backpack and Bank, and BetterBags Next's Backpack, Bank
+  and Guild Bank through `panelProto:CreateSearchBox`), and so is its Enter: `config/NewCategoryFromSearch` while the
+  setting is on. The classic overlay (`searchBox:Create`) does the same. BetterBags Next's vendor builds a box of its own
+  with no Enter. The row was `design = "classic"` from #1177 on, under a comment that only the classic box read it, so
+  BetterBags Next acted on a setting it never showed; the help told players so instead of the row being fixed. The
+  hint "[Enter] Create a new category..." (`searchProto:UpdateEnterLabel`, from `UpdateSearch`) shows only while the
+  box has text and the setting is on; before, it showed with the setting off too. Its `set` sends
+  `search/EnterToMakeCategory`, which every box (each registers in `Create`/`CreateBox`) answers with
+  `UpdateEnterLabel`, so turning it off with a search typed hides the hint at once. The handlers are in the design's
+  event scope, so the design not in use hears nothing; its bags' `Activate` (`panelProto:Activate`,
+  `bagFrame.bagProto:Activate`) calls `UpdateEnterLabel` beside `UpdateSearchShown` (a bank or guild bank box keeps its
+  text across a switch). `UpdateEnterLabel` fades the hint only while the box `IsVisible`; off the screen (a closed bag,
+  the design switched off, Activate before the bag shows) it stops both fades and sets the hint's alpha and shown state
+  at once, so the result does not depend on whether the client runs an animation on a hidden region. Showing it stops
+  a fade out still playing (its label `IsShown` until it ends, so the fade in was skipped and the fade out then hid the
+  hint: the setting off and on again within one 0.1 s fade, or a search typed, emptied and typed again). The first
+  review found both; the vendor's own box has no hint and its `Activate` calls no base. The bags' panel specs stub
+  `searchBox:CreateBox` (their fake boxes have `UpdateEnterLabel`); the real box is covered by
+  `spec/frames/search_spec.lua` and `spec/frames/search_overlay_spec.lua` (with the real `animations/fade.lua`), the
+  row by `spec/next/settings/content_spec.lua` ("shows Enable Enter to Make Category with either design"), the message
+  by `spec/config/catalog_spec.lua`, the catch-up by `spec/next/bag_spec.lua`, `spec/next/guildbank_spec.lua` and
+  `spec/frames/bag_draw_ownership_spec.lua`. Mutation-checked over both reviews: every mutation fails a test but taking
+  out the fade out's `IsShown` guard, which changes no outcome. The second review found the off-screen branch's
+  `Stop`s and `SetAlpha(1)` untested; "a fade left part way as the box goes off the screen" covers them.
 - **Show What's New on Login** (General → What's New, `changelogOnLogin` in the catalog,
   `DB:Get/SetChangelogAutoOpen`): before, only the changelog window's "Don't show me this again"
   checkbox set it. The changelog window reads it when it opens, so both agree.
