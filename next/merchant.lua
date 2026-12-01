@@ -202,7 +202,7 @@ function merchant:searchCategoriesOf(records)
     if filter.enabled and filter.enabled[kind] and filter.searchCategory then
       local priority = filter.priority or 10
       local groupBy = filter.groupBy or const.SEARCH_CATEGORY_GROUP_BY.NONE
-      for slotkey in pairs(self.search:Search(filter.searchCategory.query)) do
+      for slotkey in pairs(self.search:Rules():Search(filter.searchCategory.query)) do
         local record = records[slotkey]
         if record ~= nil and (found[slotkey] == nil or priority < found[slotkey].priority) then
           local name = filter.name
@@ -277,6 +277,9 @@ function merchant:ReadItems(ctx)
       item.quality = record.itemInfo.itemQuality
       item.category = items:GetCategory(ctx, record)
       record.itemInfo.category = item.category
+      -- What the backpack's search categories are matched against here (Search:Rules): the category the item
+      -- has before any of them.
+      record.derived = { ownCategory = item.category }
       records[record.slotkey] = record
       self.search:Add(record)
       table.insert(list, item)

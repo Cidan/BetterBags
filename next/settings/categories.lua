@@ -1890,12 +1890,14 @@ function ruleTabProto:Refresh(ctx)
   self:Check()
 end
 
--- matchesOf returns the items in your bags a search matches, or nil for a search with a mistake.
+-- matchesOf returns the items in your bags a search matches as a saved rule matches them (Search:Rules: the
+-- category field is each item's own category), or nil for a search with a mistake.
 ---@private
 ---@param query string
 ---@return table[]?
 function ruleTabProto:matchesOf(query)
-  local ok, found = pcall(search.Search, search, query)
+  local rules = search:Rules()
+  local ok, found = pcall(rules.Search, rules, query)
   if not ok then
     return nil
   end

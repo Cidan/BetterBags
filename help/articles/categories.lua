@@ -131,7 +131,7 @@ articles:Define({
     { text = L:G("You can also write a trailing group by none, group by type, group by subtype, group by expansion, or group by exp clause at the end of a search rule and click Apply Search Rule. While saved that way, the trailing clause stays in the rule text as typed and the search ignores it; BetterBags moves the clause into Group By at the next UI reload or login, or when you run Import Categories with an all-categories string (a single-category import retains the rule as typed until the next load). On a converted Blizzard Category, BetterBags removes the trailing clause and leaves Group By unset.") },
     { heading = L:G("Category Field") },
     { text = L:G("Inside a saved rule, setting category to the category's own name matches items in its own Added Items list and, for a converted Blizzard Category, Blizzard items of that name; it never matches items by a name assigned by another search rule.") },
-    { warning = L:G("Search Results on the Search Rule tab evaluates against the categories items currently show in, so a rule using category can list items in Search Results that the saved rule will not include.") },
+    { text = L:G("On the Search Rule tab, Search Results evaluates the category field against each item's own category before search rules and Recent Items apply, using the same evaluation as the saved rule.") },
     { see = "search-basics" },
     { see = "search-examples" },
     { see = "category-make" },

@@ -309,6 +309,8 @@ describe("NextSettingsCategories", function()
       if query == "" then return { ["0_1"] = true, ["0_2"] = true } end
       return {}
     end)
+    -- Search rules read the same index, each item's own category for the category field (Search:Rules).
+    override(search, "Rules", function(self) return self end)
     override(C_Item, "GetItemNameByID", function(id) return itemNames[id] end)
     override(C_Item, "GetItemQualityByID", function(id) return id == 11 and 3 or 1 end)
     override(C_Item, "GetItemInfoInstant", function(id) return id, "", "", "", id * 100 end)
@@ -1513,6 +1515,19 @@ describe("NextSettingsCategories", function()
       typed("")
       assert.are.equal("Search Results (0 results)", tab.results:GetText(), "no search rule matches nothing")
       assert.are.same({}, ids(tab.grid))
+    end)
+
+    -- Issue #1349: the preview read the category each item is shown in, where a saved rule reads its own.
+    it("matches the rule as a saved rule is matched: each item's own category", function()
+      override(search, "Rules", function()
+        return { Search = function(_, query)
+          if query == "category = potions" then return { ["0_1"] = true, ["0_2"] = true } end
+          return {}
+        end }
+      end)
+      typed("category = potions")
+      assert.are.equal("Search Results (2 results)", tab.results:GetText())
+      assert.are.same({ 51, 50 }, ids(tab.grid), "by name: Bandage, Flask")
     end)
 
     -- Asked: the two item boxes slightly apart made switching between the tabs messy.

@@ -18,7 +18,7 @@ v0.4.x updated the index with imperative `search:Add(currentItem)` / `search:Rem
 - **`search:Add` replaces** whatever the slot was indexed with, so a slot can never hold two items' values.
 - **Unchanged items are not compared** (data-loader.md §18). `SyncKind(kind, items, rebuild, changed)` with a `changed` set compares only the items in it and the items that are other objects than their slot was indexed from (`search.indexedItems`, kept with the snapshots: `Add` records it, removal and `Wipe` forget it, and an equal new object is recorded in its place). The pipeline passes the items it worked out again (`derived.indexPending`, gathered and cleared by `items:syncIndex`), so a one-slot refresh compares one item, not the bag. This is sound because every in-place change of an indexed value of a committed item either drops the item's kept work, which marks it (`RefreshKeptItem`: quest state, tooltip text, gear sets), or goes through `UpdateCategoryIndex` (the category, which Phase 8 now also reports for Show Bags names); every other indexed value comes from the slot read. The object check brings the index back after a sweep that failed after indexing and before committing. Without `changed`, every item is compared, as before. The randomized equivalence test (data-loader.md §18) checks the index against a clean rebuild after every step.
 - **Removal deletes empty value sets** (`removeStringFromIndex`, `removeBoolFromIndex`; the interval tree already deleted empty nodes). Queries treat a missing value and an empty set alike, so this changes no result, but it keeps the structure identical to a clean rebuild, and stops full-text searches (`isFullTextMatch` walks every value) from slowing down as items come and go over a session.
-- **`search:UpdateCategoryIndex`** moves an indexed item out of the category it was indexed with (its snapshot's) and updates the snapshot; it does nothing when the snapshot already holds the item's category. The index holds the category each item is shown in. Search categories are matched against each item's own category (data-loader.md §8), so while one is enabled for the kind, Phase 8 moves each item whose shown category differs from its own to its own before matching and back after: two category moves per such item per sweep, no full re-index. With none enabled, nothing moves. Phase 8 also moves an item whenever its shown category changes, Show Bags names included.
+- **`search:UpdateCategoryIndex`** moves an indexed item out of the category it was indexed with (its snapshot's) and updates the snapshot; it does nothing when the snapshot already has the item's category. The `category` index has the category each item is shown in; Phase 8 moves an item whenever its shown category changes, Show Bags names included. Each item's own category, which search rules match, is a value of its own (`owncategory`, §20), indexed from the snapshot alone: `UpdateCategoryIndex` never moves it, and it changes only when Phase 6 works it out again, which marks the item (`indexPending`).
 - **Acceptance gate:** `spec/search_spec.lua` ("Search incremental indexing (SyncKind)" → "matches a clean rebuild") runs randomized adds, removes, moves, in-place changes, post-index category updates and rebuilds across both bags, and after every step compares the incremental index with `search:IndexItems` over the same items, value by value, including interval-tree min/max. "re-indexes an item when one indexed value changes in place" changes each indexed field on the same ItemData object and checks the same equality, so dropping a field from the snapshot comparison fails a test. `spec/refresh_pipeline_spec.lua` ("incremental search index") checks the equality end to end after targeted, plain and wipe sweeps of both bags. Any change to what `Add` indexes must go through `fillSnapshot`, or these fail.
 
 ### 2. Zero-Tooltip-Scanning Overhead on Unchanged Items
@@ -386,3 +386,37 @@ slot keys given), and `search.PLAYER_VALUES` (keep it in step with `PlayerValue`
 set of items in place of a condition, which only the suggestions build. A field added to `fillSnapshot` and the
 evaluator's tables needs nothing more to be suggested; one compared with names of its own (as rarity and expansion are)
 needs its names in `SearchCompletion`'s `FIXED`. Coverage: `spec/search_spec.lua` ("fields and values for suggestions").
+The suggestions read these through `search:Rules()` (§20), as a saved rule reads the index.
+
+### 20. The Own Category and Search Rules (`search:Rules`)
+Search rules match the `category` field against each item's own category: the one it has without search categories and
+without Recent Items (`derived.ownCategory`, worked out in Phase 6; data-loader.md §8). The search box matches the
+category each item is shown in (Recent Items, the rule's category, Show Bags' bag names). Both are in one index:
+- **Snapshot and index:** `fillSnapshot` stores `owncategory = item.derived and item.derived.ownCategory` beside
+  `category`, and `indexSnapshot`/`removeSnapshot` keep the `owncategory` index; `SNAPSHOT_FIELDS` compares it, so a
+  sync re-indexes an item whose own category changed in place. An item with no `derived.ownCategory` has none, and a
+  rule's `category` field matches nothing for it: every bag item gets one in Phase 6 before Phase 8 indexes it, and the
+  Vendor sets its records' own (`record.derived = { ownCategory = item.category }`, `next/merchant.lua`: the category
+  before any search category, which its search categories matched before).
+- **`search:Rules()`** returns a view of the index (`setmetatable({ ownCategories = true }, { __index = self })`, made
+  once per index and kept with `rawset`, so a search instance such as the Vendor's gets its own and never the module's).
+  On it, `GetIndex('category')` returns the `owncategory` index (comparisons and bare words, which go through
+  `DefaultSearch`), and `ValueOf` (item-by-item comparisons), `ValuesOf`, `ValuesBySlot` and `HasValue` read the
+  snapshot's `owncategory` for the category field (`snapshotKey`). It is for queries only: it indexes nothing, and
+  `Add`, `Wipe` and `Init` are never called on it. No query names the own category directly: `GetIndex('owncategory')`
+  returns nil and `Fields()` does not list it.
+- **Who reads which:** through `Rules()`: `items:RefreshSearchCache` (saved rules), the Search Rule tab's Search Results
+  (`ruleTabProto:matchesOf`), every count and value of its suggestions (`SearchCompletion`), and the Vendor's search
+  categories (`merchant:searchCategoriesOf`). The plain index: the bags' search box (`frames/search.lua`, Phase 8's
+  `isSearchResult`), the guild bank's and the Vendor's search boxes, QuickFind.
+- **Failure mode (fixed, issue #1349):** the index had only the shown category, and Phase 8 moved each item whose shown
+  category differed to its own before matching saved rules and back after. The Search Rule tab runs between sweeps, so its
+  preview and suggestions read the shown category: a category whose saved rule is `category = junk` showed 0 results
+  while it contained junk (each shown in the rule's own category, a new one in Recent Items), Show Bags listed no junk,
+  and `category = "recent items"`, a bag's name or another rule's category listed items no saved rule takes. Reproduced
+  on the real pipeline before the fix. The swap is gone with it: no index move per sweep for the rules.
+- Coverage: `spec/search_spec.lua` ("Rules"; "re-indexes an item whose own category changed in place"; the randomized
+  "matches a clean rebuild" with own categories set and changed), `spec/refresh_pipeline_spec.lua` ("between reads"),
+  `spec/next/settings/categories_spec.lua` ("matches the rule as a saved rule is matched"),
+  `spec/searchcompletion_spec.lua` ("offers the categories a rule matches"), `spec/next/merchant_spec.lua` ("matches a
+  rule's category field against the category an item has before any search category").

@@ -1116,6 +1116,98 @@ describe("Search", function()
     end)
   end)
 
+  -- ─── Rules ──────────────────────────────────────────────────────────────────
+
+  -- Search rules match each item's own category (data-loader.md §8), the one it has without search
+  -- categories and Recent Items (derived.ownCategory); the search box matches the category it is shown in.
+  -- Issue #1349: the Search Rule tab's preview read the shown one, so `category = junk` listed none of the
+  -- junk its saved rule takes.
+  describe("Rules", function()
+    local fang, hide, rules
+
+    before_each(function()
+      fang = MockSearchItem({ slotkey = "fang", name = "Broken Fang", category = "Recent Items" })
+      fang.derived = { ownCategory = "Trinkets" }
+      hide = MockSearchItem({ slotkey = "hide", name = "Torn Hide", category = "Shiny" })
+      hide.derived = { ownCategory = "Trinkets" }
+      search:Add(fang)
+      search:Add(hide)
+      rules = search:Rules()
+    end)
+
+    it("matches the category field against each item's own category, the search box the one it shows in", function()
+      assert.same({}, search:Search("category = trinkets"))
+      assert.same({ fang = true }, search:Search('category = "recent items"'))
+      assert.same({ hide = true }, search:Search("category = shiny"))
+      assert.same({ fang = true, hide = true }, rules:Search("category = trinkets"))
+      assert.same({ fang = true, hide = true }, rules:Search("category == trinkets"))
+      assert.same({ fang = true, hide = true }, rules:Search("category %= rinket"))
+      assert.same({}, rules:Search('category = "recent items"'))
+      assert.same({}, rules:Search("category = shiny"))
+      assert.same({}, rules:Search("category != trinkets"))
+      assert.same({}, rules:Search("category ~= trinkets"))
+      assert.same({ fang = true, hide = true }, rules:Search("NOT category = shiny"))
+    end)
+
+    it("matches a bare word against each item's own category", function()
+      assert.same({ hide = true }, search:Search("shiny"))
+      assert.same({}, rules:Search("shiny"))
+      assert.same({ fang = true, hide = true }, rules:Search("trinkets"))
+    end)
+
+    it("compares the own category item by item too", function()
+      local unitClass = _G.UnitClass
+      _G.UnitClass = function() return "Trinkets", "TRINKETS", 1 end
+      local ok, err = pcall(function()
+        assert.same({}, search:Search("category = player.class"))
+        assert.same({ fang = true, hide = true }, rules:Search("category = player.class"))
+      end)
+      _G.UnitClass = unitClass
+      assert(ok, err)
+    end)
+
+    it("gives a field's values, and the items that have one, as rules read them", function()
+      local within = { fang = true, hide = true }
+      assert.same({ { value = "Trinkets", count = 2 } }, rules:ValuesOf("category", within))
+      assert.same({ fang = "Trinkets", hide = "Trinkets" }, rules:ValuesBySlot("category", within))
+      assert.same({ fang = true, hide = true }, rules:HasValue("category", within))
+      assert.same({ { value = "Recent Items", count = 1 }, { value = "Shiny", count = 1 } },
+        search:ValuesOf("category", within))
+      assert.same({ fang = "Recent Items", hide = "Shiny" }, search:ValuesBySlot("category", within))
+    end)
+
+    it("matches no category for an item without an own category", function()
+      search:Add(MockSearchItem({ slotkey = "ware", name = "Ware", category = "Wares" }))
+      assert.same({}, rules:Search("category = wares"))
+      assert.same({ ware = true }, search:Search("category = wares"))
+    end)
+
+    it("keeps the own category when the shown one moves", function()
+      fang.itemInfo.category = "Trinkets Too"
+      search:UpdateCategoryIndex(fang, "Recent Items")
+      assert.same({ fang = true }, search:Search('category = "trinkets too"'))
+      assert.same({}, rules:Search('category = "trinkets too"'))
+      assert.same({ fang = true, hide = true }, rules:Search("category = trinkets"))
+    end)
+
+    it("names no field for the own category", function()
+      assert.is_nil(search:FieldOf("owncategory"))
+      assert.same({}, search:Search("owncategory = trinkets"))
+      assert.same({}, rules:Search("owncategory = trinkets"))
+    end)
+
+    it("reads the index it is the rules of: a search instance's own", function()
+      local instance = setmetatable({}, { __index = search })
+      instance:Init()
+      local ware = MockSearchItem({ slotkey = "ware", name = "Ware", category = "Wares" })
+      ware.derived = { ownCategory = "Trinkets" }
+      instance:Add(ware)
+      assert.same({ ware = true }, instance:Rules():Search("category = trinkets"))
+      assert.same({ fang = true, hide = true }, search:Rules():Search("category = trinkets"))
+      assert.are.equal(rules, search:Rules(), "one view of an index")
+    end)
+  end)
+
   -- ─── StringToBoolean ───────────────────────────────────────────────────────
 
   describe("StringToBoolean", function()
@@ -1451,6 +1543,18 @@ describe("Search incremental indexing (SyncKind)", function()
     assert.is_true(search:isInIndex("count", 4)["a"])
   end)
 
+  it("re-indexes an item whose own category changed in place", function()
+    local sword = item({ slotkey = "a", name = "Sword", category = "Recent Items", kind = BACKPACK })
+    sword.derived = { ownCategory = "Weapons" }
+    local bag = { a = sword }
+    search:SyncKind(BACKPACK, bag)
+    sword.derived.ownCategory = "Junk"
+    search:SyncKind(BACKPACK, bag)
+    assert.are.same({}, search:Rules():Search("category = weapons"))
+    assert.are.same({ a = true }, search:Rules():Search("category = junk"))
+    assert.are.same(cleanState({ bag }), indexState())
+  end)
+
   -- With changed (data-loader.md §18), only the items named in it and the items that are other
   -- objects than their slot was indexed from are compared: the pipeline names every item whose
   -- indexed values it set again, so an unchanged object is not looked at.
@@ -1685,7 +1789,8 @@ describe("Search incremental indexing (SyncKind)", function()
       end
       local bonus = {}
       for _ = 1, random(3) - 1 do bonus[#bonus + 1] = tostring(pick({ 6652, 13440, 13578 })) end
-      return item({
+      local own = random(3) > 1 and { ownCategory = pick(CATEGORIES) } or nil
+      local made = item({
         slotkey = slot, bagid = kind * 10 + 1, slotid = tonumber(slot:match("_(%d+)$")), kind = kind,
         name = pick(NAMES), category = pick(CATEGORIES), count = random(20), itemLevel = random(5) * 100,
         quality = random(5) - 1, itemID = 1000 + random(6), expacID = pick({ 0, 1, 9, 5 }),
@@ -1694,12 +1799,15 @@ describe("Search incremental indexing (SyncKind)", function()
         bindingScope = random(3) - 1, isQuest = random(2) == 1, isActiveQuest = random(2) == 1,
         guid = "guid-" .. guid,
       })
+      made.derived = own
+      return made
     end
 
     local function mutate(it)
       local info = it.itemInfo
-      local which = random(25)
+      local which = random(26)
       if which == 1 then info.category = pick(CATEGORIES)
+      elseif which == 25 then it.derived = random(4) > 1 and { ownCategory = pick(CATEGORIES) } or nil
       elseif which == 2 then info.currentItemCount = random(20)
       elseif which == 3 then info.tooltipText = pick(TOOLTIPS)
       elseif which == 4 then info.equipmentSets = random(2) == 1 and { pick(SETS), pick(SETS) } or nil

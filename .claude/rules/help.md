@@ -252,8 +252,9 @@ not write, edit or suggest wording; it writes briefs and checks facts. The worki
 the guild bank article puts Close among the Plain theme's menu entries (it stays in the header); move-category names
 only the bank's body as a drop that assigns a group; confirm-sale says Confirm Auto Sell is on whenever Auto Sell is
 turned on (it stays off for a category where it was turned off); category-rule and wrong-category leave out that Group
-By is hidden for plugin and equipment set categories, and wrong-category that the Search Results preview runs on the
-categories items show in now; recent-items' warning about the BetterBags Next bank's title sort without SortBags leaves
+By is hidden for plugin and equipment set categories (the Search Results preview once ran on the categories items show
+in, which the category-rule article warned about; issue #1349 made it match as a saved rule, and the warning was
+replaced); recent-items' warning about the BetterBags Next bank's title sort without SortBags leaves
 out the Plain bag button; shopping-list leaves out needed items the player cannot buy, and where a right-click sends the
 card on another tab; next-dragging ties bank drops to Enable Groups (the backpack's setting); bag-menu, sorting and
 section-order leave out conditions on classic clients without SortBags, and the bag-by-bag views; dropping says the

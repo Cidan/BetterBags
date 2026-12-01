@@ -180,6 +180,9 @@ Provides a powerful full-text search engine with query parsing capabilities.
 #### What the Search Rule Suggestions Read
 `search:Fields()` and `search:FieldOf(word)` list every field and alias read by queries from the evaluator's own tables. Given slot keys in `within`, `search:ValuesOf(word, within)` returns the values a field has among those items ordered most common first, `search:ValuesBySlot(word, within)` returns each item's value, and `search:HasValue(word, within)` returns the items that have a value. `search.PLAYER_VALUES` lists the `player.` names, and `EvaluateAST` accepts a `set` node supplying items in place of a condition. See `.claude/rules/search-completion.md` §2.
 
+#### Search Rules View and Own Categories
+The search index stores each item's own category in `owncategory` alongside the shown category in which each item displays. Phase 6 assigns `derived.ownCategory` before search categories and Recent Items apply. For search rules, `search:Rules()` returns a read-only view of the search index. On the `search:Rules()` view, the `category` field matches `owncategory` both by field name and in bare-word queries; directly on the index, the `category` field matches the shown category used by the bags' search boxes. Saved rules (`items:RefreshSearchCache`), the Search Rule tab's Search Results, the Search Rule tab's suggestions (`SearchCompletion`), and the Vendor window's search categories query the `search:Rules()` view. An item without `derived.ownCategory` has no own category in the index, so a rule's `category` field matches nothing for that item. No query field names `owncategory` directly. See `.claude/rules/search-indexing.md` §20.
+
 ### Search Completion (`searchcompletion.lua`)
 
 `SearchCompletion:Suggest(text, cursor, within)` returns candidate completions valid at `cursor` in a search rule: fields, `NOT`, player values, and functions at a condition start; operators accepted by a field; comparison values (every rarity, expansion, binding, and true-or-false value for those fields, and the values present on the items in `within` otherwise); and `AND` and `OR` after a complete condition. Each suggestion includes the resulting query, the updated cursor position, and the count of matching items in `within` (for a field, the count of items remaining after the rest of the rule that have a value for that field; `0` for suggestions that do not form a complete rule). Value counts are computed by evaluating the rest of the rule once (`ValueCounter`), and numeric field counts are computed by binary search over the field's item values. The Search Rule tab displays these suggestions (`next/settings/categories.lua`); see `.claude/rules/search-completion.md`.
@@ -188,6 +191,9 @@ Provides a powerful full-text search engine with query parsing capabilities.
 ```lua
 -- Search for items
 search:Search("query string")
+
+-- Match a search rule (category = each item's own category)
+search:Rules():Search("category = junk")
 
 -- Add item to search index
 search:Add(itemData)

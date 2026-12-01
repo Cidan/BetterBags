@@ -95,7 +95,10 @@ page's `Content.Top` and `Bottom`).
   `Search:Search` in a protected call; asked: no line about an empty rule), with Apply Search Rule on
   its right, on only when the rule changed and has no mistake (it saves it, none for an empty one).
   The results are a grid in full color (asked), those showing in this category first; the tooltip of
-  one showing elsewhere says "Shows in X." What is typed is kept while the same category shows. A
+  one showing elsewhere says "Shows in X." The rule is matched as a saved rule is (`ruleTabProto:matchesOf`
+  through `Search:Rules()`, search-indexing.md §20): the category field reads each item's own category,
+  while "Shows in X." names the category it is shown in (issue #1349: the preview read the shown one, so
+  `category = junk` showed 0 results while its category contained junk). What is typed is kept while the same category shows. A
   plugin's rule shows read-only (the field disabled, no Apply Search Rule).
   **Suggestions at the cursor** (asked: "like an IDE ... text aligned right ... that says how many items match";
   search-completion.md): the field is a text area with `complete` (`ruleTabProto:Complete`), each suggestion from
