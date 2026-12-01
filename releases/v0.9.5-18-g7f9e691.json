@@ -1,0 +1,17 @@
+{
+  "id": 1796097525,
+  "version": "v0.9.5-18-g7f9e691",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "566c3a3ca9bebcc38d5c6ddbcd840723f37d2227",
+  "to": "7f9e691293728cb93c3c719f8150574759c4f1ab",
+  "headline": "The Enable Category Sell setting and its help articles now state the 10-slot limit and scope.",
+  "entries": [
+    {
+      "category": "Improved",
+      "title": "Updated Enable Category Sell setting and help text",
+      "details": "Enable Category Sell and Deposit is now Enable Category Sell, with unchanged behavior. Its description and help articles state the 10-bag-slot limit (counting locked, refundable, or non-sellable item slots) and that bank, mailbox, and trade right-clicks move items regardless of the setting.",
+      "clients": []
+    }
+  ]
+}
