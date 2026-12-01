@@ -169,7 +169,7 @@ describe("BetterBags Next's small mode", function()
     nextDrag:Init()
     panels:Init()
     sent, buttons, placed = {}, {}, {}
-    db = { size = "small", places = {}, corners = {}, screens = {}, anchors = {}, sizes = {},
+    db = { size = "small", places = {}, corners = {}, screens = {}, anchors = {}, sizes = {}, sortButtons = {},
       view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID }, active = { [BACKPACK] = 1, [BANK] = 10 } }
     slots = {
       [BACKPACK] = { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = { item("0_1", "Herbs") } } } },
@@ -220,6 +220,8 @@ describe("BetterBags Next's small mode", function()
     override(stubs.database, "SetNextAnchorState", function(_, kind, state)
       db.anchors[kind] = state ~= "free" and state or nil
     end)
+    -- Each bag's Sort Button setting (#1342): on until a test turns it off.
+    override(stubs.database, "GetNextSortButton", function(_, kind) return db.sortButtons[kind] ~= false end)
     override(stubs.database, "GetNextSmallSize", function(_, kind)
       local size = db.sizes[kind]
       if size then return size[1], size[2] end
@@ -619,6 +621,8 @@ describe("BetterBags Next's small mode", function()
       end)
 
       it("keeps two cells a column for what needs fewer", function()
+        -- Its header without the sort button (#1342): its narrowest is under four cells.
+        db.sortButtons[BACKPACK] = false
         local bag, room = bagIn({ { "A", 1 }, { "B", 1 } })
         assert.are.equal(4, bag.content:PerRow(bag:SnapWidth(bag.content:RowWidth(20) + room) - room))
       end)
@@ -632,6 +636,8 @@ describe("BetterBags Next's small mode", function()
     end)
 
     it("snaps to no fewer cells than keep its columns", function()
+      -- Its header without the sort button (#1342): its narrowest is under four cells.
+      db.sortButtons[BACKPACK] = false
       local bag = bagOf({ A = 1, B = 1 })
       local room = bag:ContentRoom()
       local snapped = bag:SnapWidth(bag.content:RowWidth(20) + room)
@@ -2492,6 +2498,8 @@ describe("BetterBags Next's small mode", function()
 
         it("opens a saved width too narrow for its names at the width they need, keeping what was saved", function()
           inColumns()
+          -- Its header without the sort button (#1342): its narrowest is under four columns.
+          db.sortButtons[BACKPACK] = false
           db.sizes[BACKPACK] = { columnsWidth(4), 600 }
           local bag = backpack()
           holding(bag, REPORTED)
@@ -2862,6 +2870,8 @@ describe("BetterBags Next's small mode", function()
 
         it("waits while its size glides, and follows once it ends", function()
           inColumns()
+          -- Its header without the sort button (#1342): its narrowest is under four columns.
+          db.sortButtons[BACKPACK] = false
           local bag = backpack()
           holding(bag, { { "A", 1 }, { "B", 1 } })
           resize(bag, "RIGHT", columnsWidth(20), 600)
@@ -3920,6 +3930,8 @@ describe("BetterBags Next's small mode", function()
         .. "it holds", function()
         -- Low enough that it never reaches the screen's top.
         db.places[BACKPACK] = { 300, 800 }
+        -- Its header without the sort button (#1342): its narrowest is under four columns.
+        db.sortButtons[BACKPACK] = false
         local bag = holds(40)
         local h0 = bag.frame:GetHeight()
         local bottom = 800 - h0
@@ -4000,6 +4012,8 @@ describe("BetterBags Next's small mode", function()
 
       it("glides its height and width together where a grip let go fits it", function()
         db.places[BACKPACK] = { 300, 1100 }
+        -- Its header without the sort button (#1342): its narrowest is under four columns.
+        db.sortButtons[BACKPACK] = false
         local bag = holds(40)
         local h0 = bag.frame:GetHeight()
         local snaps = countCalls(bag, "snapTo")
@@ -4132,6 +4146,8 @@ describe("BetterBags Next's small mode", function()
       end)
 
       it("glides back to its default width with Shift-click, then fits what that width holds", function()
+        -- Its header without the sort button (#1342): its narrowest is under four columns.
+        db.sortButtons[BACKPACK] = false
         db.sizes[BACKPACK] = { columnsWidth(4), 300 }
         db.places[BACKPACK] = { 300, 1100 }
         local bag = holds(40)
@@ -4197,6 +4213,8 @@ describe("BetterBags Next's small mode", function()
       -- Narrower small than full, it shows more rows small: the switch glides to that height, not the full width's.
       it("switches to small in one glide, to the height that shows what it holds there", function()
         db.size = "full"
+        -- Its header without the sort button (#1342): its narrowest is under four columns.
+        db.sortButtons[BACKPACK] = false
         db.sizes[BACKPACK] = { columnsWidth(4), 300 }
         local bag = holds(64)
         local snaps = countCalls(bag, "snapTo")
@@ -5532,6 +5550,8 @@ describe("BetterBags Next's small mode", function()
         db.sizes[BACKPACK] = { 2 * style.PAD + scrollbox:GutterWidthFor({ Symmetric = true }) + 3 * (style.ICON + style.GAP)
           - style.GAP }
         db.corners[BACKPACK] = { 300, 700, "LEFT", "TOP" }
+        -- Its header without the sort button (#1342): its narrowest is under four columns.
+        db.sortButtons[BACKPACK] = false
         local bag = holds(40)
         assert.is_true(select(4, edges(bag)) > 700, "pushed up")
         assert.are.equal("resetting", bag:ResetSize("RIGHT"))
@@ -5551,6 +5571,120 @@ describe("BetterBags Next's small mode", function()
         settle()
         assert.are.same({ 1700, 1000, "RIGHT", "TOP" }, db.corners[BACKPACK])
       end)
+    end)
+  end)
+
+  -- The sort button (#1342). Reported after the anchor button took its place: "Not having a way to trigger a sort manually";
+  -- asked: "just add the button back ... we'll make it configurable". Back where it was, before the anchor, at either size,
+  -- shown unless its bag's Sort Button setting is off (next/SortButtonChanged from the setting).
+  describe("its sort button", function()
+    local handlers
+
+    before_each(function()
+      handlers = {}
+      override(stubs.events, "RegisterMessage", function(_, name, fn) handlers[name] = fn end)
+      override(C_Container, "SortBankBags", function() end)
+      override(stubs.menuButton, "Sort", function(_, _, bag) table.insert(sent, { "menu sort", bag }) end)
+    end)
+
+    -- shownKeys lists the header buttons a panel shows, from the screen edge.
+    local function shownKeys(panel)
+      local keys = {}
+      for _, button in ipairs(panel.headerButtons) do
+        if button:IsShown() then table.insert(keys, button.key) end
+      end
+      return keys
+    end
+
+    local function turned(kind, on)
+      db.sortButtons[kind] = on
+      handlers["next/SortButtonChanged"](ctx(), kind)
+    end
+
+    it("is in the backpack's and the bank's header before the anchor, at either size", function()
+      local bag, bank = nextBag:Create(ctx()), nextBank:Create(ctx())
+      assert.are.same({ "closeButton", "settingsButton", "sortButton", "anchorButton", "bagsButton", "sizeButton" },
+        shownKeys(bag))
+      assert.are.same({ "closeButton", "settingsButton", "bankTabsButton", "depositButton", "sortButton", "anchorButton" },
+        shownKeys(bank))
+      assert.are.same({ "TOPRIGHT", bag.settingsButton, "TOPLEFT", -style.HEADER_BUTTON_GAP, 0 },
+        { bag.sortButton:GetPoint(1) })
+      assert.are.same({ "TOPRIGHT", bag.sortButton, "TOPLEFT", -style.HEADER_BUTTON_GAP, 0 },
+        { bag.anchorButton:GetPoint(1) })
+      nextPanel:SetSize(ctx(), "full")
+      assert.are.same({ "closeButton", "settingsButton", "sortButton", "bagsButton", "sizeButton" }, shownKeys(bag))
+      assert.are.same({ "closeButton", "settingsButton", "bankTabsButton", "depositButton", "sortButton" }, shownKeys(bank))
+    end)
+
+    it("sorts the backpack and the bank on a click, as a right click on the title does, and says so", function()
+      local bag, bank = nextBag:Create(ctx()), nextBank:Create(ctx())
+      sent = {}
+      bag.sortButton:GetScript("OnClick")(bag.sortButton, "LeftButton")
+      assert.are.same({ "bags/SortBackpack" }, { sent[1] and sent[1][1] })
+      bank.sortButton:GetScript("OnClick")(bank.sortButton, "LeftButton")
+      assert.are.same({ "menu sort", bank }, sent[2], "the bank's title's sort (bankProto:Sort)")
+      for panel, text in pairs({ [bag] = "Sort Bags", [bank] = "Sort Bank" }) do
+        local button = panel.sortButton
+        button:GetScript("OnEnter")(button)
+        assert.are.equal(text, GameTooltip:GetText())
+        button:GetScript("OnLeave")(button)
+      end
+    end)
+
+    -- A reload: each bag's setting is read as the bag is made.
+    it("is hidden from the start where its bag's Sort Button setting was left off", function()
+      db.sortButtons[BACKPACK], db.sortButtons[BANK] = false, false
+      local bag, bank = nextBag:Create(ctx()), nextBank:Create(ctx())
+      assert.are.same({ "closeButton", "settingsButton", "anchorButton", "bagsButton", "sizeButton" }, shownKeys(bag))
+      assert.are.same({ "closeButton", "settingsButton", "bankTabsButton", "depositButton", "anchorButton" },
+        shownKeys(bank))
+    end)
+
+    it("has none in the bank's header where the client cannot sort the bank", function()
+      override(C_Container, "SortBankBags", nil)
+      override(_G, "SortBankBags", nil)
+      local bank = nextBank:Create(ctx())
+      assert.is_nil(bank.sortButton)
+      assert.are.same({ "closeButton", "settingsButton", "bankTabsButton", "depositButton", "anchorButton" },
+        shownKeys(bank))
+      bank:UpdateSortButton()
+    end)
+
+    it("hides with its own bag's Sort Button setting off, the header closing up, and shows once it is on", function()
+      db.sortButtons[BACKPACK] = false
+      local bag, bank = nextBag:Create(ctx()), nextBank:Create(ctx())
+      assert.is_false(bag.sortButton:IsShown())
+      assert.is_true(bank.sortButton:IsShown(), "each bag by its own setting")
+      assert.are.same({ "TOPRIGHT", bag.settingsButton, "TOPLEFT", -style.HEADER_BUTTON_GAP, 0 },
+        { bag.anchorButton:GetPoint(1) })
+      turned(BACKPACK, true)
+      assert.is_true(bag.sortButton:IsShown())
+      assert.are.same({ "TOPRIGHT", bag.sortButton, "TOPLEFT", -style.HEADER_BUTTON_GAP, 0 },
+        { bag.anchorButton:GetPoint(1) })
+      turned(BANK, false)
+      assert.is_false(bank.sortButton:IsShown())
+      assert.is_true(bag.sortButton:IsShown(), "the backpack's stays")
+      assert.are.same({ "closeButton", "settingsButton", "bankTabsButton", "depositButton", "anchorButton" },
+        shownKeys(bank))
+      nextPanel:SetSize(ctx(), "full")
+      nextPanel:SetSize(ctx(), "small")
+      assert.is_false(bank.sortButton:IsShown(), "a size switch leaves it hidden")
+    end)
+
+    -- A small bag is never narrower than its header buttons and its whole title (MinWidth, next.md §14g).
+    it("makes room for itself in an open small bag's header as it shows again", function()
+      db.sortButtons[BACKPACK] = false
+      db.sizes[BACKPACK] = { 1, 300 }
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      finishTweens()
+      local narrow = bag.frame:GetWidth()
+      assert.are.equal(bag:MinWidth(), narrow, "at its narrowest")
+      turned(BACKPACK, true)
+      render:Flush()
+      finishTweens()
+      assert.is_true(bag:MinWidth() > narrow, "a button and its gap wider, on the next grid step")
+      assert.are.equal(bag:MinWidth(), bag.frame:GetWidth())
     end)
   end)
 
@@ -5592,18 +5726,16 @@ describe("BetterBags Next's small mode", function()
       square:GetScript("OnUpdate")(square, 0.016)
     end
 
-    it("is the button where the sort button was, in the backpack's and the bank's header, while they are small", function()
+    it("is a button after the sort button in the backpack's and the bank's header, while they are small", function()
       local bag = nextBag:Create(ctx())
       local bank = nextBank:Create(ctx())
-      assert.is_nil(bag.sortButton, "sorted by a right click on its title")
-      assert.is_nil(bank.sortButton, "sorted by a right click on its title")
       for _, panel in ipairs({ bag, bank }) do
         assert.is_true(panel.anchorButton:IsShown())
         assert.are.equal("anchorButtonFree", panel.anchorButton.iconKey)
       end
       local keys = {}
       for _, button in ipairs(bag.headerButtons) do table.insert(keys, button.key) end
-      assert.are.same({ "closeButton", "settingsButton", "anchorButton", "bagsButton", "sizeButton" }, keys)
+      assert.are.same({ "closeButton", "settingsButton", "sortButton", "anchorButton", "bagsButton", "sizeButton" }, keys)
       nextPanel:SetSize(ctx(), "full")
       assert.is_false(bag.anchorButton:IsShown(), "a full-size bag rests at its screen edge: nothing to anchor")
       assert.is_false(bank.anchorButton:IsShown())

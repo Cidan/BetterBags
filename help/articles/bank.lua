@@ -76,7 +76,7 @@ articles:Define({
     { text = L:G("Turn off Enable Bank Bags on the General tab of the Bank page to use Blizzard's default bank window instead. BetterBags prompts you to choose Reload or Later because changing Enable Bank Bags requires a UI reload to take effect.") },
     { setting = "enableBankBags", bag = "Bank" },
     { heading = L:G("Sorting") },
-    { text = L:G("In BetterBags Next, right-click the Bank window title to sort the bank wherever the game client supports bank sorting; on retail, this sorts the Warbank while a Warbank tab is active. In the classic bags, open the bank menu from the round bag button and click Sort Bank (or Clean Up Warbank on retail), or right-click the round bag button on retail and WoW: Forever.") },
+    { text = L:G("In BetterBags Next, wherever the game client supports bank sorting, click Sort Bank in the Bank header or right-click the Bank window title to sort the bank; on retail, both actions sort the Warbank while a Warbank tab is active. In the classic bags, open the bank menu from the round bag button to click Sort Bank or, on retail, Clean Up Warbank. On retail and WoW: Forever, right-clicking the classic round bag button also sorts the bank.") },
     { heading = L:G("Moving Sections") },
     { text = L:G("Right-click a section title in either design (with an empty cursor in BetterBags Next) to move that section's items between your bank and your backpack. In BetterBags Next, you can also drag category sections by their titles to reorder them, assign them to group tabs, or move items to your backpack, except while Show Bank Tabs is turned on.") },
     { heading = L:G("Dropping Items") },

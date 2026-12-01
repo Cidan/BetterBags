@@ -185,6 +185,8 @@ describe("NextBank", function()
     override(stubs.database, "GetNextIconScale", function() return 100 end)
     -- Its anchor (docs/next-bag-anchor.md): free; a full-size bag shows none.
     override(stubs.database, "GetNextAnchorState", function() return "free" end)
+    -- Its Sort Button setting (#1342): on.
+    override(stubs.database, "GetNextSortButton", function() return true end)
     override(stubs.database, "GetNextSectionColumns", function() return 1 end)
     override(stubs.database, "GetNextSectionFill", function() return "across" end)
     override(stubs.database, "GetNextSectionSpan", function() return false end)
@@ -488,11 +490,11 @@ describe("NextBank", function()
       return out
     end
 
-    -- Its anchor button where its sort button was (docs/next-bag-anchor.md): a right click on its title sorts it.
-    it("lines its buttons up from the left edge: close, settings, bank tabs, deposit, anchor", function()
+    -- Its sort button (#1342), then its anchor button (docs/next-bag-anchor.md); a right click on its title sorts it too.
+    it("lines its buttons up from the left edge: close, settings, bank tabs, deposit, sort, anchor", function()
       local bank = nextBank:Create(ctx())
-      assert.are.same({ "close", "settings", "banktabs", "deposit", "anchor" }, headerKinds(bank))
-      assert.is_nil(bank.sortButton)
+      assert.are.same({ "close", "settings", "banktabs", "deposit", "sort", "anchor" }, headerKinds(bank))
+      assert.is_true(bank.sortButton:IsShown())
       assert.is_false(bank.anchorButton:IsShown(), "a full-size bank has nothing to anchor")
       assert.are.same({ "TOPLEFT", bank.body, "TOPLEFT", style.PAD, -(style.TITLE_TOP + 3) }, { bank.closeButton:GetPoint(1) })
       assert.are.same({ "TOPLEFT", bank.closeButton, "TOPRIGHT", 8, 0 }, { bank.settingsButton:GetPoint(1) })
@@ -501,10 +503,10 @@ describe("NextBank", function()
     it("has no deposit button without a Warbank, and no bank tabs where the client lacks them", function()
       client("forever")
       local forever = nextBank:Create(ctx())
-      assert.are.same({ "close", "settings", "banktabs", "anchor" }, headerKinds(forever))
+      assert.are.same({ "close", "settings", "banktabs", "sort", "anchor" }, headerKinds(forever))
       client("classic")
       local classic = nextBank:Create(ctx())
-      assert.are.same({ "close", "settings", "anchor" }, headerKinds(classic))
+      assert.are.same({ "close", "settings", "anchor" }, headerKinds(classic), "no sort where the client cannot sort the bank")
     end)
 
     -- The Plain theme (docs/next-plain-theme.md, round three; asked: "same for vendors and bank, move it all to the

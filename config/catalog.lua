@@ -1150,6 +1150,26 @@ define('nextFitNamesWhileOpen', {
   end,
 })
 
+-- Issue #1342: the sort button back in the backpack's and the bank's header beside the anchor button, which had replaced
+-- it; asked: "just add the button back ... we'll make it configurable". The panels show or hide it on
+-- next/SortButtonChanged.
+define('nextSortButton', {
+  kind = "toggle",
+  bag = true,
+  only = { const.BAG_KIND.BACKPACK, const.BAG_KIND.BANK },
+  title = 'Sort Button',
+  description = function(bag)
+    return 'Displays a sort button in the ' .. lower(bag) .. ' header for sorting. You can also right-click the '
+      .. lower(bag) .. ' title to sort.'
+  end,
+  keywords = { 'sort', 'clean up', 'button', 'header', 'stack', 'combine', 'broom' },
+  get = function(_, bag) return db:GetNextSortButton(bag.kind) end,
+  set = function(ctx, value, bag)
+    db:SetNextSortButton(bag.kind, value)
+    events:SendMessage(ctx, 'next/SortButtonChanged', bag.kind)
+  end,
+})
+
 -- BetterBags Next's Animation tab (Appearance > Animation, next-themes.md §20): each effect on or off, on any theme.
 -- Asked: "we need a way to disable sparkles etc on any theme, not just switching to a theme without them". Each one
 -- saves its choice and tells BetterBags Next, which lays the switches over the theme in use again (SonataNext).

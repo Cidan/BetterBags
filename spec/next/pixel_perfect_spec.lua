@@ -178,6 +178,8 @@ describe("BetterBags Next, pixel perfect", function()
       db.screens[kind] = { width, height }
     end)
     override(stubs.database, "GetNextAnchorState", function() return "free" end)
+    -- Its Sort Button setting (#1342): on.
+    override(stubs.database, "GetNextSortButton", function() return true end)
     -- Clamp Bags to Screen (window.md §3a): small panels kept on the screen.
     override(stubs.database, "GetClampBagsToScreen", function() return true end)
     override(stubs.database, "GetNextSmallSize", function(_, kind)

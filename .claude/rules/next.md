@@ -170,8 +170,9 @@ description below is the backpack's (the right side); the bank is its mirror ima
 
 **The backpack's header buttons** (from the screen edge, so the first is at the top right): close
 (asked: "an X at the top right of the backpack to close it"; `closeButton`, the bank's, guild bank's and
-vendor's own button and icon, hiding the backpack), settings, its anchor (while small: next-bag-anchor.md §30b; it replaced
-the sort button, the title sorting on a right click), Show Blizzard Bags (below), size (next-small-mode.md §14).
+vendor's own button and icon, hiding the backpack), settings, sort (`sortButton`, while its Sort Button setting is on; it
+went when the anchor came and was put back, #1342, next-bag-anchor.md §30b), its anchor (while small: next-bag-anchor.md
+§30b), Show Blizzard Bags (below), size (next-small-mode.md §14).
 
 **A right click on the backpack's title sorts it** (asked: "right click the title of the backpack to sort it. same
 function we call on 'sort bags' button in the menu", "along with tooltip update for it"). The title's button

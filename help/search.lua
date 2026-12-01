@@ -56,7 +56,7 @@ search.SYNONYMS = {
   ilv = { "ilvl" }, gearscore = { "ilvl" }, coins = { "gold" }, money = { "gold" },
   alt = { "character", "profile" }, alts = { "character", "profile" }, toon = { "character", "profile" },
   toons = { "character", "profile" },
-  reorder = { "order" }, rearrange = { "order" }, arrange = { "order", "sort" },
+  reorder = { "order" }, rearrange = { "order" }, arrange = { "order", "sort" }, inner = { "inside" },
   horizontal = { "side" }, horizontally = { "side" }, sidebyside = { "side" },
   hole = { "gap", "empty" }, holes = { "gap", "empty" }, blank = { "gap", "empty" },
   shine = { "sheen" }, gleam = { "sheen" }, pointer = { "arrow" },

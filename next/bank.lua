@@ -57,6 +57,7 @@ local EMPTY_BAG_SLOT_TEXTURE = [[Interface\PaperDoll\UI-PaperDoll-Slot-Bag]]
 ---@field settingsButton Button
 ---@field bankTabsButton? Button Retail: switches between groups and Blizzard's bank tabs.
 ---@field depositButton? Button Retail with a Warbank.
+---@field sortButton? Button Where the client can sort the bank (#1342).
 ---@field anchorButton Button Its anchor (docs/next-bag-anchor.md): shown, locked, free.
 ---@field purchaseBankButton? Button Retail: shown while the character owns no character bank tab.
 ---@field bankTab number The bank tab the bank shows: what deposits, drops and the backpack's grey-out go by.
@@ -106,6 +107,7 @@ function nextBank:Create(ctx)
     end,
   }
   b:BuildPurchaseBankButton()
+  b:UpdateSortButton()
   return b
 end
 
@@ -125,7 +127,12 @@ function bankProto:GetHeaderButtons()
     table.insert(buttons, { key = "depositButton", tooltip = ACCOUNT_BANK_DEPOSIT_BUTTON_LABEL,
       onClick = function() self:DepositWarboundItems() end })
   end
-  -- The anchor (docs/next-bag-anchor.md), where the sort button was: a right click on the title sorts (OnTitleRightClick).
+  -- Where the client can sort the bank (#1342), shown by its Sort Button setting (UpdateSortButton); its title sorts it on
+  -- a right click too (OnTitleRightClick).
+  if self:CanSort() then
+    table.insert(buttons, { key = "sortButton", tooltip = L:G("Sort Bank"), onClick = function(ctx) self:Sort(ctx) end })
+  end
+  -- The anchor (docs/next-bag-anchor.md).
   table.insert(buttons, self:AnchorButton())
   return buttons
 end
@@ -150,14 +157,19 @@ function bankProto:DepositWarboundItems()
   end)
 end
 
--- CanSort says the client can sort the bank (SortBankBags).
+-- CanSort says the client can sort the bank (SortBankBags): where it can, the bank has a sort button and its Sort Button
+-- setting (#1342).
 ---@return boolean
-function bankProto:CanSort()
+function nextBank:CanSort()
   return ((C_Container and C_Container.SortBankBags) or _G.SortBankBags) and true or false
 end
 
--- OnTitleRightClick sorts the bank, as the backpack's title sorts it (docs/next-bag-anchor.md: the anchor button stands where
--- its sort button was), on a client that can.
+---@return boolean
+function bankProto:CanSort()
+  return nextBank:CanSort()
+end
+
+-- OnTitleRightClick sorts the bank, as the backpack's title sorts it, on a client that can.
 ---@param ctx Context
 function bankProto:OnTitleRightClick(ctx)
   if self:CanSort() then

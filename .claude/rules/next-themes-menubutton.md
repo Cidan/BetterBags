@@ -38,10 +38,11 @@ should have their portrait for the bag button, not the bag texture" (docs/next-p
   original menu too) at the end. Each entry is its button's `label` (else its `tooltip`), checked for a toggle
   (`checked`), disabled as its button is (`IsEnabled`), with its tooltip (`menuTooltip`, else its `tooltip` when that is
   not its name), read as the menu opens (the library calls back on entering an entry only on retail); a click runs its
-  `onClick`. Each panel's buttons say so (`NextHeaderButton`): the backpack's anchor (while small, named for what a click
-  does next: Show Bag Anchor, Lock Bag, Unlock Bag; next-bag-anchor.md §30b; it replaced Sort Bags, its title sorting on a
-  right click), Show Blizzard Bags and Small Bags (checked), the bank's Show Bank Tabs (checked), Deposit Warbank Items and its
-  anchor (it replaced Sort Bank), the vendor's Filter, Sell Junk,
+  `onClick`. Each panel's buttons say so (`NextHeaderButton`): the backpack's Sort Bags (while its Sort Button setting is on,
+  #1342, next-bag-anchor.md §30b), its anchor (while small, named for what a click
+  does next: Show Bag Anchor, Lock Bag, Unlock Bag; next-bag-anchor.md §30b), Show Blizzard Bags and Small Bags (checked), the
+  bank's Show Bank Tabs (checked), Deposit Warbank Items, Sort Bank (where the client can sort the bank, while its setting is
+  on) and its anchor, the vendor's Filter, Sell Junk,
   Repair All and Repair With Guild Funds (their costs: `RepairLines`, shared with the header's tooltips), the guild bank's
   Deposit Gold and Withdraw Gold (`WithdrawLines`), Open Options Screen last on each. The vendor's filter opens from the
   bag button while the filter button is in the menu (`OpenFilter`).
@@ -49,11 +50,13 @@ should have their portrait for the bag button, not the bag texture" (docs/next-p
   maximize bags, etc, whatever is missing"): after the row, before Open Options Screen, the panel's `MenuEntries()`, each
   a header button's spec without its button (`label`, `checked`, `menuTooltip`, `onClick`; always enabled): what a right
   click on its title does, named by `TitleRightClickLabel()` (the backpack's Sort Bags, the bank's Sort Bank where the client
-  can sort it; the vendor and the guild bank have none), and the switch to small bags (`SizeEntry()`, the backpack's size
+  can sort it; the vendor and the guild bank have none), left out while the panel's sort button shows (it is in the row
+  already, so the menu lists sorting once either way, #1342), and the switch to small bags (`SizeEntry()`, the backpack's size
   button's own spec: one switch for every bag, `nextPanel:SetSize`) on a panel with no size button of its own (the bank, the
-  vendor, the guild bank). The backpack: Show Blizzard Bags, Small Bags, Sort Bags; the bank: Show Bank Tabs, Deposit
-  Warbank Items, Sort Bank, Small Bags; the vendor: its row, Small Bags; the guild bank: Deposit Gold, Withdraw Gold, Small
-  Bags (each with its anchor while small, and Open Options Screen last). Only a theme with a bag button lists them: no
+  vendor, the guild bank). The backpack: Sort Bags, Show Blizzard Bags, Small Bags (Sort Bags after Small Bags with its
+  sort button off); the bank: Show Bank Tabs, Deposit Warbank Items, Sort Bank, Small Bags; the vendor: its row, Small Bags;
+  the guild bank: Deposit Gold, Withdraw Gold, Small Bags (each with its anchor while small, after its sort, and Open Options
+  Screen last). Only a theme with a bag button lists them: no
   theme gains a header button. Measured before: every header button was in its menu; the title's sort and the companions'
   size switch were nowhere.
 - **A right click** (reported: "right clicking the bag button on plain doesn't seem to sort bags like it does on the other

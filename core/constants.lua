@@ -816,6 +816,8 @@ const.DATABASE_DEFAULTS = {
     nextSmallCorners = {},
     nextAnchorStates = {},
     nextSmallSizes = {},
+    -- The kinds whose BetterBags Next header hides its sort button (#1342): false for each turned off, shown saves nothing.
+    nextSortButtons = {},
     -- BetterBags Next's theme (SonataNext, .claude/rules/next-themes.md).
     nextTheme = "Default",
     -- BetterBags Next's Animation switches (Appearance > Animation, next-themes.md §20): each effect on until the player

@@ -357,6 +357,10 @@ local function bagPage(id, bag, general, shown, design)
       { title = L:G("Tabs"), rows = { { setting = 'enableGroups' }, { setting = 'hideEmptyGroups' } } },
       { title = L:G("Slots"), rows = { { setting = 'showFreeSpace' }, { setting = 'showAllFreeSpace' },
         { setting = 'preserveGaps' } } },
+      -- The bank has a sort button only where the client can sort it (NextBank:CanSort).
+      { title = L:G("Header"), design = "next", rows = { { setting = 'nextSortButton', hidden = function()
+        return bag.kind == const.BAG_KIND.BANK and not addon:GetModule('NextBank'):CanSort()
+      end } } },
       -- Only the classic bags read these (frames/bag.lua, frames/bagcanvas.lua, frames/section.lua).
       { title = L:G("Window"), design = "classic", rows = {
         { setting = 'resizableWindow' }, { setting = 'snapToContent' }, { setting = 'itemsPerRow' },

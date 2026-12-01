@@ -55,12 +55,13 @@ Docked at full height, a panel spans from the screen's top to its bottom, unless
 ## A small panel's place and its anchor
 
 A small panel anchors to a corner (`HeldCorner`, stored in `nextSmallCorners` as a side and an edge) and expands away from
-that corner. Dragging the title selects bottom-left or bottom-right by screen half; dragging the anchor square selects any of
-the four corners by quadrant (expanding upward from a bottom corner or downward from a top corner). `SmallPlace` calculates
-the top-left position from the corner and panel size. On the backpack and bank, the anchor button occupies the former sort
-button position (right-clicking either title sorts) and cycles through three states: free, shown (the classic bags' blue
-square via `Anchor:CreateSquare` at the corner, where dragging the square moves the bag), and locked (`Held`, disabling
-movement and resizing). The rules are in `.claude/rules/next-bag-anchor.md` §30.
+that corner. Dragging the panel title selects the bottom-left or bottom-right corner by screen half, whereas dragging the
+anchor square selects any of the four corners by quadrant, expanding upward from a bottom corner or downward from a top
+corner. `SmallPlace` calculates the top-left position from the corner and panel dimensions. On Backpack and Bank, the
+anchor button is positioned after `sortButton` (displayed by `UpdateSortButton` while the bag's Sort Button setting is on;
+right-clicking either title also sorts) and cycles through three states: free, shown (the classic bags' blue square created
+by `Anchor:CreateSquare` at the corner, where dragging the square moves the bag), and locked (`Held`, disabling movement and
+resizing). The anchor rules are documented in `.claude/rules/next-bag-anchor.md` §30.
 
 On a screen of another size (`followScreen`, issue #1383), a saved corner is read from the screen edges matching its side and edge: a right corner preserves its distance from the screen's right edge, a top corner preserves its distance from the screen's top edge, and a left or bottom corner preserves its saved coordinate. Each corner is stored with the screen dimensions (`nextSmallCorners[kind].width`, `.height`). On a screen that is smaller along an axis, the small panel also shifts back toward that anchored edge as far as required for its far edge, and its tab rail on that side, to remain on the screen. No coordinates are saved during this adjustment, so the small panel returns to its original position on the original screen. A corner saved without screen dimensions is placed at its saved coordinates. The rules are documented in `.claude/rules/next-bag-anchor.md` §30a.
 

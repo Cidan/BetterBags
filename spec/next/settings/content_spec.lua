@@ -38,6 +38,10 @@ db.GetNextSectionWideRows = db.GetNextSectionWideRows or function() return 2 end
 db.GetNextAnimation = db.GetNextAnimation or function() return true end
 -- A glass theme's tint (next-themes-glass.md §26), read by its row on the Theme tab.
 db.GetNextGlassTint = db.GetNextGlassTint or function() return 60 end
+-- Each bag's Sort Button (#1342), and whether the client can sort the bank, which shows the bank's.
+db.GetNextSortButton = db.GetNextSortButton or function() return true end
+local nextBankModule = StubBetterBagsModule("NextBank")
+nextBankModule.CanSort = nextBankModule.CanSort or function() return true end
 StubBetterBagsModule("Bucket")
 local bagSystem = StubBetterBagsModule("BagSystem")
 StubBetterBagsModule("Items")
@@ -507,6 +511,7 @@ describe("NextSettingsContent", function()
           "sectionWideRows" } },
         { "Layout", "Tabs", { "enableGroups", "hideEmptyGroups" } },
         { "Layout", "Slots", { "showFreeSpace", "showAllFreeSpace", "preserveGaps" } },
+        { "Layout", "Header [next]", { "nextSortButton" } },
         { "Layout", "Window [classic]", { "resizableWindow", "snapToContent", "itemsPerRow", "columns", "opacity",
           "scale" } },
         { "Layout", "Sections [classic]", { "fullSectionNames" } },
@@ -535,7 +540,7 @@ describe("NextSettingsContent", function()
       local guild = idsOf(pages:Get("guild"))
       assert.are.same({ "General", "Guild Bank Window", { "nextGuildBank" } }, guild[1])
       assert.are.same({ "Size", "Size", { "nextIconScale", "nextBagScale", "nextAutosize", "nextFitNamesWhileOpen" } },
-        guild[8])
+        guild[9])
     end)
 
     -- Issue #202: keystones are retail's (Mythic+), so Show Keystone Level shows on retail only.
@@ -645,7 +650,7 @@ describe("NextSettingsContent", function()
       local classicOnly = { bagFading = true, animateItemMovement = true, fullSectionNames = true,
         resizableWindow = true, snapToContent = true, itemsPerRow = true, columns = true, opacity = true, scale = true }
       local nextOnly = { nextIconScale = true, nextBagScale = true, nextAutosize = true, nextFitNamesWhileOpen = true,
-        nextSparkles = true,
+        nextSortButton = true, nextSparkles = true,
         nextTitleCloud = true, nextOrnamentMotion = true, nextGlitch = true,
         nextRain = true, nextShatter = true, nextSnow = true, nextSmoke = true, nextBats = true, nextBeam = true,
         nextPaper = true, nextStopMotion = true, nextGlassRain = true, nextLightning = true, nextSheen = true,
@@ -680,6 +685,9 @@ describe("NextSettingsContent", function()
                 elseif row.setting == "hideEmptyGroups" then
                   -- The guild bank's tabs are its own, never groups (#1321).
                   assert.are.equal(const.BAG_KIND.GUILD, page.bag.kind, "only the guild bank has no Hide Empty Groups")
+                elseif row.setting == "nextSortButton" then
+                  -- The guild bank's header has no sort button (#1342).
+                  assert.are.equal(const.BAG_KIND.GUILD, page.bag.kind, "only the guild bank has no Sort Button")
                 else
                   assert.are.equal("enableGroups", row.setting, "only Enable Groups is a backpack's alone")
                 end
@@ -694,14 +702,15 @@ describe("NextSettingsContent", function()
       -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
       -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 8 (Conjured Items First the latest,
-      -- #1379; food-drink.md §5), each bag's 43
-      -- (Flash Stacks gone, #1350; Show Free Space the latest added, #1393; Then By and And Then By before it, #108; Hide
-      -- Empty Groups before them, #1321;
+      -- #1379; food-drink.md §5), each bag's 44
+      -- (Sort Button the latest added, #1342, which the guild bank's page lists and its catalog leaves out; Flash Stacks
+      -- gone, #1350; Show Free Space before Sort Button, #1393; Then By and And Then By before it, #108; Hide Empty Groups
+      -- before them, #1321;
       -- Gap Between Sections before it,
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 6 (its switch, Hide Known Items beside it, #1387, and its Size tab).
-      assert.are.equal(40 + 10 + 8 + 3 * 43 + 2 + 1 + 6, named)
+      assert.are.equal(40 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -732,6 +741,27 @@ describe("NextSettingsContent", function()
     end)
 
     -- The bank's Tabs hold its own Hide Empty Groups (#1321), never the backpack's Enable Groups.
+    -- The bank has a sort button only where the client can sort the bank (#1342, NextBank:CanSort): elsewhere its Sort
+    -- Button row is left out, and the Header section with it.
+    it("shows the bank's Sort Button only where the client can sort the bank", function()
+      for _, name in ipairs({ "GetSectionSortType", "GetBagView", "GetGroupsEnabled",
+        "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetShowFreeSpace", "GetPreserveItemGaps" }) do
+        override(db, name, function() return 1 end)
+      end
+      override(db, "GetItemOrder", function() return { "quality" } end)
+      local bank, backpack = { name = "Bank", kind = const.BAG_KIND.BANK }, { name = "Backpack", kind = const.BAG_KIND.BACKPACK }
+      assert.is_true(pages:ShowsSetting("nextSortButton", bank))
+      override(nextBankModule, "CanSort", function() return false end)
+      assert.is_false(pages:ShowsSetting("nextSortButton", bank))
+      assert.is_true(pages:ShowsSetting("nextSortButton", backpack), "the backpack's stays")
+      -- A section whose rows are all hidden is left out as the page is laid out (NextSettingsPage).
+      settings:Open("bank", "layout")
+      local header = settings.page.sections[#settings.page.sections]
+      assert.are.equal("Header", header.title)
+      assert.are.equal(1, #header.rows)
+      assert.is_true(header.rows[1].hidden())
+    end)
+
     it("shows the bank's Layout without the backpack's Enable Groups, with its own Hide Empty Groups", function()
       for _, name in ipairs({ "GetSectionSortType", "GetBagView", "GetGroupsEnabled",
         "GetHideEmptyGroups", "GetShowAllFreeSpace", "GetShowFreeSpace", "GetPreserveItemGaps" }) do
@@ -741,7 +771,7 @@ describe("NextSettingsContent", function()
       settings:Open("bank", "layout")
       local sections = {}
       for _, section in ipairs(settings.page.sections) do table.insert(sections, section.title) end
-      assert.are.same({ "Order", "Sections", "Tabs", "Slots" }, sections)
+      assert.are.same({ "Order", "Sections", "Tabs", "Slots", "Header" }, sections)
       assert.is_nil(rowTitled("Enable Groups"))
       assert.is_not_nil(rowTitled("Hide Empty Groups"))
       settings:Open("backpack", "layout")
@@ -1649,7 +1679,7 @@ describe("NextSettingsContent", function()
         GetItemOrder = per({ "quality" }), GetMarkRecentItems = per(false), GetMaxItemLevel = per(1), GetNextBagScale = per(100),
         GetNextEnabled = per(design == "next"), GetNextIconScale = per(100), GetNextFitNamesWhileOpen = per(false),
         GetNextAutosize = per(true), GetNextVendorEnabled = per(true), GetNextVendorHideKnown = per(false),
-        GetNextGuildBankEnabled = per(true),
+        GetNextGuildBankEnabled = per(true), GetNextSortButton = per(true),
         GetQuickFindEnabled = per(true), GetQuestItemsInQuestSection = per(true),
         GetPreserveItemGaps = per(true),
         GetSectionSortType = per(1), GetShowAllFreeSpace = per(false), GetShowFreeSpace = per(true),

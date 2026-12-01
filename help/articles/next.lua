@@ -55,6 +55,7 @@ articles:Define({
     { list = {
       L:G("Close hides the Backpack panel."),
       L:G("Open Options Screen opens the Settings Window."),
+      L:G("Sort Bags performs the same action as a right-click on the Backpack title."),
       L:G("The anchor button appears only in Small Bags mode and cycles through Show Bag Anchor, Lock Bag, and Unlock Bag."),
       L:G("Show Blizzard Bags toggles between your category groups and Blizzard's bag slots, changing its tooltip to Show Categories while active; this view cannot be toggled in combat."),
       L:G("The size button switches all BetterBags Next panels between Small Bags and Full Size Bags."),
@@ -470,8 +471,8 @@ articles:Define({
     { heading = L:G("Warbound Deposits") },
     { text = L:G("On retail, click Deposit All Warbound Items in the Bank header (or in the Plain bag button menu), or Shift-right-click the Bank title, to deposit warbound items from your bags into the Warbank. If any item to be deposited can still be refunded to a vendor, a dialog prompts you to confirm before depositing, because depositing into the Warbank removes refund timers.") },
     { text = L:G("To include tradeable reagents in that deposit, turn on Include Tradeable Reagents on Bank > General (shown only on retail, where a Warband bank exists).") },
-    { heading = L:G("Title Sort") },
-    { text = L:G("Right-click the Bank title (or right-click the bag button in the Plain theme) to sort the character bank, or to sort the Warbank on retail while a Warbank group or tab is shown. On Classic Era, TBC, and Mists of Pandaria Classic, sorting works only when an addon provides bank sorting.") },
+    { heading = L:G("Bank Sorting") },
+    { text = L:G("To sort the Bank, click Sort Bank in the Bank header, right-click the Bank title, or right-click the bag button in the Plain theme. On retail, each action sorts the Warbank while a Warbank group or tab is displayed, and sorts the character bank otherwise. On Classic Era, TBC, and Mists of Pandaria Classic, bank sorting works only when an addon provides bank sorting; without one, the Bank header displays no Sort Bank button.") },
     { open = { page = "bank", text = L:G("Open Bank Settings") } },
     { open = { page = "bank", tab = "general", text = L:G("Open Bank General") } },
     { see = "bank-basics" },

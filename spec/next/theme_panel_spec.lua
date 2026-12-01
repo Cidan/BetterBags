@@ -187,6 +187,9 @@ describe("BetterBags Next's panels and themes", function()
     db.anchors = {}
     override(stubs.database, "GetNextAnchorState", function(_, kind) return db.anchors[kind] or "free" end)
     override(stubs.database, "SetNextAnchorState", function(_, kind, state) db.anchors[kind] = state end)
+    -- Each bag's Sort Button setting (#1342): on until a test turns it off.
+    db.sortButtons = {}
+    override(stubs.database, "GetNextSortButton", function(_, kind) return db.sortButtons[kind] ~= false end)
     -- Clamp Bags to Screen (window.md §3a): small panels kept on the screen.
     override(stubs.database, "GetClampBagsToScreen", function() return true end)
     override(stubs.database, "GetNextSmallSize", function() return nil end)
@@ -967,7 +970,7 @@ describe("BetterBags Next's panels and themes", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       menuTheme()
       backToDefault()
-      for _, key in ipairs({ "settingsButton", "anchorButton", "bagsButton", "sizeButton" }) do
+      for _, key in ipairs({ "settingsButton", "sortButton", "anchorButton", "bagsButton", "sizeButton" }) do
         assert.is_true(bag[key]:GetFrameLevel() > bag.mover:GetFrameLevel(), key)
         assert.is_true(bag[key]:GetFrameLevel() > bag.overlay:GetFrameLevel(), key)
       end
@@ -998,14 +1001,32 @@ describe("BetterBags Next's panels and themes", function()
       for i = 2, #list do
         names[i - 1] = list[i].text
       end
-      -- Its anchor only while small (docs/next-bag-anchor.md); its sort, a right click on its title, in the menu too (asked: "add
-      -- the missing button interactions to the plain drop down menu").
+      -- Its sort button first (#1342); its anchor only while small (docs/next-bag-anchor.md).
+      assert.are.same({ "Sort Bags", "Show Blizzard Bags", "Small Bags", "Open Options Screen" }, names)
+      assert.is_false(list[3].checked())
+      assert.are.equal(bag:IsSmall(), list[4].checked())
+      sent = {}
+      list[2].func()
+      assert.are.same({ "bags/SortBackpack" }, { sent[1] and sent[1][1] }, "sorted as a right click on its title sorts")
+    end)
+
+    -- With its sort button hidden by its Sort Button setting (#1342), the menu still sorts: a right click on its title's
+    -- entry (asked: "add the missing button interactions to the plain drop down menu"), once.
+    it("lists Sort Bags once, from its title's right click, while its sort button is hidden", function()
+      db.sortButtons[0] = false
+      local list
+      override(StubBetterBagsModule("ContextMenu"), "Show", function(_, _, entries) list = entries end)
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      menuTheme()
+      bag.menuButton:Open(ctx())
+      local names = {}
+      for i = 2, #list do
+        names[i - 1] = list[i].text
+      end
       assert.are.same({ "Show Blizzard Bags", "Small Bags", "Sort Bags", "Open Options Screen" }, names)
-      assert.is_false(list[2].checked())
-      assert.are.equal(bag:IsSmall(), list[3].checked())
       sent = {}
       list[4].func()
-      assert.are.same({ "bags/SortBackpack" }, { sent[1] and sent[1][1] }, "sorted as a right click on its title sorts")
+      assert.are.same({ "bags/SortBackpack" }, { sent[1] and sent[1][1] })
     end)
 
     -- Reported: "right clicking the bag button on plain doesn't seem to sort bags like it does on the other themes".
@@ -1061,11 +1082,11 @@ describe("BetterBags Next's panels and themes", function()
       for i = 2, #list do
         names[i - 1] = list[i].text
       end
-      assert.are.same({ "Show Bag Anchor", "Show Blizzard Bags", "Small Bags", "Sort Bags", "Open Options Screen" }, names)
-      assert.is_true(list[2].notCheckable)
-      list[2].func()
+      assert.are.same({ "Sort Bags", "Show Bag Anchor", "Show Blizzard Bags", "Small Bags", "Open Options Screen" }, names)
+      assert.is_true(list[3].notCheckable)
+      list[3].func()
       bag.menuButton:Open(ctx())
-      assert.are.equal("Lock Bag", list[2].text)
+      assert.are.equal("Lock Bag", list[3].text)
     end)
 
     it("draws its bag button again each time it shows (a vendor's portrait)", function()

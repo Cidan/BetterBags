@@ -751,6 +751,17 @@ def _close(h):
     h.curve([(52, 11), (33, 30), (11, 52)], width=4.6, wobble=1.0)
 
 
+@glyph("sort")
+def _sort(h):
+    h.line([(50, 8), (27, 36)], width=4.0)
+    h.curve([(30, 30), (19, 36), (12, 56)], width=3.0)
+    h.curve([(38, 39), (32, 47), (30, 58)], width=3.0)
+    h.curve([(33, 35), (24, 45), (20, 58)], width=2.6)
+    h.line([(12, 56), (30, 58)], width=2.6)
+    h.line([(13, 11), (13, 23)], width=2.6, wobble=0.3)
+    h.line([(7, 17), (19, 17)], width=2.6, wobble=0.3)
+
+
 def anchor_shape(h, cx=32.0, cy=32.0, k=1.0):
     # A ship's anchor by hand (the anchor button, docs/next-bag-anchor.md): its ring, the shank, the stock, the arms curving
     # up to their flukes.
