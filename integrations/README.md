@@ -88,7 +88,7 @@ Integrates with Masque for custom button skinning.
 **Features:**
 - Custom button skins for item buttons
 - Separate groups for Backpack, Bank and BetterBags Next's Vendor, Guild Bank and Food & Drink bar
-- Applies the theme's `Masque = false` (`Sonata:UsesMasque()`), removing buttons from their groups when such a theme is applied
+- When a theme with `Masque = false` is applied (checked via `Sonata:UsesMasque()`), the Masque module removes every button recorded in `self.added` (item buttons, Food & Drink buttons, vendor buttons, guild bank buttons, and bag slot buttons) from its Masque group
 - Dynamic button registration/removal
 - Blend mode fixes for proper display
 
@@ -112,8 +112,8 @@ Integrates with Masque for custom button skinning.
 - `item/NewButton` - Register new item buttons
 - `item/Updated` - Update button registration (sent by a full button draw; a redraw whose inputs are unchanged is skipped and sends nothing)
 - `item/Clearing` - Not handled: a released item button stays in its group (buttons exist for the whole session; its next draw re-skins it)
-- `bagbutton/Updated` - Register bag slot buttons
-- `bagbutton/Clearing` - Remove bag slot buttons
+- `bagbutton/Updated` - Add a bag slot button to the Backpack or Bank group and record the button in `self.added` so `sonata/ThemeChanged` removes the button when a theme without Masque is applied (issue #1355)
+- `bagbutton/Clearing` - Remove a bag slot button from its Masque group and delete its record from `self.added`
 - `vendor/NewButton` - Register a new vendor button (sent once per button; vendor buttons are reused,
   and a theme that uses Masque adds back the buttons that a theme without Masque removed)
 - `vendor/Updated` - Re-skin a vendor button that styled itself again for a new pixel grid (its icon,
@@ -129,6 +129,7 @@ Integrates with Masque for custom button skinning.
 | `IsGroupEnabled(group)` | Check if group is enabled | `string` | `boolean` |
 | `ReapplyBlend(button)` | Fix blend mode | `Button` | - |
 | `IsSkinned(button)` | Whether the button is in one of BetterBags' Masque groups (Masque places its parts; BetterBags Next's item fitter does not modify them) | `Button` | `boolean` |
+| `Dump()` | Returns a `/bbdb` dump table (`debugDumpExtras.masque`) containing Masque's load state, the current theme key, and whether that theme uses Masque; for each group, the table includes the button count, the recorded button count, and the names of unrecorded buttons | - | `table` |
 
 ### Pawn (`pawn.lua`)
 

@@ -36,6 +36,8 @@ local questItems = stubModule("QuestItems")
 questItems.Dump = questItems.Dump or function() return { enabled = false } end
 local gw2ui = stubModule("GW2UI")
 gw2ui.Dump = gw2ui.Dump or function() return { loaded = false, state = "not loaded" } end
+local masque = stubModule("Masque")
+masque.Dump = masque.Dump or function() return { loaded = false, usesMasque = true } end
 perfSessions.GetArmedLoads = perfSessions.GetArmedLoads or function() return 0 end
 perfSessions.ArmDiagnostics = perfSessions.ArmDiagnostics or function() end
 ResetModuleStub("ItemProbe", "debug/itemprobe.lua")
@@ -242,6 +244,7 @@ describe("DebugWindow", function()
     override(gamepad, "Dump", function() return { available = true, on = true, shown = { "BetterBagsNextBackpack" } } end)
     override(questItems, "Dump", function() return { enabled = true, needed = { "Wolf Pelt" } } end)
     override(gw2ui, "Dump", function() return { loaded = true, state = "attached", open = false } end)
+    override(masque, "Dump", function() return { loaded = true, theme = "elvui", usesMasque = false } end)
     local dump = debugWindow.contentFrames[3]
     dump.dumpButton:GetScript("OnClick")(dump.dumpButton)
     -- WoW: Forever's gamepad interface (integrations/gamepad.lua): what the gamepad support knows.
@@ -250,6 +253,8 @@ describe("DebugWindow", function()
     assert.are.same({ enabled = true, needed = { "Wolf Pelt" } }, extras.questItems)
     -- GW2_UI's character window, when Character Panel follows it (integrations/gw2ui.lua, interaction-bags.md §6b).
     assert.are.same({ loaded = true, state = "attached", open = false }, extras.gw2ui)
+    -- Which buttons BetterBags' Masque groups contain (integrations/masque.lua, issue #1355).
+    assert.are.same({ loaded = true, theme = "elvui", usesMasque = false }, extras.masque)
     assert.are.same({ asked = "0_1" }, stored["0_1"].apiProbe)
     assert.are.equal(42, stored["0_1"].itemInfo.itemID, "the item as BetterBags read it, as before")
     assert.is_nil(stored["0_2"].apiProbe, "an empty slot has nothing to ask about")

@@ -348,10 +348,8 @@ Details:
   apply bumps the generation in every button's draw record (caches.md §4), so every button
   draws in full afterwards and Masque re-skins it on `item/Updated`. A theme with
   `Masque = false` (`Sonata:UsesMasque()`) keeps Masque off its buttons: on
-  `sonata/ThemeChanged` the integration removes every button it skinned from its group
-  (`RemoveButton` gives it its own look back), and it adds nothing while that theme is active;
-  the next draw under a theme that uses Masque adds the buttons again
-  (`spec/integrations/masque_spec.lua`).
+  `sonata/ThemeChanged` the integration removes every button it recorded from its group, bag
+  slot buttons included, and adds nothing while that theme is active (masque.md §3).
 - **Never hand an edit box a font object read back from it (issue #1152).** An
   `InputBoxTemplate` box declares its font in XML (`<FontString inherits="ChatFontNormal"/>`,
   InputBoxTemplates.xml), and on the 12.1.5 client its `GetFontObject()` returned an unnamed font

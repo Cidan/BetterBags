@@ -188,7 +188,7 @@ articles:Define({
     } },
     { text = L:G("In BetterBags Next, bag tabs are not bag slot buttons, so Masque does not skin them. On retail and WoW: Forever, there are no bank bag slot buttons.") },
     { heading = L:G("ElvUI Theme") },
-    { text = L:G("Only the classic ElvUI Bag Theme turns Masque off; no BetterBags Next theme turns Masque off. When the classic ElvUI Bag Theme is in use, BetterBags removes item, vendor, guild bank, and Food & Drink buttons from their Masque groups, while classic bag slot buttons stay in their Masque groups.") },
+    { text = L:G("BetterBags turns Masque off only when the classic ElvUI Bag Theme is active, and no BetterBags Next theme turns Masque off. While the classic ElvUI Bag Theme is active, BetterBags removes item buttons, vendor buttons, guild bank buttons, Food & Drink buttons, and classic bag slot buttons from their Masque groups. When you select a Bag Theme that uses Masque, BetterBags adds those buttons to their Masque groups again.") },
     { text = L:G("BetterBags reads whether Masque is used from the saved classic Bag Theme in both designs. If you switch to BetterBags Next while your saved classic Bag Theme is ElvUI, Masque stays off, and BetterBags Next does not show Bag Theme on the Appearance page; switch back to the classic bags to select another Bag Theme if you want Masque skins in BetterBags Next.") },
     { text = L:G("BetterBags uses the ElvUI Bag Theme only while the ElvUI addon is loaded. Without ElvUI loaded, Default applies for the session while BetterBags preserves your saved choice, and Masque stays active.") },
     { open = { page = "appearance", tab = "theme", text = L:G("Open Theme Settings") } },

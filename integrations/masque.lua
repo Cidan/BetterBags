@@ -214,11 +214,14 @@ function masque:OnEnable()
   -- un-skinning 145 empty-slot buttons). A released button is hidden; its next draw
   -- re-skins it, or moves it to the other group when it is reused for the other bag.
 
+  -- Bag slot buttons are recorded with the item buttons, so a theme that does not use Masque takes them out too (issue
+  -- #1355); the bag slots panel draws them again as a theme applies and before it is shown.
   events:RegisterMessage('bagbutton/Updated', function(_, bag)
     if not sonata:UsesMasque() then return end
     ---@cast bag BagButton
     local group = bag.kind == const.BAG_KIND.BANK and self.groups["Bank"] or self.groups["Backpack"]
     group:AddButton(bag.frame)
+    self.added[bag.frame] = group
     bag.frame.IconBorder:SetBlendMode("BLEND")
     texels:Unsharpen(bag.frame)
   end)
@@ -228,6 +231,7 @@ function masque:OnEnable()
     ---@cast bag BagButton
     local group = bag.kind == const.BAG_KIND.BANK and self.groups["Bank"] or self.groups["Backpack"]
     group:RemoveButton(bag.frame)
+    self.added[bag.frame] = nil
   end)
 
   print("BetterBags: Masque integration enabled.")
@@ -240,6 +244,34 @@ end
 ---@return boolean
 function masque:IsSkinned(button)
   return self.added ~= nil and self.added[button] ~= nil
+end
+
+-- Dump returns which buttons BetterBags' Masque groups contain, for /bbdb's dump (debugDumpExtras.masque, data-driven.md):
+-- whether Masque is loaded, the theme and whether it uses Masque, and per group how many buttons it contains, how many of
+-- them the integration recorded as it added them (and so removes under a theme without Masque), and the names of the
+-- others, which keep their skin under such a theme (issue #1355). A group's Buttons map each button to its regions
+-- (Masque Core/Group.lua, AddButton).
+---@return table
+function masque:Dump()
+  local dump = { loaded = Masque ~= nil, theme = sonata:GetCurrentThemeKey(), usesMasque = sonata:UsesMasque() }
+  if self.groups == nil then
+    return dump
+  end
+  dump.groups = {}
+  for name, group in pairs(self.groups) do
+    local entry = { buttons = 0, recorded = 0, unrecorded = {} }
+    for button in pairs(group.Buttons) do
+      entry.buttons = entry.buttons + 1
+      if self.added[button] == group then
+        entry.recorded = entry.recorded + 1
+      else
+        table.insert(entry.unrecorded, button:GetName() or "unnamed")
+      end
+    end
+    table.sort(entry.unrecorded)
+    dump.groups[name] = entry
+  end
+  return dump
 end
 
 ---@param button Button|ItemButton

@@ -247,6 +247,93 @@ describe("Masque integration", function()
     assert.is_true(groups["Backpack"].Buttons[backpackDecoration])
   end)
 
+  -- The classic bags' bag slot buttons (frames/bagbutton.lua), in their bag's group (issue #1355). A theme that turns
+  -- Masque off takes them out with the item buttons, as a session started under that theme never adds them. The
+  -- bag slots panel draws them again as each theme applies (bagProto:PlaceParts, before sonata/ThemeChanged) and
+  -- before it is shown, which adds them back under a theme with Masque.
+  describe("bag slot buttons", function()
+    local function bagSlotButton(kind, name)
+      local frame = CreateFrame("Button", name)
+      frame.IconBorder = frame:CreateTexture()
+      return { kind = kind, frame = frame }
+    end
+
+    local function draw(bag)
+      events:SendMessage(context:New("test"), "bagbutton/Updated", bag)
+    end
+
+    it("takes backpack and bank bag slot buttons out when a theme turns Masque off, and adds them on a draw under one with it", function()
+      local backpack = bagSlotButton(const.BAG_KIND.BACKPACK)
+      local bank = bagSlotButton(const.BAG_KIND.BANK)
+      draw(backpack)
+      draw(bank)
+      assert.is_true(groups["Backpack"].Buttons[backpack.frame])
+      assert.is_true(groups["Bank"].Buttons[bank.frame])
+      disableMasque = true
+      draw(backpack)
+      events:SendMessage(context:New("test"), "sonata/ThemeChanged", "elvui")
+      assert.is_nil(groups["Backpack"].Buttons[backpack.frame])
+      assert.is_nil(groups["Bank"].Buttons[bank.frame])
+      assert.is_false(masque:IsSkinned(backpack.frame))
+      disableMasque = false
+      draw(backpack)
+      events:SendMessage(context:New("test"), "sonata/ThemeChanged", "Default")
+      assert.is_true(groups["Backpack"].Buttons[backpack.frame])
+      assert.are.same({ "skin", "unskin", "skin" }, groups["Backpack"].log)
+    end)
+
+    it("does not take a cleared bag slot button out of its group a second time", function()
+      local bag = bagSlotButton(const.BAG_KIND.BACKPACK)
+      draw(bag)
+      events:SendMessage(context:New("test"), "bagbutton/Clearing", bag)
+      assert.is_nil(groups["Backpack"].Buttons[bag.frame])
+      assert.is_false(masque:IsSkinned(bag.frame))
+      disableMasque = true
+      events:SendMessage(context:New("test"), "sonata/ThemeChanged", "elvui")
+      assert.are.same({ "skin", "unskin" }, groups["Backpack"].log)
+    end)
+  end)
+
+  -- For /bbdb's dump (debugDumpExtras.masque, data-driven.md): the theme and whether it uses Masque, and per group how
+  -- many buttons it contains, how many of them the integration records (and so removes under a theme without Masque),
+  -- and the names of the others, which would keep their skin under such a theme (issue #1355).
+  describe("Dump", function()
+    local savedKey
+    before_each(function()
+      savedKey = sonata.GetCurrentThemeKey
+      sonata.GetCurrentThemeKey = function() return "Default" end
+    end)
+    after_each(function()
+      sonata.GetCurrentThemeKey = savedKey
+    end)
+
+    local function empty()
+      return { buttons = 0, recorded = 0, unrecorded = {} }
+    end
+
+    it("records the theme and each group's buttons, naming the ones the integration did not add", function()
+      local item, decoration = newButton(const.BAG_KIND.BACKPACK)
+      send("item/Updated", item, decoration)
+      local bagSlot = CreateFrame("Button", "BetterBagsBagButton0")
+      bagSlot.IconBorder = bagSlot:CreateTexture()
+      events:SendMessage(context:New("test"), "bagbutton/Updated", { kind = const.BAG_KIND.BACKPACK, frame = bagSlot })
+      groups["Bank"]:AddButton(CreateFrame("Button", "OtherAddonButton"))
+      groups["Bank"]:AddButton(CreateFrame("Button"))
+      assert.are.same({ loaded = true, theme = "Default", usesMasque = true, groups = {
+        Backpack = { buttons = 2, recorded = 2, unrecorded = {} },
+        Bank = { buttons = 2, recorded = 0, unrecorded = { "OtherAddonButton", "unnamed" } },
+        Vendor = empty(), ["Guild Bank"] = empty(), ["Food & Drink"] = empty(),
+      } }, masque:Dump())
+    end)
+
+    it("records no groups before Masque's groups are made", function()
+      local saved = masque.groups
+      finally(function() masque.groups = saved end)
+      masque.groups = nil
+      assert.are.same({ loaded = true, theme = "Default", usesMasque = true }, masque:Dump())
+    end)
+  end)
+
   -- BetterBags Next's item fitter (next/itemfit.lua) leaves to Masque the parts of a button Masque places:
   -- any button in one of BetterBags' Masque groups. A group turned off in Masque's options still places
   -- them, with Masque's base skin (Masque 12.1.0 Core/Group.lua, __Disable: SkinButton(Button, Regions,

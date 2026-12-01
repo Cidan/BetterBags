@@ -169,3 +169,10 @@ reasoning about it can suggest a cause; it does not establish one.
   spell targeting an item"). Not captured yet. The fixes it was built for were then made without a capture, at the
   user's request (feed-pet.md); `items:OnPetChanged` returns what it did (`"unchanged"`, `"not feeding"`, `"asked"`), so
   the same capture shows them working.
+- **Which buttons Masque skins** (masque.md §4, issue #1355): the dump stores `debugDumpExtras.masque` (`Masque:Dump()`:
+  whether Masque is loaded, the theme and whether it uses Masque, and per BetterBags group how many buttons it contains,
+  how many of them the integration recorded, and the names of the others, which a theme without Masque leaves skinned).
+  Added with the fix for the classic bag slot buttons that kept their Masque skin under the ElvUI Bag Theme, which was
+  found by reading the code and reproduced in specs; no capture could show which buttons a Masque group contained.
+  Coverage: `spec/integrations/masque_spec.lua` ("Dump"), `spec/frames/debug_window_spec.lua` ("dumps each backpack
+  item"). Not captured yet: no game client here.
