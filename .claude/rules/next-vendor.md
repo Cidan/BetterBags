@@ -342,8 +342,9 @@ the sell cursor). So the frame must stay shown, on tab 1, and never be seen:
   Masque's names for an item button's parts (`icon`, `IconBorder`, `Count`; `Skins/Regions.lua`),
   and `MasqueRegions` lists them with the highlight. A new button is announced once
   (`vendor/NewButton`); the Masque integration adds it to its own `BetterBags/Vendor` group as an
-  `Item` button, takes it out under a theme with `Masque = false`, and adds it back when a theme
-  that uses Masque applies (vendor buttons are reused, not drawn again on a theme change). A draw
+  `Item` button, takes it out when the classic bags are in use under a theme with `Masque = false`, and
+  adds it back when a theme that uses Masque applies or the bags switch to BetterBags Next (vendor buttons
+  are reused, not drawn again on a theme change; masque.md §3). A draw
   needs no re-skin: it sets the icon's file (Masque keeps its crop) and the border's color, and
   Masque re-skins the border itself when its texture is set (its `IconBorder` hook). Styling itself
   again for a new pixel grid does (`Fit` redraws the icon, count and highlight): it sends

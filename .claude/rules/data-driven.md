@@ -170,7 +170,8 @@ reasoning about it can suggest a cause; it does not establish one.
   user's request (feed-pet.md); `items:OnPetChanged` returns what it did (`"unchanged"`, `"not feeding"`, `"asked"`), so
   the same capture shows them working.
 - **Which buttons Masque skins** (masque.md §4, issue #1355): the dump stores `debugDumpExtras.masque` (`Masque:Dump()`:
-  whether Masque is loaded, the theme and whether it uses Masque, and per BetterBags group how many buttons it contains,
+  whether Masque is loaded, the design in use, the classic Bag Theme, whether that theme uses Masque and whether
+  BetterBags uses Masque (`InUse`, issue #1354), and per BetterBags group how many buttons it contains,
   how many of them the integration recorded, and the names of the others, which a theme without Masque leaves skinned).
   Added with the fix for the classic bag slot buttons that kept their Masque skin under the ElvUI Bag Theme, which was
   found by reading the code and reproduced in specs; no capture could show which buttons a Masque group contained.
