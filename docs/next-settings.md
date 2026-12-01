@@ -119,7 +119,7 @@ bags'), and Currency (Blizzard's backpack currency list, which Next's footer doe
    - *Bags:* BetterBags Next (experimental), Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window
      (Next only, #1262), Show Blizzard Bag Button.
    - *Search:* Enable In-Bag Search, Enable Enter to Make Category.
-   - *Items:* Upgrade Icon Provider, New Item Duration, Enable Category Sell and Deposit.
+   - *Items:* Upgrade Icon Provider, New Item Duration, Enable Category Sell.
 2. **Appearance**
    - *Theme:* the Next themes as cards (name, description, Active or Unavailable), a pick previewed
      at once on every Next panel and this window, saved with Apply Theme, and the saved theme put

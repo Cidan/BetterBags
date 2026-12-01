@@ -2,6 +2,8 @@
 paths:
   - "data/seller.lua"
   - "spec/seller_spec.lua"
+  - "frames/section.lua"
+  - "spec/frames/section_spec.lua"
 ---
 # The Seller (`data/seller.lua`): every sale, one item at a time
 
@@ -11,6 +13,16 @@ BetterBags Next's vendor dock (a dragged section or a category Auto Sell offers,
 automation.md §4a), Classic's Sell Junk (`NextVendor:SellJunk`) and a category title's right click at a
 vendor (`SectionFrame:MoveItems`, Move Categories, still ten at most). Selling one at a time is the one
 interface for "sell these" (CLAUDE.md "UI Consistency" 5).
+
+The right click's limit is ten entries of `SectionFrame:WithStacks` (bag slots, each pile a merged stack hides
+counted), cut before the Seller skips what is locked, refundable or worth nothing, so those count toward the ten.
+It keeps a right-click sale inside the merchant's buyback (12, `BUYBACK_ITEMS_PER_PAGE`); a section dragged onto
+BetterBags Next's vendor sells it all and asks first past 12 (next-vendor.md). Enable Category Sell (`categorySell`,
+`config/catalog.lua`) gates the vendor right click alone: `MoveItems` reads it only for `MOVEMENT_FLOW.NPCSHOP`, so a
+right click at the bank, mailbox or trade window moves the section without it. Its title and description say both.
+From #691 (2024-09-07) to #1353 they read "Enable Category Sell and Deposit" and "will sell all its contents, or
+deposit to bank", against the code since #540 (whose description had "limited to 10 stacks to allow buy-backs");
+`spec/config/catalog_spec.lua` ("names category sell for what it gates") checks the text.
 
 ## 1. Why
 

@@ -365,7 +365,7 @@ Two reviews of the code (CLAUDE.md, Prime Directive #2), and one of the articles
   buttons' height (a link's button is restyled before it is measured, patterns-ui-themes.md); the tree did not scroll
   to the article chosen, and then scrolled back to it on every restyle (it reveals a row newly chosen, once).
 - **The articles**: 18 said something the code does not do (Auto Sell with Confirm Auto Sell on by default, the
-  classic bags' right-click needing Enable Category Sell and Deposit and selling 10 at a time, a dropped section of 12
+  classic bags' right-click needing Enable Category Sell and selling 10 at a time, a dropped section of 12
   or fewer selling at once, the Warbank's gold clicks, the classic bank's tabs and bags, profile switches, and more);
   each was read in the code and corrected.
 - **Left as they are, reported to the user**: an article opened from the window's search or the tree keeps the Help

@@ -747,6 +747,24 @@ describe("The settings catalog", function()
     assert.are.same({}, sent)
   end)
 
+  -- It gates only the vendor's right click, which sells ten slots at most (SectionFrame:MoveItems,
+  -- issue #1353): a right click at the bank, mailbox or trade window moves the section without it.
+  it("names category sell for what it gates, with the right click's ten-slot limit", function()
+    local enabled = false
+    override(db, "GetCategorySell", function() return enabled end)
+    override(db, "SetCategorySell", function(_, value) enabled = value end)
+    local setting = catalog:Get("categorySell")
+    assert.are.equal("toggle", setting.kind)
+    assert.are.equal("Enable Category Sell", setting.title)
+    assert.is_truthy(setting.description:find("up to 10 bag slots", 1, true))
+    assert.is_truthy(setting.description:find("regardless of this setting", 1, true))
+    assert.is_nil(setting.description:find("all its contents", 1, true))
+    assert.is_false(setting.get(ctx()))
+    setting.set(ctx(), true)
+    assert.is_true(enabled)
+    assert.are.same({}, sent)
+  end)
+
   -- Asked: a setting for every bag, not one per bag, on by default (quest-items.md). Nothing reads the quest log while it
   -- is off, so turning it on reads the log first; either way the bags are recalculated (refresh-scheduler.md §10).
   it("moves the items quests ask for to the Quest section for every bag, reading the quest log when turned on", function()
