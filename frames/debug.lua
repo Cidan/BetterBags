@@ -321,6 +321,9 @@ function debugWindow:CreateDumpFrame()
         -- GW2_UI's character window, when Character Panel follows it in place of Blizzard's (integrations/gw2ui.lua,
         -- interaction-bags.md §6b).
         gw2ui = addon:GetModule('GW2UI'):Dump(),
+        -- Which buttons BetterBags' Masque groups contain, and which of them a theme without Masque takes out
+        -- (integrations/masque.lua, issue #1355).
+        masque = addon:GetModule('Masque'):Dump(),
       }
       -- The bank's items exist only while it is open.
       local bankInfo = itemsModule.slotInfo[const.BAG_KIND.BANK]
