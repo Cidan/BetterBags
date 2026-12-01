@@ -1,0 +1,17 @@
+{
+  "id": 1796098529,
+  "version": "v0.9.5-19-gbfc9cd0",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "7f9e691293728cb93c3c719f8150574759c4f1ab",
+  "to": "bfc9cd05ef58ac9f52e85355af9b63ab3eb741c6",
+  "headline": "Fixed bag slot buttons retaining Masque skins under the classic ElvUI Bag Theme.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Bag slot Masque skins under classic ElvUI Bag Theme",
+      "details": "Switching the classic Bag Theme to the classic ElvUI Bag Theme now removes Masque skins from bag slot buttons immediately instead of after a UI reload. Switching back to a theme that uses Masque skins them again, and the ElvUI Theme help article now reflects this.",
+      "clients": []
+    }
+  ]
+}
