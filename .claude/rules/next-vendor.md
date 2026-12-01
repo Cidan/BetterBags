@@ -324,7 +324,7 @@ the sell cursor). So the frame must stay shown, on tab 1, and never be seen:
   sale of up to 12 sold everything at once and flew straight into the vendor, which hit "That object
   is busy." and could hide unsold items (reported). Selling needs a mouse click, as moves do: the drop's
   release, or the double click; a drag ended without a release sells nothing. Unlike a right click on the
-  header (Move Categories), it does not need Enable Category Sell and Deposit and is not cut to 10
+  header (Move Categories), it does not need Enable Category Sell and is not cut to 10
   items: the drag is the deliberate act, and the confirmation covers what buyback cannot.
 - **Categories waiting at a merchant** (automation.md §4a): a backpack category whose sale Auto Sell
   confirms, or that holds items no merchant buys to destroy, docks in the vendor once the backpack and

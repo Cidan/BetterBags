@@ -235,8 +235,10 @@ define('enterToMakeCategory', {
 
 define('categorySell', {
   kind = "toggle",
-  title = 'Enable Category Sell and Deposit',
-  description = 'If enabled, right-clicking a category header at an NPC shop will sell all its contents, or deposit to bank.',
+  title = 'Enable Category Sell',
+  description = 'While a merchant is open, right-clicking a section title sells the items in up to 10 bag slots from '
+    .. 'that section, one slot at a time, so that every sold item can be bought back. Right-clicking a section title '
+    .. 'at the bank, mailbox, or trade window moves the section\'s items regardless of this setting.',
   keywords = { 'vendor', 'merchant', 'sell', 'bank', 'deposit', 'right click' },
   get = function() return db:GetCategorySell() end,
   set = function(_, value) db:SetCategorySell(value) end,

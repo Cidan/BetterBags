@@ -187,7 +187,7 @@ with the classic bags.
 - **What a player gives up** with the vendor window off is what the classic bags do without (automation.md §3, §4, UI
   Consistency 5: the edge case is left out of the common interface, not given one of its own): a category whose Auto
   Sell confirms has no dock to wait in, and is sold by right-clicking its title (Move Categories, with Enable Category
-  Sell and Deposit, `frames/section.lua` `MoveItems`, which sells whenever Blizzard's merchant frame is shown); destroying
+  Sell, `frames/section.lua` `MoveItems`, which sells whenever Blizzard's merchant frame is shown); destroying
   is the **Destroy Next Item** binding; dragging a section onto the vendor and the Shopping List section go (Profession
   Shopping List's own button on Blizzard's frame comes back). The setting's description and Confirm Auto Sell's say so.
 - **Not seen in game.** To check: switch each off and on away from a vendor and the guild bank, then visit; switch at a
