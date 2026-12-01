@@ -1,0 +1,17 @@
+{
+  "id": 1796100194,
+  "version": "v0.9.5-21-g2ef5444",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "26380fe5c406c05283ebec5e1ccd271e146ca9da",
+  "to": "2ef5444cf2153d8631a6460fa77ee02422ffadd9",
+  "headline": "Fixed the backpack not opening or closing at bankers that open the bank directly.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Backpack not opening or closing at direct bankers",
+      "details": "At bankers that open the bank directly with no gossip window first, the backpack now opens and closes according to the Bank choice (Open and Close, Open Only, Leave Alone). Previously, only the bank window opened.",
+      "clients": []
+    }
+  ]
+}
