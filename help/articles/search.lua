@@ -45,7 +45,7 @@ articles:Define({
     { text = L:G("Item type, subtype, slot, upgrade track, stat, and rarity names match the words your game client uses in its own language.") },
     { example = "type = Armor AND ilvl >= 500", text = L:G("On an English client, all armor pieces with an item level of 500 or higher.") },
     { heading = L:G("Category Creation") },
-    { text = L:G("While Enable Enter to Make Category is on (the default), pressing Enter in a Backpack, Bank, or Guild Bank search box, or in the classic Search window, opens the Categories page with an empty name prompt. After you enter a name and click Create, BetterBags saves your search text as that new category's Search Rule; the Enable Enter to Make Category row appears on the General page only when using classic bags, though the shortcut works in BetterBags Next bag search boxes as well.") },
+    { text = L:G("When you press Enter in a Backpack search box, a Bank search box, a Guild Bank search box, or the classic Search window while Enable Enter to Make Category is on, BetterBags opens the Categories page with an empty name field. After you enter a name and click Create, BetterBags saves the search text as the new category's Search Rule. Each of those search boxes displays the hint [Enter] Create a new category... only while the box contains text and the setting is on. Enable Enter to Make Category is on by default, and the setting's row is in the Search section on the General page with both the classic bags and BetterBags Next.") },
     { setting = "enterToMakeCategory" },
     { open = { page = "general", tab = "main", text = L:G("Open General Settings") } },
     { see = "search-text" },

@@ -105,10 +105,12 @@ describe("SearchBox:GetSearchText", function()
         attach = rawget(addon:GetModule("Animations"), "AttachFadeGroup"),
         register = rawget(addon:GetModule("Sonata"), "RegisterElement"),
         search = rawget(addon:GetModule("Search"), "Search"),
+        enterToMakeCategory = rawget(database, "GetEnterToMakeCategory"),
       }
       const.BAG_KIND.GUILD = GUILD
+      database.GetEnterToMakeCategory = function() return true end
       addon:GetModule("Animations").AttachFadeGroup = function()
-        local group = { Play = function() end }
+        local group = { Play = function() end, Stop = function() end }
         return group, group
       end
       addon:GetModule("Sonata").RegisterElement = function() end
@@ -127,6 +129,7 @@ describe("SearchBox:GetSearchText", function()
       addon:GetModule("Animations").AttachFadeGroup = saved.attach
       addon:GetModule("Sonata").RegisterElement = saved.register
       addon:GetModule("Search").Search = saved.search
+      database.GetEnterToMakeCategory = saved.enterToMakeCategory
     end)
 
     it("finds the guild bank's in-bag box, and its query", function()
@@ -157,7 +160,7 @@ describe("SearchBox:GetSearchText", function()
     local sent = {}
     events.SendMessage = function(_, _, message, ...) table.insert(sent, { message, ... }) end
     addon:GetModule("Animations").AttachFadeGroup = function()
-      local group = { Play = function() end }
+      local group = { Play = function() end, Stop = function() end }
       return group, group
     end
     addon:GetModule("Sonata").RegisterElement = function() end
@@ -172,6 +175,51 @@ describe("SearchBox:GetSearchText", function()
     addon:GetModule("Animations").AttachFadeGroup = savedAttach
     addon:GetModule("Sonata").RegisterElement = savedRegister
     assert.are.same({ { "config/NewCategoryFromSearch", "rarity = epic" } }, sent)
+  end)
+
+  -- The hint names what Enter does, so it shows only while Enter to Make Category is on, in both designs'
+  -- bag search boxes (#1352).
+  it("shows a bag box's Enter to Make Category hint while it holds a search, only while the setting is on", function()
+    local animations, sonataModule, searchModule = addon:GetModule("Animations"), addon:GetModule("Sonata"),
+      addon:GetModule("Search")
+    local savedOn, savedAttach, savedRegister, savedSearch = database.GetEnterToMakeCategory,
+      rawget(animations, "AttachFadeGroup"), rawget(sonataModule, "RegisterElement"), rawget(searchModule, "Search")
+    -- Each group as it ends: a fade in shows the region, a fade out hides it (animations/fade.lua).
+    animations.AttachFadeGroup = function(_, region)
+      return { Play = function() region:Show() end, Stop = function() end },
+        { Play = function() region:Hide() end, Stop = function() end }
+    end
+    sonataModule.RegisterElement = function() end
+    searchModule.Search = function(_, text) return { query = text } end
+    addon.Bags.Backpack.Search = function() end
+    addon.Bags.Backpack.ResetSearch = function() end
+    local on = false
+    database.GetEnterToMakeCategory = function() return on end
+    local ctx = addon:GetModule("Context"):New("test")
+    local box = searchBox:CreateBox(const.BAG_KIND.BACKPACK, CreateFrame("Frame"))
+    box.frame:Show()
+    box.textBox:SetText("ore")
+    box:UpdateSearch(ctx)
+    local offWhileTyped = box.enterLabel:IsShown()
+    on = true
+    box:UpdateSearch(ctx)
+    local onWhileTyped = box.enterLabel:IsShown()
+    on = false
+    addon:GetModule("Events"):SendMessage(ctx, "search/EnterToMakeCategory", false)
+    local turnedOff = box.enterLabel:IsShown()
+    on = true
+    addon:GetModule("Events"):SendMessage(ctx, "search/EnterToMakeCategory", true)
+    local turnedOn = box.enterLabel:IsShown()
+    box.textBox:SetText("")
+    box:UpdateSearch(ctx)
+    local emptied = box.enterLabel:IsShown()
+    database.GetEnterToMakeCategory, animations.AttachFadeGroup = savedOn, savedAttach
+    sonataModule.RegisterElement, searchModule.Search = savedRegister, savedSearch
+    assert.is_false(offWhileTyped, "the setting is off")
+    assert.is_true(onWhileTyped, "the setting is on")
+    assert.is_false(turnedOff, "the setting turned off")
+    assert.is_true(turnedOn, "the setting turned on")
+    assert.is_false(emptied, "the box is empty")
   end)
 
   it("returns empty string when no search box holds any text", function()

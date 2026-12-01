@@ -230,7 +230,10 @@ define('enterToMakeCategory', {
   description = 'If enabled, pressing Enter with a search query will open the make category menu.',
   keywords = { 'search', 'category', 'enter key' },
   get = function() return db:GetEnterToMakeCategory() end,
-  set = function(_, value) db:SetEnterToMakeCategory(value) end,
+  set = function(ctx, value)
+    db:SetEnterToMakeCategory(value)
+    events:SendMessage(ctx, 'search/EnterToMakeCategory', value)
+  end,
 })
 
 define('categorySell', {

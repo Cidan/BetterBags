@@ -440,10 +440,19 @@ describe("NextSettingsContent", function()
         { "General", "Interactions", { "interactionTrade", "interactionBank", "interactionWarbank", "interactionVendor",
           "interactionMail", "interactionAuctionHouse", "interactionGuildBank", "interactionVoidStorage",
           "interactionScrapper", "interactionItemUpgrade", "interactionCharacter" } },
-        { "General", "Search", { "inBagSearch", "enterToMakeCategory [classic]" } },
+        { "General", "Search", { "inBagSearch", "enterToMakeCategory" } },
         { "General", "Items", { "upgradeProvider", "newItemDuration", "categorySell", "questItemsInQuestSection" } },
         { "General", "What's New", { "changelogOnLogin" } },
       }, idsOf(pages:Get("general")))
+    end)
+
+    -- Both designs' search boxes are searchBox:CreateBox's, which makes a category on Enter while the setting is on
+    -- (#1352: BetterBags Next's acted on it with no row to turn it off).
+    it("shows Enable Enter to Make Category with either design", function()
+      design = "next"
+      assert.is_true(pages:ShowsSetting("enterToMakeCategory"))
+      design = "classic"
+      assert.is_true(pages:ShowsSetting("enterToMakeCategory"))
     end)
 
     -- Only the interactions the player's client has (interaction-bags.md): the Warband bank where there is one, the

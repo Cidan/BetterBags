@@ -273,8 +273,7 @@ name's first word were fixed since, #1343 and #1344, and the quickfind article's
 items listed only while the bank is open are kept by design, quickfind.md §3; the reagent bank move on a section
 right-click, which no bank view could reach, was removed, #1358, patterns-state.md): a double click on the vendor's red destroy card destroys two stacks; `rarity %= x` raises "Unknown
 operator"; Flash Stacks (`newItemFlash`) is read by nothing; New Profile makes the new profile active before asking, so
-Cancel leaves the character on it, and Copy Profile switches whichever button is chosen; Enable Enter to Make Category
-is hidden in BetterBags Next but still acts there; a search rule with a syntax mistake shows 0 results and can still be
+Cancel leaves the character on it, and Copy Profile switches whichever button is chosen; a search rule with a syntax mistake shows 0 results and can still be
 applied; Masque follows the classic Bag Theme even in BetterBags Next, where that setting is not shown; the gamepad
 radial's Character entry does not reopen a BetterBags backpack B closed; `keyring.md` leaves out The Burning Crusade
 Anniversary, which shows the keyring; in the classic bags a search typed in the box never reaches the Recent Items
@@ -342,8 +341,9 @@ client and design after the fix: no heading is left with nothing under it. Becau
 shows, the view reads the article again whenever it comes back into view (`fillArticle` with `again`, keeping where it
 was scrolled), not only when another article is chosen (a second review found a link drawn or left out by what the
 Categories page chose stayed so on returning). A setting row is cached per setting and bag, and whether it shows is
-checked before the cache. Not changed: Enable Enter to Make Category is left out of articles with BetterBags Next, as
-the settings window leaves it out, though the setting still acts there (§3, bugs found).
+checked before the cache. Enable Enter to Make Category was left out of articles with BetterBags Next, as the settings
+window left it out though the setting acted there; since #1352 the window shows it with both designs, and so do the
+articles (next-settings.md §7).
 
 ## 6. Theme keys
 

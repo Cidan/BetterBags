@@ -441,8 +441,7 @@ function content:Init()
           hidden = function() return not ((addon.isRetail and not addon.isForever) or addon.isMists) end },
         { setting = 'interactionCharacter' },
       } },
-      -- Only the classic bags' search box makes a category on Enter (frames/search.lua).
-      { title = L:G("Search"), rows = { { setting = 'inBagSearch' }, { setting = 'enterToMakeCategory', design = "classic" } } },
+      { title = L:G("Search"), rows = { { setting = 'inBagSearch' }, { setting = 'enterToMakeCategory' } } },
       { title = L:G("Items"), rows = { { setting = 'upgradeProvider' }, { setting = 'newItemDuration' }, { setting = 'categorySell' },
         { setting = 'questItemsInQuestSection' } } },
       { title = L:G("What's New"), rows = { { setting = 'changelogOnLogin' } } },

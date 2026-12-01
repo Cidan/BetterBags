@@ -224,7 +224,9 @@ describe("NextGuildBank", function()
       local frame = CreateFrame("Frame", nil, parent)
       -- As searchBox:CreateBox makes it (frames/search.lua): a BagSearchBoxTemplate edit box.
       local textBox = CreateFrame("EditBox", nil, frame, "BagSearchBoxTemplate")
-      return { frame = frame, textBox = textBox, helpText = textBox.Instructions, kind = kind }
+      local box = { frame = frame, textBox = textBox, helpText = textBox.Instructions, kind = kind, enterLabelUpdates = 0 }
+      function box:UpdateEnterLabel() self.enterLabelUpdates = self.enterLabelUpdates + 1 end
+      return box
     end)
     override(stubs.searchBox, "GetSearchText", function() return "" end)
     override(stubs.search, "Search", function() return {} end)
@@ -1315,6 +1317,13 @@ describe("NextGuildBank", function()
       addon.atGuildBank = false
       handlers["guildbank/Closed"](ctx())
       assert.are.same({ "GUILDBANK_DEPOSIT", "GUILDBANK_WITHDRAW", "CONFIRM_BUY_GUILDBANK_TAB" }, _G._hiddenPopups)
+    end)
+
+    -- Its search box keeps its text while BetterBags Next is off, when Enable Enter to Make Category may change.
+    it("catches its search box's Enter hint up once switched back on", function()
+      local g = switchedOff()
+      g:Activate(ctx())
+      assert.are.equal(1, g.searchBox.enterLabelUpdates)
     end)
   end)
 

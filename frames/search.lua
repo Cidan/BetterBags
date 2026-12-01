@@ -131,13 +131,7 @@ function searchBox.searchProto:UpdateSearch(ctx)
     end
   end
 
-  if text == "" then
-    self.enterLabelFadeOut:Play()
-  else
-    if not self.enterLabel:IsShown() then
-      self.enterLabelFadeIn:Play()
-    end
-  end
+  self:UpdateEnterLabel()
 
   if self.kind ~= nil then
     local bag = searchBox:BagOfKind(self.kind)
@@ -151,21 +145,36 @@ function searchBox.searchProto:UpdateSearch(ctx)
     end
   else
     if text == "" then
-      self.enterLabelFadeOut:Play()
       addon.Bags.Backpack:ResetSearch(ctx)
       if not addon.isRetail and addon.Bags.Bank then
         addon.Bags.Bank:ResetSearch(ctx)
       end
     else
-      if not self.enterLabel:IsShown() then
-        self.enterLabelFadeIn:Play()
-      end
       local results = search:Search(text)
       addon.Bags.Backpack:Search(ctx, results)
       if addon.Bags.Bank then
         addon.Bags.Bank:Search(ctx, results)
       end
     end
+  end
+end
+
+-- UpdateEnterLabel shows the Enter to Make Category hint while the box has a search and the setting is on: with a fade
+-- while the box is on the screen, else at once. A fade out still playing leaves the hint shown, so it is stopped.
+function searchBox.searchProto:UpdateEnterLabel()
+  local shown = self.textBox:GetText() ~= "" and database:GetEnterToMakeCategory() and true or false
+  if not self.textBox:IsVisible() then
+    self.enterLabelFadeIn:Stop()
+    self.enterLabelFadeOut:Stop()
+    self.enterLabel:SetAlpha(1)
+    self.enterLabel:SetShown(shown)
+  elseif shown then
+    self.enterLabelFadeOut:Stop()
+    if not self.enterLabel:IsShown() then
+      self.enterLabelFadeIn:Play()
+    end
+  elseif self.enterLabel:IsShown() then
+    self.enterLabelFadeOut:Play()
   end
 end
 
@@ -298,6 +307,9 @@ function searchBox:Create(_ctx, parent)
   events:RegisterMessage('addon/CloseSpecialWindows', function(ectx)
     sf:Hide(ectx)
   end)
+  events:RegisterMessage('search/EnterToMakeCategory', function()
+    sf:UpdateEnterLabel()
+  end)
   return sf
 end
 
@@ -352,5 +364,8 @@ function searchBox:CreateBox(kind, parent)
   sf.helpText:SetPoint("CENTER")
   sf.frame:Hide()
   addon:GetModule('Sonata'):RegisterElement("SearchBox", textBox)
+  events:RegisterMessage('search/EnterToMakeCategory', function()
+    sf:UpdateEnterLabel()
+  end)
   return sf
 end

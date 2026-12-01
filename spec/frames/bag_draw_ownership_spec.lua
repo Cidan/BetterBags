@@ -1208,6 +1208,7 @@ describe("Bag Draw: shared item button ownership across global sections and view
       bag.anchor = { frame = anchorFrame, Load = function() table.insert(calls, { "anchor loaded" }) end,
         Hide = function() error("hiding the anchor through Hide saves it hidden") end }
       bag.UpdateSearchShown = function() table.insert(calls, { "search shown" }) end
+      bag.searchBox = { UpdateEnterLabel = function() table.insert(calls, { "enter hint" }) end }
       return bag
     end
 
@@ -1237,14 +1238,16 @@ describe("Bag Draw: shared item button ownership across global sections and view
       bag.frame:Hide()
       local c = context:New("switch")
       bag:Activate(c)
-      assert.are.same({ { "search shown" }, { "resync", c }, { "money" }, { "currency" }, { "slots", c },
+      assert.are.same({ { "search shown" }, { "enter hint" }, { "resync", c }, { "money" }, { "currency" }, { "slots", c },
         { "anchor loaded" } }, calls)
     end)
 
+    -- Every classic bag has its search box (BuildParts).
     it("catches up without the parts it does not have", function()
       local bag = newBag()
       bag.behavior.Resync = function() end
       bag.UpdateSearchShown = function() end
+      bag.searchBox = { UpdateEnterLabel = function() end }
       assert.has_no.errors(function() bag:Activate(context:New("switch")) end)
       assert.has_no.errors(function() bag:Deactivate(context:New("switch")) end)
     end)
