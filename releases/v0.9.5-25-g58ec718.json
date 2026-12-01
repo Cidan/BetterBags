@@ -1,0 +1,17 @@
+{
+  "id": 1796105287,
+  "version": "v0.9.5-25-g58ec718",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "eaf8629d309e69970d3db39e43d5e2649c0bb277",
+  "to": "58ec7185de2b9670e0ed41bd22d70185caad363d",
+  "headline": "Fixed Search Rule previews and suggestions to match the same item categories as saved rules.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Search Rule previews match the same category as saved rules",
+      "details": "In the Search Rule tab, Search Results and suggestion values and counts now match the category field against each item's category without search categories, Recent Items, or Show Bags, matching saved rules. The Search Rules help article now states this behavior.",
+      "clients": []
+    }
+  ]
+}
