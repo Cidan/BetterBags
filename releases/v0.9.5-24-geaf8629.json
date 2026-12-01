@@ -1,0 +1,23 @@
+{
+  "id": 1796104394,
+  "version": "v0.9.5-24-geaf8629",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "65b2fd594032b56ba66405708421c607319251c0",
+  "to": "eaf8629d309e69970d3db39e43d5e2649c0bb277",
+  "headline": "Restored the Backpack and Bank header sort buttons and added a Sort Button setting in BetterBags Next.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Sort Button setting in BetterBags Next",
+      "details": "Added a per-bag Sort Button toggle on the Backpack and Bank Layout tabs under Header in BetterBags Next, on by default. Turning it off hides that bag's header sort button and restores the narrower minimum width on a small Backpack. The Bank setting is hidden when bank sorting is unsupported.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Restored header sort buttons in BetterBags Next",
+      "details": "Restored Sort Bags and Sort Bank header buttons between Open Options Screen and the anchor button in full-size and small modes; panel title right-click still sorts. Showing the button adds one grid step to a small Backpack's minimum width and the Plain theme bag menu omits its duplicate sort entry.",
+      "clients": []
+    }
+  ]
+}
