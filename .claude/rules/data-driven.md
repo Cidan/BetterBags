@@ -176,3 +176,13 @@ reasoning about it can suggest a cause; it does not establish one.
   found by reading the code and reproduced in specs; no capture could show which buttons a Masque group contained.
   Coverage: `spec/integrations/masque_spec.lua` ("Dump"), `spec/frames/debug_window_spec.lua` ("dumps each backpack
   item"). Not captured yet: no game client here.
+- **What an interaction window did to the backpack** (interaction-bags.md §2, issue #1375): `addon.OpenInteractionWindow`
+  and `addon.CloseInteractionWindow` return what they did and the name whose choice they read (`"opened"`, `"closed"`,
+  `"unchanged"`, `"game menu"`, `"character panel"`, or `"not followed"` alone for a type BetterBags does not follow), and
+  `addon:OnEnable` registers both events with functions that look them up by name, so a capture's call trace records
+  each as `BetterBags.OpenInteractionWindow` with its return. Before, they were registered as function references
+  (perf-profiler.md §2: not measured), so a capture showed only the `[event]` entry and its interaction type. Added with
+  the fix for bankers that send `CharacterBanker`, which was made without a capture at the user's request, from a
+  player's event log and the user's own test. Coverage: `spec/core/interaction_bags_spec.lua` ("what a window's show
+  and hide return"), `spec/core/init_spec.lua` ("follows interaction windows through handlers looked up as they run").
+  Not captured yet.

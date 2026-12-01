@@ -229,6 +229,24 @@ describe("what the backpack does at an interaction", function()
     assert.is_true(shown, "changed to Open Only during the visit")
   end)
 
+  -- A banker that opens the bank with no gossip first sends CharacterBanker, not Banker (WoW: Forever's Ironforge,
+  -- Darnassus, Ratchet and Thunder Bluff bankers, #1375); Blizzard's bank frame opens for both on every client
+  -- (BankFrame.lua, BankFrameTemplates.lua, PlayerInteractionFrameManager.lua). It follows the Bank choice, saved as
+  -- "Banker", and is the character's bank, not the Warband bank.
+  it("follows a banker that opens the bank at once with the Bank choice", function()
+    for _, choice in ipairs({ "openClose", "open", "none" }) do
+      choices.Banker = choice
+      shown = false
+      open("CharacterBanker")
+      assert.are.equal(choice ~= "none", shown, "opened with " .. choice)
+      assert.is_true(addon.atInteracting, "at the bank with " .. choice)
+      assert.is_falsy(addon.atWarbank, "not at the Warband bank with " .. choice)
+      close("CharacterBanker")
+      assert.are.equal(choice == "open", shown, "closed with " .. choice)
+      assert.is_false(addon.atInteracting, "left the bank with " .. choice)
+    end
+  end)
+
   -- One window closing as the next opens, in the same frame (walking from a mailbox to a vendor): the closing
   -- window's choice closes the backpack, and only a next window that opens it keeps it open, whatever order the two
   -- events come in. Before the setting the next window always opened it, so it always stayed open.
@@ -560,5 +578,58 @@ describe("what the backpack does at an interaction", function()
     addon.CloseInteractionWindow(nil, nil, Enum.PlayerInteractionType.Gossip)
     assert.are.same({}, later)
     assert.are.same({}, sent)
+  end)
+
+  -- A window's show and hide return what they did and the name whose choice they read, so a capture's call trace
+  -- shows how each interaction type the client sent was followed (data-driven.md, #1375).
+  describe("what a window's show and hide return", function()
+    local function show(name)
+      local did = { addon.OpenInteractionWindow(nil, nil, Enum.PlayerInteractionType[name]) }
+      run()
+      return did
+    end
+
+    local function hide(name)
+      local did = { addon.CloseInteractionWindow(nil, nil, Enum.PlayerInteractionType[name]) }
+      run()
+      return did
+    end
+
+    it("returns opened and closed with the name of the choice read", function()
+      assert.are.same({ "opened", "Banker" }, show("CharacterBanker"))
+      assert.are.same({ "closed", "Banker" }, hide("CharacterBanker"))
+      assert.are.same({ "opened", "Merchant" }, show("Merchant"))
+      assert.are.same({ "closed", "Merchant" }, hide("Merchant"))
+    end)
+
+    it("returns unchanged for Leave Alone, and for a hide whose choice is not Open and Close", function()
+      choices.Merchant = "none"
+      assert.are.same({ "unchanged", "Merchant" }, show("Merchant"))
+      assert.are.same({ "unchanged", "Merchant" }, hide("Merchant"))
+      choices.Merchant = "open"
+      assert.are.same({ "opened", "Merchant" }, show("Merchant"))
+      assert.are.same({ "unchanged", "Merchant" }, hide("Merchant"))
+      assert.is_true(shown)
+    end)
+
+    it("returns character panel for a hide that leaves the backpack open for the Character panel", function()
+      choices.CharacterFrame = "openClose"
+      addon.CharacterPanelOpened(nil)
+      run()
+      show("Merchant")
+      assert.are.same({ "character panel", "Merchant" }, hide("Merchant"))
+      assert.is_true(shown)
+    end)
+
+    it("returns game menu for a show while the game menu is open", function()
+      _G.GameMenuFrame = { IsShown = function() return true end }
+      assert.are.same({ "game menu", "Merchant" }, show("Merchant"))
+      assert.is_false(shown)
+    end)
+
+    it("returns not followed for an interaction it does not follow", function()
+      assert.are.same({ "not followed" }, show("Gossip"))
+      assert.are.same({ "not followed" }, hide("Gossip"))
+    end)
   end)
 end)

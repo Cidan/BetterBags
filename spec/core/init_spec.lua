@@ -310,6 +310,40 @@ describe("Core Init and Enable flow", function()
     assert.are.same({ { "shown", ctx, _G.CharacterFrame }, { "hidden", ctx, _G.CharacterFrame } }, ran)
   end)
 
+  -- What the backpack does at an interaction window (interaction-bags.md §2): its show and hide, each handler looked up
+  -- by name as it runs, so a capture's call trace records what it did (perf-profiler.md §2, #1375).
+  it("follows interaction windows through handlers looked up as they run", function()
+    local eventsMod = addon:GetModule("Events")
+    local savedRegister = eventsMod.RegisterEvent
+    local registered = {}
+    eventsMod.RegisterEvent = function(_, name, fn) registered[name] = fn end
+    local saved = { addon.OpenInteractionWindow, addon.CloseInteractionWindow }
+    finally(function()
+      eventsMod.RegisterEvent = savedRegister
+      addon.OpenInteractionWindow, addon.CloseInteractionWindow = saved[1], saved[2]
+    end)
+    addon:OnInitialize()
+    addon:OnEnable()
+    local show = registered.PLAYER_INTERACTION_MANAGER_FRAME_SHOW
+    local hide = registered.PLAYER_INTERACTION_MANAGER_FRAME_HIDE
+    assert.is_function(show)
+    assert.is_function(hide)
+    local ran = {}
+    addon.OpenInteractionWindow = function(ctx, event, interactionType)
+      table.insert(ran, { "open", ctx, event, interactionType })
+    end
+    addon.CloseInteractionWindow = function(ctx, event, interactionType)
+      table.insert(ran, { "close", ctx, event, interactionType })
+    end
+    local ctx = {}
+    show(ctx, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 67)
+    hide(ctx, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 67)
+    assert.are.same({
+      { "open", ctx, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 67 },
+      { "close", ctx, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 67 },
+    }, ran)
+  end)
+
   -- GW2_UI's character window stands in for Blizzard's when it is in use (integrations/gw2ui.lua,
   -- interaction-bags.md §6b): its integration is enabled after Blizzard's panel is hooked.
   it("enables the GW2_UI integration after hooking Blizzard's Character panel", function()
