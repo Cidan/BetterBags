@@ -1,0 +1,17 @@
+{
+  "id": 1796099680,
+  "version": "v0.9.5-20-g26380fe",
+  "channel": "alpha",
+  "date": "2026-12-01",
+  "from": "bfc9cd05ef58ac9f52e85355af9b63ab3eb741c6",
+  "to": "26380fe5c406c05283ebec5e1ccd271e146ca9da",
+  "headline": "Enable Enter to Make Category is now displayed in BetterBags Next and search boxes display its prompt only when the setting is on.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Fix Enable Enter to Make Category setting and search hint",
+      "details": "Enable Enter to Make Category (General page, Search section) is now displayed when using BetterBags Next. Search boxes now display \"[Enter] Create a new category...\" only while the box contains text and the setting is on, updating immediately when the setting changes.",
+      "clients": []
+    }
+  ]
+}
