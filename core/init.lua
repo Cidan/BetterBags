@@ -461,8 +461,13 @@ function addon:OnEnable()
     events:RegisterEvent('BANKFRAME_CLOSED', self.CloseBank)
   end
 
-  events:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', self.OpenInteractionWindow)
-  events:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_HIDE', self.CloseInteractionWindow)
+  -- Each handler is looked up as it runs, so a capture's call trace records what it did (interaction-bags.md §2).
+  events:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', function(ctx, event, interactionType)
+    addon.OpenInteractionWindow(ctx, event, interactionType)
+  end)
+  events:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_HIDE', function(ctx, event, interactionType)
+    addon.CloseInteractionWindow(ctx, event, interactionType)
+  end)
   -- What the backpack does with Blizzard's Character panel, made at startup on every client (interaction-bags.md §6).
   -- Each handler is looked up as it runs, so a capture's call trace records it (perf-profiler.md §2).
   addon.HookScript(CharacterFrame, "OnShow", function(ctx, frame) addon.CharacterPanelShown(ctx, frame) end)

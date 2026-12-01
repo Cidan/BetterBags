@@ -122,7 +122,9 @@ Manages UI hooks and interaction with the default Blizzard interface.
 - Responds to NPC interaction windows (vendor, bank, mail, etc.): each opens the backpack and closes it again, only
   opens it, or leaves it unchanged, as the player picks per interaction (`DB:GetInteractionBags`, General >
   Interactions, `.claude/rules/interaction-bags.md`); every one recalculates the bags for the window as it opens
-  and closes
+  and closes. A banker that opens the bank with no gossip window first sends `CharacterBanker`, which applies the
+  Bank choice. `OpenInteractionWindow` and `CloseInteractionWindow` return the action they performed and the name of
+  the choice they read, for the profiler's call trace
 - Responds to Blizzard's Character panel (`CharacterPanelShown`, `CharacterPanelHidden`, hooked on `CharacterFrame`
   by `init.lua`) with the same three choices, Leave Alone by default; while the panel and an interaction window are
   both open, the backpack closes only once neither of them that opens it is open (interaction-bags.md §6)
@@ -141,7 +143,8 @@ Main initialization module that coordinates addon startup.
 - Creates main bag instances (Backpack and Bank)
 - Initializes all submodules in correct order
 - Registers core event handlers, and hooks Blizzard's `CharacterFrame` (`OnShow`, `OnHide`) for the Character Panel
-  setting (`.claude/rules/interaction-bags.md` §6)
+  setting (`.claude/rules/interaction-bags.md` §6); the interaction window handlers and the Character panel handlers
+  are looked up by name on each call, so a profiler capture measures them
 - Manages compatibility with other addons via `applyCompat()`
 
 #### Addon Compatibility Checks (`applyCompat`)

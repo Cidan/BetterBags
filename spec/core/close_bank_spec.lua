@@ -38,7 +38,7 @@ describe("addon.CloseBank BankPanel/MoneyDisplay suppression", function()
     _G.Enum.PlayerInteractionType = _G.Enum.PlayerInteractionType or {
       TradePartner = 1, Banker = 2, Merchant = 3, MailInfo = 4, Auctioneer = 5,
       GuildBanker = 6, VoidStorageBanker = 7, ScrappingMachine = 8, ItemUpgrade = 9,
-      AccountBanker = 10,
+      AccountBanker = 10, CharacterBanker = 11,
     }
 
     savedCloseBank = addon.CloseBank

@@ -33,7 +33,7 @@ describe("Blizzard calls the profiler measures", function()
     _G.Enum.PlayerInteractionType = _G.Enum.PlayerInteractionType or {
       TradePartner = 1, Banker = 2, Merchant = 3, MailInfo = 4, Auctioneer = 5,
       GuildBanker = 6, VoidStorageBanker = 7, ScrappingMachine = 8, ItemUpgrade = 9,
-      AccountBanker = 10,
+      AccountBanker = 10, CharacterBanker = 11,
     }
     savedBankPanel, savedItemButtonUtil = _G.BankPanel, _G.ItemButtonUtil
     savedSetType, savedTrigger = addon.SetBlizzardBankType, addon.TriggerItemContextChanged

@@ -69,11 +69,29 @@ bags with every other window.
   but the three.
 - **The interactions followed:** `interactionEvents` (`core/hooks.lua`) maps each interaction type to
   its name. The Warband banker is followed only where the client has a Warband bank (`addon.hasWarbank`).
-  Blizzard also registers `Enum.PlayerInteractionType.CharacterBanker` for its bank frame
-  (`BankFrame.lua`); BetterBags has never followed it, and this setting does not either.
+- **The character banker** (#1375): `Enum.PlayerInteractionType.CharacterBanker` (67) maps to `"Banker"`, so it
+  follows the Bank choice; it has no setting or saved value of its own. A banker that opens the bank with no gossip
+  first sends it instead of `Banker` (8): on WoW: Forever, the Ironforge, Darnassus, Ratchet and Thunder Bluff
+  bankers (reports on the issue, a player's event log `PLAYER_INTERACTION_MANAGER_FRAME_SHOW 67`, and the user's own
+  test), while Stormwind's, Orgrimmar's and Valanaar's, which show a gossip first, opened the backpack before the fix.
+  It sets `atInteracting`, never `atWarbank`.
+  Blizzard's bank frame opens for `Banker`, `CharacterBanker` and `AccountBanker` on every client
+  (live `Mainline/BankFrame.lua`, forever `Mainline/BankFrameTemplates.lua`, the Classic clients'
+  `Shared/PlayerInteractionFrameManager.lua`), so the map has no client gate. Before the fix those banks opened the
+  bank window (it opens on `BANKFRAME_OPENED`, `data/refresh.lua`) and left the backpack, `atInteracting` and its
+  recalculation alone. Which type a gossip banker sends was not captured; the player's log shows a direct banker sends
+  only 67. Not built for (found by the bug review, not seen in a client): a client that sent both types for one visit.
+  One after the other, the second show and hide set the same flags again and send one more recalculation each.
+  Interleaved (show 8, show 67, hide 67, hide 8), the first hide closes the backpack and clears `atInteracting` while
+  the other type's window still counts as open, and the second hide hides the closed backpack again.
 - **Applied:** `addon.OpenInteractionWindow` (`PLAYER_INTERACTION_MANAGER_FRAME_SHOW`) and
   `addon.CloseInteractionWindow` (`_HIDE`) read the interaction's choice each time, so a choice changed
-  during a visit applies as that window closes.
+  during a visit applies as that window closes. `addon:OnEnable` (`core/init.lua`) registers each event with a
+  function that looks the handler up by name as it runs, so the wrappers a capture puts on the root addon are reached
+  and the call trace records what each did (perf-profiler.md §2). Each returns what it did and then the name whose
+  choice it read: the show `"opened"`, `"unchanged"` (Leave Alone) or `"game menu"`; the hide `"closed"`,
+  `"unchanged"` (Open Only, Leave Alone) or `"character panel"` (§6); either returns `"not followed"` alone for a type
+  not in `interactionEvents`. The dispatcher's `[event]` entry records the type the client sent (`core/events.lua`).
   - Opening, unless Leave Alone: `backpackShouldOpen` and `bags/OpenClose` a frame later, as before;
     `addon.OnUpdate` shows the backpack and recalculates it for the window.
   - Opening, Leave Alone: the same recalculation (`bags/Rederive`, `interactionRecalculation`) is sent

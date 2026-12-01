@@ -26,10 +26,12 @@ addon.backpackShouldOpen = false
 addon.backpackShouldClose = false
 
 -- The interactions that open and close the backpack, each by its name in Enum.PlayerInteractionType: what the
--- backpack does at each is the player's choice (DB:GetInteractionBags, interaction-bags.md).
+-- backpack does at each is the player's choice (DB:GetInteractionBags, interaction-bags.md). A banker that opens the
+-- bank with no gossip first sends CharacterBanker, which follows the Bank choice ("Banker").
 local interactionEvents = {
   [Enum.PlayerInteractionType.TradePartner] = "TradePartner",
   [Enum.PlayerInteractionType.Banker] = "Banker",
+  [Enum.PlayerInteractionType.CharacterBanker] = "Banker",
   [Enum.PlayerInteractionType.Merchant] = "Merchant",
   [Enum.PlayerInteractionType.MailInfo] = "MailInfo",
   [Enum.PlayerInteractionType.Auctioneer] = "Auctioneer",
@@ -120,13 +122,17 @@ function addon.OnUpdate(ctx)
   end
 end
 
+-- OpenInteractionWindow runs as an interaction window shows (PLAYER_INTERACTION_MANAGER_FRAME_SHOW). It returns what it
+-- did, and then the name whose choice it read: "opened", "unchanged" (Leave Alone), "game menu" (the game menu is open,
+-- nothing done), or "not followed" alone (an interaction type not in interactionEvents).
 ---@param ctx Context
 ---@param interactionType Enum.PlayerInteractionType
+---@return string, string?
 function addon.OpenInteractionWindow(ctx, _, interactionType)
   local name = interactionEvents[interactionType]
-  if name == nil then return end
+  if name == nil then return "not followed" end
   if GameMenuFrame:IsShown() then
-    return
+    return "game menu", name
   end
   debug:Log("Interaction", "OpenInteractionWindow", interactionType)
   if interactionType == Enum.PlayerInteractionType.AccountBanker then
@@ -139,17 +145,22 @@ function addon.OpenInteractionWindow(ctx, _, interactionType)
   -- Left alone, the backpack is recalculated for the window here, as opening it would have (OnUpdate).
   if database:GetInteractionBags(name) == "none" then
     events:SendMessage(ctx, 'bags/Rederive', interactionRecalculation())
-    return
+    return "unchanged", name
   end
   addon.backpackShouldOpen = true
   events:SendMessageLater(ctx, 'bags/OpenClose')
+  return "opened", name
 end
 
+-- CloseInteractionWindow runs as an interaction window hides (PLAYER_INTERACTION_MANAGER_FRAME_HIDE). It returns what
+-- it did, and then the name whose choice it read: "closed", "unchanged" (Open Only or Leave Alone), "character panel"
+-- (left open for the Character panel), or "not followed" alone.
 ---@param ctx Context
 ---@param interactionType Enum.PlayerInteractionType
+---@return string, string?
 function addon.CloseInteractionWindow(ctx, _, interactionType)
   local name = interactionEvents[interactionType]
-  if name == nil then return end
+  if name == nil then return "not followed" end
   debug:Log("Interaction", "CloseInteractionWindow", interactionType)
   addon.atInteracting = false
   addon.atWarbank = false
@@ -159,14 +170,15 @@ function addon.CloseInteractionWindow(ctx, _, interactionType)
   end
   events:SendMessage(ctx, 'bags/Rederive', interactionRecalculation())
   if database:GetInteractionBags(name) ~= "openClose" then
-    return
+    return "unchanged", name
   end
   -- The Character panel is still open and opens the backpack: it closes with the panel.
   if characterPanelOpen and database:GetInteractionBags("CharacterFrame") ~= "none" then
-    return
+    return "character panel", name
   end
   addon.backpackShouldClose = true
   events:SendMessageLater(ctx, 'bags/OpenClose')
+  return "closed", name
 end
 
 -- CharacterPanelShown runs as Blizzard's Character panel (CharacterFrame) shows, on any of its tabs (hooked in
