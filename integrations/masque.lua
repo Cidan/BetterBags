@@ -77,11 +77,18 @@ function masque:OnEnable()
   -- re-applied BetterBags' quality border (texture coordinates and blend) over the skin.
   self.added = setmetatable({}, { __mode = 'k' })
 
+  -- Item buttons of a group of their own (the Food & Drink bar's) by decoration. The bar draws as the backpack activates,
+  -- before a switch makes BetterBags Next the design in use (bagSystem:Switch), and not again, so a switch skins them.
+  self.groupItems = setmetatable({}, { __mode = 'k' })
+
   ---@param item Item
   ---@param decoration ItemButton
   local function skin(item, decoration)
     if not item.kind then return end
-    if not sonata:UsesMasque() then return end
+    if item.masqueGroup then
+      self.groupItems[decoration] = item
+    end
+    if not self:InUse() then return end
     -- An item button of a group of its own (the Food & Drink bar's, food-drink.md §3), else its bag's.
     local group = item.masqueGroup and self.groups[item.masqueGroup]
       or item.kind == const.BAG_KIND.BANK and self.groups["Bank"] or self.groups["Backpack"]
@@ -112,7 +119,7 @@ function masque:OnEnable()
 
   ---@param b NextVendorButtonFrame
   local function skinVendor(b)
-    if not sonata:UsesMasque() then return end
+    if not self:InUse() then return end
     local group = self.groups["Vendor"]
     group:AddButton(b.button, b:MasqueRegions(), "Item")
     self.added[b.button] = group
@@ -127,7 +134,7 @@ function masque:OnEnable()
   -- A card restyles itself on a grid it was not styled for (NextVendorButton:Fit), drawing its icon,
   -- count and highlight over the skin: skinned again, so Masque's skin goes last, as after a theme.
   events:RegisterMessage('vendor/Updated', function(_, b)
-    if not sonata:UsesMasque() then return end
+    if not self:InUse() then return end
     local group = self.groups["Vendor"]
     if self.added[b.button] == group then
       group:ReSkin(b.button)
@@ -142,7 +149,7 @@ function masque:OnEnable()
   -- theme applied skins them again. (Bag item buttons re-skin on item/Updated: a resized one draws in
   -- full, itemProto:SetSize.)
   events:RegisterMessage('sonata/NextThemeChanged', function()
-    if not sonata:UsesMasque() then return end
+    if not self:InUse() then return end
     local group = self.groups["Vendor"]
     for b in pairs(self.vendorButtons) do
       if self.added[b.button] == group then
@@ -164,7 +171,7 @@ function masque:OnEnable()
 
   ---@param b NextGuildButtonFrame
   local function skinGuild(b)
-    if not sonata:UsesMasque() then return end
+    if not self:InUse() then return end
     local group = self.groups["Guild Bank"]
     if self.added[b.button] == group then
       group:ReSkin(b.button)
@@ -191,20 +198,43 @@ function masque:OnEnable()
   -- gives a button its own look back), so Masque's skin does not stay under the theme's;
   -- the next draw under a theme that uses Masque adds them again.
   -- Vendor buttons are not drawn again on a theme change, so a theme that uses Masque adds them back
-  -- itself.
-  events:RegisterMessage('sonata/ThemeChanged', function()
-    if sonata:UsesMasque() then
+  -- itself. A switch of design changes the answer as a theme does (InUse): the classic bags under a
+  -- theme without Masque take every button out, BetterBags Next adds the vendor, guild bank and Food &
+  -- Drink bar buttons back, and the new design's draw (bagSystem:Switch) adds the bags' item buttons.
+  -- RemoveButton skins a button with Masque's default skin (Masque Core/Group.lua), over the theme's
+  -- style, so each button taken out is styled again with the theme. It returns whether it took any out.
+  ---@return boolean
+  local function follow()
+    if self:InUse() then
       for b in pairs(self.vendorButtons) do
         skinVendor(b)
       end
       for b in pairs(self.guildButtons) do
         skinGuild(b)
       end
-      return
+      for decoration, item in pairs(self.groupItems) do
+        skin(item, decoration)
+      end
+      return false
     end
+    local removed = false
     for decoration, group in pairs(self.added) do
       group:RemoveButton(decoration)
       self.added[decoration] = nil
+      sonata:RestyleElement("ItemButton", decoration)
+      removed = true
+    end
+    return removed
+  end
+  -- A theme applied draws the bags again itself, after this (Sonata:ApplyTheme).
+  events:RegisterMessage('sonata/ThemeChanged', function()
+    follow()
+  end)
+  -- A switch drew the new design's bags before it is announced: what Masque's default skin reset on the buttons taken
+  -- out (the quality border's texture and coordinates) is drawn again.
+  events:RegisterMessage('bags/DesignChanged', function(ctx)
+    if follow() then
+      events:SendMessage(ctx, 'bags/Redraw', { buttons = true })
     end
   end)
 
@@ -215,7 +245,9 @@ function masque:OnEnable()
   -- re-skins it, or moves it to the other group when it is reused for the other bag.
 
   -- Bag slot buttons are recorded with the item buttons, so a theme that does not use Masque takes them out too (issue
-  -- #1355); the bag slots panel draws them again as a theme applies and before it is shown.
+  -- #1355); the bag slots panel draws them again as a theme applies and before it is shown. They are the classic bags'
+  -- alone, which draw them as a switch activates them, before Use makes them the design in use: the classic Bag Theme
+  -- decides for them, not InUse.
   events:RegisterMessage('bagbutton/Updated', function(_, bag)
     if not sonata:UsesMasque() then return end
     ---@cast bag BagButton
@@ -246,14 +278,31 @@ function masque:IsSkinned(button)
   return self.added ~= nil and self.added[button] ~= nil
 end
 
+-- InUse says whether BetterBags adds its buttons to its Masque groups: always in BetterBags Next, whose themes have no
+-- Masque setting, and in the classic bags while the classic Bag Theme uses Masque. The classic Bag Theme is applied in
+-- both designs (Sonata:OnEnable) but styles no button of BetterBags Next (issue #1354). BagSystem loads after this file.
+---@return boolean
+function masque:InUse()
+  if addon:GetModule('BagSystem'):ActiveDesign() == "next" then
+    return true
+  end
+  return sonata:UsesMasque()
+end
+
 -- Dump returns which buttons BetterBags' Masque groups contain, for /bbdb's dump (debugDumpExtras.masque, data-driven.md):
--- whether Masque is loaded, the theme and whether it uses Masque, and per group how many buttons it contains, how many of
--- them the integration recorded as it added them (and so removes under a theme without Masque), and the names of the
--- others, which keep their skin under such a theme (issue #1355). A group's Buttons map each button to its regions
--- (Masque Core/Group.lua, AddButton).
+-- whether Masque is loaded, the design in use, the classic Bag Theme and whether it uses Masque, whether BetterBags adds
+-- its buttons to Masque (InUse), and per group how many buttons it contains, how many of them the integration recorded as
+-- it added them (and so removes when it stops using Masque), and the names of the others, which keep their skin then
+-- (issue #1355). A group's Buttons map each button to its regions (Masque Core/Group.lua, AddButton).
 ---@return table
 function masque:Dump()
-  local dump = { loaded = Masque ~= nil, theme = sonata:GetCurrentThemeKey(), usesMasque = sonata:UsesMasque() }
+  local dump = {
+    loaded = Masque ~= nil,
+    design = addon:GetModule('BagSystem'):ActiveDesign(),
+    theme = sonata:GetCurrentThemeKey(),
+    themeUsesMasque = sonata:UsesMasque(),
+    usesMasque = self:InUse(),
+  }
   if self.groups == nil then
     return dump
   end

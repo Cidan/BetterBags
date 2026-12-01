@@ -38,7 +38,7 @@ register as they load, before `Init`, which never clears `sonata.themes`.
 | `Parent` | the theme this one inherits from; unset means `Base` |
 | `Hidden` | never listed or applied (`Base`) |
 | `Available` | boolean, or a function (an addon the theme depends on is loaded) |
-| `Masque` | `false`: item buttons are not handed to Masque |
+| `Masque` | `false`: item buttons are not handed to Masque while the classic bags are in use (masque.md §3) |
 | `Variables` | values, functions, or references to another addon's values (next-themes-references.md §2a), used as `"$Name"` |
 | `Windows` | window styles by window kind: `Bag`, `Panel`, `Flat`, `Dialog`, `Slots`, `Search` (§3, §3b) |
 | `Elements` | element styles by element kind (item buttons, tabs, ...) |
@@ -347,9 +347,11 @@ Details:
 - **Masque.** Restyling rewrites regions Masque skins (icon, highlight, pushed, count). A theme
   apply bumps the generation in every button's draw record (caches.md §4), so every button
   draws in full afterwards and Masque re-skins it on `item/Updated`. A theme with
-  `Masque = false` (`Sonata:UsesMasque()`) keeps Masque off its buttons: on
-  `sonata/ThemeChanged` the integration removes every button it recorded from its group, bag
-  slot buttons included, and adds nothing while that theme is active (masque.md §3).
+  `Masque = false` (`Sonata:UsesMasque()`) keeps Masque off the buttons while the classic bags are
+  in use: on `sonata/ThemeChanged` the integration removes every button it recorded from its group,
+  bag slot buttons included, and adds nothing while that theme is active. In BetterBags Next the
+  integration ignores it (`Masque:InUse()`, issue #1354): the classic theme is applied in both designs
+  but styles no Next button (masque.md §3).
 - **Never hand an edit box a font object read back from it (issue #1152).** An
   `InputBoxTemplate` box declares its font in XML (`<FontString inherits="ChatFontNormal"/>`,
   InputBoxTemplates.xml), and on the 12.1.5 client its `GetFontObject()` returned an unnamed font

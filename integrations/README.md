@@ -88,7 +88,8 @@ Integrates with Masque for custom button skinning.
 **Features:**
 - Custom button skins for item buttons
 - Separate groups for Backpack, Bank and BetterBags Next's Vendor, Guild Bank and Food & Drink bar
-- When a theme with `Masque = false` is applied (checked via `Sonata:UsesMasque()`), the Masque module removes every button recorded in `self.added` (item buttons, Food & Drink buttons, vendor buttons, guild bank buttons, and bag slot buttons) from its Masque group
+- Masque is in use (`InUse()`) in BetterBags Next always, and in the classic bags while the classic Bag Theme does not set `Masque = false` (`Sonata:UsesMasque()`). BetterBags Next's themes have no `Masque` setting, and the classic Bag Theme, applied in both designs, styles no BetterBags Next button (issue #1354)
+- When Masque stops being in use (a classic Bag Theme with `Masque = false` applied, or a switch to the classic bags under one), the Masque module removes every button recorded in `self.added` (item buttons, Food & Drink buttons, vendor buttons, guild bank buttons, and bag slot buttons) from its Masque group
 - Dynamic button registration/removal
 - Blend mode fixes for proper display
 
@@ -112,7 +113,7 @@ Integrates with Masque for custom button skinning.
 - `item/NewButton` - Register new item buttons
 - `item/Updated` - Update button registration (sent by a full button draw; a redraw whose inputs are unchanged is skipped and sends nothing)
 - `item/Clearing` - Not handled: a released item button stays in its group (buttons exist for the whole session; its next draw re-skins it)
-- `bagbutton/Updated` - Add a bag slot button to the Backpack or Bank group and record the button in `self.added` so `sonata/ThemeChanged` removes the button when a theme without Masque is applied (issue #1355)
+- `bagbutton/Updated` - Add a bag slot button to the Backpack or Bank group and record the button in `self.added` so `sonata/ThemeChanged` removes the button when a theme without Masque is applied (issue #1355). Bag slot buttons exist only in the classic bags, so this handler reads `Sonata:UsesMasque()` instead of `InUse()`
 - `bagbutton/Clearing` - Remove a bag slot button from its Masque group and delete its record from `self.added`
 - `vendor/NewButton` - Register a new vendor button (sent once per button; vendor buttons are reused,
   and a theme that uses Masque adds back the buttons that a theme without Masque removed)
@@ -120,6 +121,11 @@ Integrates with Masque for custom button skinning.
   count and highlight drawn over the skin; `NextVendorButton:Fit`), adding it when it is not in the group
 - `guild/NewButton`, `guild/Updated` - Register a guild bank button, and re-skin it after every draw or
   restyle
+- `sonata/ThemeChanged`, `bags/DesignChanged` - When Masque is in use, add the vendor, guild bank and Food & Drink bar
+  buttons again (no theme or design switch redraws them; the bags' item buttons are added by their next draw); when it
+  is not, remove every recorded button from its group and style each removed item button again with the theme
+  (`Sonata:RestyleElement`), since Masque's `RemoveButton` applies Masque's default skin. After a design switch that
+  removed buttons, send `bags/Redraw` with `buttons = true`
 
 **Methods:**
 | Method | Description | Parameters | Returns |
@@ -129,7 +135,8 @@ Integrates with Masque for custom button skinning.
 | `IsGroupEnabled(group)` | Check if group is enabled | `string` | `boolean` |
 | `ReapplyBlend(button)` | Fix blend mode | `Button` | - |
 | `IsSkinned(button)` | Whether the button is in one of BetterBags' Masque groups (Masque places its parts; BetterBags Next's item fitter does not modify them) | `Button` | `boolean` |
-| `Dump()` | Returns a `/bbdb` dump table (`debugDumpExtras.masque`) containing Masque's load state, the current theme key, and whether that theme uses Masque; for each group, the table includes the button count, the recorded button count, and the names of unrecorded buttons | - | `table` |
+| `InUse()` | Whether BetterBags adds its buttons to its Masque groups: `true` while BetterBags Next is the design in use (`bagSystem:ActiveDesign()`), else whether the classic Bag Theme uses Masque | - | `boolean` |
+| `Dump()` | Returns a `/bbdb` dump table (`debugDumpExtras.masque`) containing Masque's load state, the design in use (`design`), the current classic Bag Theme key (`theme`), whether that theme uses Masque (`themeUsesMasque`), and `InUse()` (`usesMasque`); for each group, the table includes the button count, the recorded button count, and the names of unrecorded buttons | - | `table` |
 
 ### Pawn (`pawn.lua`)
 
@@ -333,7 +340,7 @@ Integrations are automatic and require no configuration:
 Integrations can be prevented by:
 - Not installing the third-party addon
 - Disabling the third-party addon
-- For Masque: Using a theme with `Masque = false`
+- For Masque: Using a classic Bag Theme with `Masque = false` in the classic bags (BetterBags Next always uses Masque)
 - For QuickFind: **Enable QuickFind Integration** off, on its settings page (at once)
 
 ## Adding New Integrations
@@ -433,7 +440,7 @@ masque:ReapplyBlend(button)
 
 ### Masque Skins Not Applying
 
-- Ensure the theme doesn't set `Masque = false`
+- In the classic bags, ensure the classic Bag Theme doesn't set `Masque = false`
 - Check Masque group settings in Masque config
 - Try `/reload` to refresh skin application
 
