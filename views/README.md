@@ -70,7 +70,6 @@ The base View class that all view types inherit from:
 - `RemoveDeferredItem(slotkey)` - Remove specific deferred item
 
 **Stacking:**
-- `FlashStack(ctx, slotkey)` - Flash all items in a stack for new items
 - `WipeStacks()` - Clear all stack information
 
 #### Stack Prototype
@@ -292,7 +291,6 @@ Views respect various database settings:
 - `columnCount` - Number of columns
 - `showFreeSpace` - Show the Free Space section (per bag, on by default; off marks the tab's `freeSpace` data `hidden`)
 - `showAllFreeSpace` - Show all empty slots
-- `showNewItemFlash` - Flash new items
 
 ### Stacking Options
 - `mergeStacks` - Enable item stacking

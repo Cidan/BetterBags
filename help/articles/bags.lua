@@ -597,7 +597,7 @@ articles:Define({
     L:G("Why do items I bought or looted go to the top under Recent Items?"),
     L:G("Can I change how long new items stay marked as recent?"), L:G("Why won't an item leave Recent Items?")
   },
-  settings = { "filterRecentItems", "newItemDuration", "markRecentItems", "newItemFlash" },
+  settings = { "filterRecentItems", "newItemDuration", "markRecentItems" },
   related = { "skip-recent", "stacking", "sections" },
   body = {
     { heading = L:G("Included Items") },
@@ -619,9 +619,6 @@ articles:Define({
     { heading = L:G("All Items Recent") },
     { text = L:G("All Items Recent appears on each bag's Items tab, under Stacking, and is enabled by default. All Items Recent applies only to the Backpack on retail and WoW: Forever, where it marks newly acquired items and stacks whose total count grows (such as items moved from the Bank, looted from containers, or bought onto a partial stack) as recent even when the game does not flag them.") },
     { setting = "markRecentItems", bag = "Backpack" },
-    { heading = L:G("Flash Stacks") },
-    { text = L:G("Flash Stacks appears on each bag's Items tab, under Stacking, and is disabled by default. Currently no code reads Flash Stacks, so toggling Flash Stacks has no effect; an item button's new-item glow depends on the game's new-item flag and the All Items Recent mark.") },
-    { setting = "newItemFlash", bag = "Backpack" },
     { heading = L:G("Category Toggle") },
     { text = L:G("To disable Recent Items in a specific bag, turn off Recent Items on that bag's Categories tab. Items then route straight to their normal categories in that bag instead of appearing in Recent Items.") },
     { setting = "filterRecentItems", bag = "Backpack" },

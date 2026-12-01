@@ -137,6 +137,18 @@ describe("Constants Module Offsets", function()
     assert.is_true(count >= 4)
   end)
 
+  -- Issue #1350: Flash Stacks (showNewItemFlash) had no reader after the views were rewritten (#1008) and was removed.
+  it("defaults each bag's new items to All Items Recent alone", function()
+    loadfile("core/constants.lua")("BetterBags")
+    local const = addon:GetModule("Constants")
+    local count = 0
+    for _, info in pairs(const.DATABASE_DEFAULTS.profile.newItems) do
+      assert.are.same({ markRecentItems = true }, info)
+      count = count + 1
+    end
+    assert.are.equal(3, count)
+  end)
+
   -- Issue #1300: a quiver's empty slots drew the herb leaf, the one glyph every specialized bag shared. Each bag
   -- type now has its own (item-drawing.md §11, tools/textures/next_icons.py): every bag family a bag holds, and the
   -- retail Reagent Bag, a file of its own BetterBags ships; a bag type with none draws the reagent glyph (asked:

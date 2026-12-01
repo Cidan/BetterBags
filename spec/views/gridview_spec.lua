@@ -26,7 +26,6 @@ database.GetBagSizeInfo = function()
 end
 database.GetBagView = function() return 2 end -- SECTION_GRID
 database.GetInBagSearch = function() return false end
-database.GetShowNewItemFlash = function() return false end
 database.GetGroupsEnabled = function() return true end
 database.GetActiveGroup = function() return 2 end -- Active Group is 2
 database.GetShowBankTabs = function() return false end

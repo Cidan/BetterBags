@@ -513,8 +513,8 @@ describe("NextSettingsContent", function()
         { "Size", "Size", { "nextIconScale", "nextBagScale", "nextAutosize", "nextFitNamesWhileOpen" } },
         { "Items", "Item Level", { "itemLevel", "itemLevelColor", "keystoneLevel" } },
         { "Items", "Quality", { "glowIntensity" } },
-        { "Items", "Stacking", { "markRecentItems", "newItemFlash", "mergeStacks", "mergeUnstackable",
-          "dontMergePartial", "dontMergeTransmog", "unmergeAtShop" } },
+        { "Items", "Stacking", { "markRecentItems", "mergeStacks", "mergeUnstackable", "dontMergePartial",
+          "dontMergeTransmog", "unmergeAtShop" } },
         { "Categories", "Automatic", { "filterEquipmentLocation", "filterExpansion", "filterGearSet",
           "filterRecentItems", "filterTradeSkill", "filterType", "filterSubtype" } },
         { "Order", "Category Order", { "Category Order" } },
@@ -694,13 +694,14 @@ describe("NextSettingsContent", function()
       -- interaction-bags.md; Enable QuickFind Integration, #1262;
       -- Enable Bank Bags, Enable Vendor Window and Enable Guild Bank Window moved to their bags, and the Size tab's four to
       -- every bag), the Currencies page's 10 (currency.md §6), the Food & Drink page's 8 (Conjured Items First the latest,
-      -- #1379; food-drink.md §5), each bag's 44
-      -- (Show Free Space the latest, #1393; Then By and And Then By before it, #108; Hide Empty Groups before them, #1321;
+      -- #1379; food-drink.md §5), each bag's 43
+      -- (Flash Stacks gone, #1350; Show Free Space the latest added, #1393; Then By and And Then By before it, #108; Hide
+      -- Empty Groups before them, #1321;
       -- Gap Between Sections before it,
       -- next-columns.md §7c; its Size tab's four before that, Show Keystone Level before them, #202), the bank's and the
       -- guild bank's switch on their General tabs, the bank's Include Tradeable Reagents beside its switch (#750,
       -- warbank-deposit.md), and the vendor's 6 (its switch, Hide Known Items beside it, #1387, and its Size tab).
-      assert.are.equal(40 + 10 + 8 + 3 * 44 + 2 + 1 + 6, named)
+      assert.are.equal(40 + 10 + 8 + 3 * 43 + 2 + 1 + 6, named)
     end)
 
     -- The Food & Drink bar's options (food-drink.md §5): a page of their own after Currencies, BetterBags Next only.
@@ -1653,7 +1654,7 @@ describe("NextSettingsContent", function()
         GetPreserveItemGaps = per(true),
         GetSectionSortType = per(1), GetShowAllFreeSpace = per(false), GetShowFreeSpace = per(true),
         GetShowBagButton = per(true),
-        GetShowFullSectionNames = per(false), GetShowNewItemFlash = per(false), GetStackingOptions = per(stacking),
+        GetShowFullSectionNames = per(false), GetStackingOptions = per(stacking),
         GetCurrentProfileName = per("Default"), GetAvailableProfiles = per({ "Default" }),
         GetProfileCharacterCounts = per({ Default = 1 }), GetInteractionBags = per("openClose"),
       }) do

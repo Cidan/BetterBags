@@ -271,8 +271,9 @@ Items only with that category on, outside the bag-by-bag views, and when its cat
 **Bugs in the addon the checks found**, outside the help and not fixed (QuickFind's bank tab and its search by a
 name's first word were fixed since, #1343 and #1344, and the quickfind article's Item Selection written again; its bank
 items listed only while the bank is open are kept by design, quickfind.md §3; the reagent bank move on a section
-right-click, which no bank view could reach, was removed, #1358, patterns-state.md): a double click on the vendor's red destroy card destroys two stacks; `rarity %= x` raises "Unknown
-operator"; Flash Stacks (`newItemFlash`) is read by nothing; New Profile makes the new profile active before asking, so
+right-click, which no bank view could reach, was removed, #1358, patterns-state.md; Flash Stacks, which nothing read,
+was removed with its section of the recent-items article, #1350, next-settings.md): a double click on the vendor's red destroy card destroys two stacks; `rarity %= x` raises "Unknown
+operator"; New Profile makes the new profile active before asking, so
 Cancel leaves the character on it, and Copy Profile switches whichever button is chosen; a search rule with a syntax mistake shows 0 results and can still be
 applied; Masque follows the classic Bag Theme even in BetterBags Next, where that setting is not shown; the gamepad
 radial's Character entry does not reopen a BetterBags backpack B closed; `keyring.md` leaves out The Burning Crusade

@@ -833,6 +833,12 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
     assert.equal("0_5", item.slotkey)
   end)
 
+  -- Issue #1350: FlashItem's only caller, Flash Stacks' FlashStack, was removed with the old views (#1035).
+  it("has no FlashItem", function()
+    assert.is_nil(itemFrame.itemProto.FlashItem)
+    assert.is_function(itemFrame.itemProto.ClearFlashItem)
+  end)
+
   describe("Phase 5: Decoupled Item Button Drawing", function()
     local btnCtx
     local item

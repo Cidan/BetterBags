@@ -918,15 +918,12 @@ const.DATABASE_DEFAULTS = {
     newItems = {
       [const.BAG_KIND.BACKPACK] = {
         markRecentItems = true,
-        showNewItemFlash = false,
       },
       [const.BAG_KIND.BANK] = {
         markRecentItems = true,
-        showNewItemFlash = false,
       },
       [const.BAG_KIND.GUILD] = {
         markRecentItems = true,
-        showNewItemFlash = false,
       },
     },
     stacking = {

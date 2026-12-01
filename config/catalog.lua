@@ -679,16 +679,6 @@ define('markRecentItems', {
   set = function(_, value, bag) db:SetMarkRecentItems(bag.kind, value) end,
 })
 
-define('newItemFlash', {
-  kind = "toggle",
-  bag = true,
-  title = 'Flash Stacks',
-  description = 'When a stack of items receives a new item, the stack will flash.',
-  keywords = { 'new items', 'flash', 'glow' },
-  get = function(_, bag) return db:GetShowNewItemFlash(bag.kind) end,
-  set = function(_, value, bag) db:SetShowNewItemFlash(bag.kind, value) end,
-})
-
 -- The bag's stacking options, each a field of its stacking table.
 local stackingOptions = {
   { 'mergeStacks', 'mergeStacks', 'Merge Stacks', function(bag)

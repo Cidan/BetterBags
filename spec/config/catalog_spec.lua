@@ -725,11 +725,18 @@ describe("The settings catalog", function()
     for _, id in ipairs({ "inBagSearch", "enterToMakeCategory", "categorySell", "showBagButton", "enableBankBags",
       "bagFading", "animateItemMovement", "clampBagsToScreen", "nextEnabled", "upgradeProvider", "newItemDuration", "sectionOrder",
       "itemOrder", "itemOrderThen", "itemOrderLast", "enableGroups", "filterEquipmentLocation", "filterExpansion", "filterGearSet", "filterRecentItems",
-      "filterTradeSkill", "filterType", "filterSubtype", "markRecentItems", "newItemFlash", "mergeStacks",
+      "filterTradeSkill", "filterType", "filterSubtype", "markRecentItems", "mergeStacks",
       "mergeUnstackable", "dontMergePartial", "dontMergeTransmog", "unmergeAtShop", "itemLevel", "itemLevelColor",
       "fullSectionNames", "showAllFreeSpace", "preserveGaps", "glowIntensity", "resizableWindow", "snapToContent",
       "itemsPerRow", "columns", "opacity", "scale" }) do
       assert.is_true(seen[id], id)
+    end
+  end)
+
+  -- Issue #1350: Flash Stacks had no reader after the views were rewritten (#1008), so toggling it changed nothing.
+  it("offers no Flash Stacks setting", function()
+    for _, id in ipairs(catalog:Ids()) do
+      assert.are_not.equal("newItemFlash", id)
     end
   end)
 

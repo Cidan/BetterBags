@@ -163,8 +163,8 @@ const.DATABASE_DEFAULTS = {
     preserveItemGaps = { [0] = true, [1] = true },
     glowIntensity = { [0] = 60, [1] = 60 },
     newItems = {
-      [0] = { markRecentItems = true, showNewItemFlash = false },
-      [1] = { markRecentItems = true, showNewItemFlash = false },
+      [0] = { markRecentItems = true },
+      [1] = { markRecentItems = true },
     },
     stacking = {
       [0] = { mergeStacks = true, mergeUnstackable = true, unmergeAtShop = true, dontMergePartial = false, dontMergeTransmog = false },
@@ -864,9 +864,10 @@ describe("Database", function()
       assert.is_false(DB:GetMarkRecentItems(const.BAG_KIND.BACKPACK))
     end)
 
-    it("GetShowNewItemFlash / SetShowNewItemFlash", function()
-      DB:SetShowNewItemFlash(const.BAG_KIND.BANK, true)
-      assert.is_true(DB:GetShowNewItemFlash(const.BAG_KIND.BANK))
+    -- Issue #1350: Flash Stacks had no reader after the views were rewritten (#1008) and was removed.
+    it("has no Flash Stacks accessors", function()
+      assert.is_nil(DB.GetShowNewItemFlash)
+      assert.is_nil(DB.SetShowNewItemFlash)
     end)
 
     it("GetNewItemTime / SetNewItemTime", function()

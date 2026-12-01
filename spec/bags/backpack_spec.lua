@@ -58,8 +58,8 @@ describe("Backpack Module Loading and Compatibility Tests", function()
         showAllFreeSpace = { [0] = false, [1] = false },
         glowIntensity = { [0] = 60, [1] = 60 },
         newItems = {
-          [0] = { markRecentItems = true, showNewItemFlash = false },
-          [1] = { markRecentItems = true, showNewItemFlash = false },
+          [0] = { markRecentItems = true },
+          [1] = { markRecentItems = true },
         },
         stacking = {
           [0] = { mergeStacks = true, mergeUnstackable = true, unmergeAtShop = true, dontMergePartial = false, dontMergeTransmog = false },
