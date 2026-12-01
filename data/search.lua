@@ -36,7 +36,7 @@ local search = addon:NewModule('Search')
 -- changed since. SyncKind compares a fresh snapshot with the stored one to find the items
 -- whose indexed values changed.
 local SNAPSHOT_FIELDS = {
-  'kind', 'name', 'type', 'subtype', 'category', 'guid', 'expansion', 'equipmentlocation',
+  'kind', 'name', 'type', 'subtype', 'category', 'owncategory', 'guid', 'expansion', 'equipmentlocation',
   'binding', 'tooltip', 'bagname', 'level', 'rarity', 'quality', 'id', 'stackcount', 'class', 'subclass',
   'bagid', 'slotid', 'bindtype', 'reagent', 'isbound', 'bound', 'quest', 'activequest',
   'minlevel', 'stacksize', 'price', 'equipment', 'hasuse', 'cosmetic', 'pet', 'scrappable', 'upgradeable',
@@ -80,6 +80,9 @@ local function fillSnapshot(s, item)
   s.type = info.itemType
   s.subtype = info.itemSubType
   s.category = info.category
+  -- What search rules match the category field against (search:Rules): the item's own category, without
+  -- search categories and Recent Items (data-loader.md §8), which Phase 6 works out for every item it reads.
+  s.owncategory = item.derived and item.derived.ownCategory
   s.guid = info.itemGUID
   s.sets = copyList(s.sets, info.equipmentSets)
   s.expansion = info.expacID ~= nil and const.BRIEF_EXPANSION_MAP[info.expacID] or nil
@@ -397,6 +400,7 @@ function search:Init()
   self:CreateIndex('type')
   self:CreateIndex('subtype')
   self:CreateIndex('category')
+  self:CreateIndex('owncategory')
   self:CreateIndex('equipmentlocation')
   self:CreateIndex('expansion')
   self:CreateIndex('equipmentset')
@@ -649,6 +653,7 @@ function search:indexSnapshot(slotkey, s)
   self:addStringToIndex(idx.type, s.type, slotkey)
   self:addStringToIndex(idx.subtype, s.subtype, slotkey)
   self:addStringToIndex(idx.category, s.category, slotkey)
+  self:addStringToIndex(idx.owncategory, s.owncategory, slotkey)
   self:addStringToIndex(idx.guid, s.guid, slotkey)
   for _, set in ipairs(s.sets) do
     self:addStringToIndex(idx.equipmentset, set, slotkey)
@@ -689,6 +694,7 @@ function search:removeSnapshot(slotkey, s)
   self:removeStringFromIndex(idx.type, s.type, slotkey)
   self:removeStringFromIndex(idx.subtype, s.subtype, slotkey)
   self:removeStringFromIndex(idx.category, s.category, slotkey)
+  self:removeStringFromIndex(idx.owncategory, s.owncategory, slotkey)
   self:removeStringFromIndex(idx.guid, s.guid, slotkey)
   for _, set in ipairs(s.sets) do
     self:removeStringFromIndex(idx.equipmentset, set, slotkey)
@@ -757,8 +763,42 @@ end
 ---@param property string
 ---@return SearchIndex?
 function search:GetIndex(property)
+  if property == 'category' and self.ownCategories then
+    return self.indicies.owncategory
+  end
+  -- The own category is read through the category field of search:Rules, never by a name of its own.
+  if property == 'owncategory' then return end
   if not self.indicies[property] and not self.indexLookup[property] then return end
   return self.indicies[property] or self.indexLookup[property]
+end
+
+-- snapshotKey returns the snapshot key a field's value is read from: the category field's, for search
+-- rules (search:Rules), is the item's own category.
+---@param index Search
+---@param key string
+---@return string
+local function snapshotKey(index, key)
+  if key == 'category' and index.ownCategories then
+    return 'owncategory'
+  end
+  return key
+end
+
+-- Rules returns this index as search rules read it: the category field, by name and as a bare word, is
+-- each item's own category (data-loader.md §8), never a search category's name or Recent Items; the
+-- search box reads the category each item is shown in. Saved rules, the Search Rule tab's Search
+-- Results and its suggestions read it. For queries only: it indexes nothing of its own.
+---@return Search
+function search:Rules()
+  if rawget(self, 'ownCategories') then
+    return self
+  end
+  local rules = rawget(self, 'rulesView')
+  if rules == nil then
+    rules = setmetatable({ ownCategories = true }, { __index = self })
+    rawset(self, 'rulesView', rules)
+  end
+  return rules
 end
 
 -- LIST_KINDS are the kind of each value a list field holds.
@@ -840,9 +880,10 @@ function search:ValuesOf(word, within)
     end
     counts[value] = counts[value] + 1
   end
+  local key = snapshotKey(self, field.key)
   for slotkey in pairs(within) do
     local snap = self.indexed[slotkey]
-    local value = snap and snap[field.key]
+    local value = snap and snap[key]
     if field.list then
       local seen = {}
       for _, v in ipairs(value or {}) do
@@ -886,10 +927,11 @@ function search:ValuesBySlot(word, within)
   if field == nil then
     return values
   end
+  local key = snapshotKey(self, field.key)
   for slotkey in pairs(within) do
     local snap = self.indexed[slotkey]
-    if snap ~= nil and snap[field.key] ~= nil then
-      values[slotkey] = snap[field.key]
+    if snap ~= nil and snap[key] ~= nil then
+      values[slotkey] = snap[key]
     end
   end
   return values
@@ -905,9 +947,10 @@ function search:HasValue(word, within)
   if field == nil then
     return found
   end
+  local key = snapshotKey(self, field.key)
   for slotkey in pairs(within) do
     local snap = self.indexed[slotkey]
-    local value = snap and snap[field.key]
+    local value = snap and snap[key]
     if value ~= nil and (not field.list or value[1] ~= nil) then
       found[slotkey] = true
     end
@@ -1275,7 +1318,7 @@ function search:ValueOf(node, snapshot)
     if number then return number end
     local key = fieldKey(word)
     if key then
-      return snapshot and snapshot[key]
+      return snapshot and snapshot[snapshotKey(self, key)]
     end
     return node.value
   elseif node.type == 'arith' then

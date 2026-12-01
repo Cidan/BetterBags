@@ -2279,6 +2279,68 @@ describe("Refresh pipeline (ProcessRefresh) data-phase correctness", function()
       assert.equal("By Custom", categoryOf(slotInfo, "0_1"))
     end)
 
+    -- Issue #1349: the Search Rule tab's preview, run between reads, read the category each item is
+    -- shown in, so `category = junk` listed none of the junk its saved rule takes (the old item shown in
+    -- the rule's own category, the new one in Recent Items), and Show Bags' bag names in their place.
+    describe("between reads", function()
+      local function keys(set)
+        local out = {}
+        for k in pairs(set) do table.insert(out, k) end
+        table.sort(out)
+        return out
+      end
+
+      it("matches rules against each item's own category, the search box the category it shows in", function()
+        override(database, "GetCategoryFilter", function(_, _, filter) return filter == "RecentItems" end)
+        searchCategories({ { "Sell", "category = junk", 1 } })
+        mockContainer[0] = { { itemID = 101, guid = "guid-101", count = 1, info = { quality = 0 } }, {} }
+        refreshBackpack({ wipe = true })
+        mockContainer[0][2] = { itemID = 7073, guid = "guid-fang", count = 1, info = { quality = 0 } }
+        newSlots["0_2"] = true
+        local slotInfo = refreshBackpack({ bags = { [0] = true } })
+        assert.equal("Sell", categoryOf(slotInfo, "0_1"))
+        assert.equal("Recent Items", categoryOf(slotInfo, "0_2"))
+        assert.same({ "0_1", "0_2" }, keys(search:Rules():Search("category = junk")), "what the saved rule takes")
+        assert.same({}, keys(search:Rules():Search("category = sell")), "never a search category's name")
+        assert.same({}, keys(search:Rules():Search('category = "recent items"')), "never Recent Items")
+        assert.same({ "0_1" }, keys(search:Search("category = sell")), "the search box: where each shows")
+        assert.same({ "0_2" }, keys(search:Search('category = "recent items"')))
+      end)
+
+      it("matches rules against each item's own category in Show Bags", function()
+        override(database, "GetBagView", function() return const.BAG_VIEW.SECTION_ALL_BAGS end)
+        override(items, "GetBagName", function(_, bagid) return "Bag " .. bagid end)
+        searchCategories({ { "Sell", "category = junk", 1 } })
+        mockContainer[0] = { { itemID = 101, guid = "guid-101", count = 1, info = { quality = 0 } },
+          { itemID = 202, guid = "guid-202", count = 1 } }
+        local slotInfo = refreshBackpack({ wipe = true })
+        assert.equal("Bag 0", categoryOf(slotInfo, "0_1"))
+        assert.same({ "0_1" }, keys(search:Rules():Search("category = junk")))
+        assert.same({}, keys(search:Rules():Search('category = "bag 0"')))
+        assert.same({ "0_1", "0_2" }, keys(search:Search('category = "bag 0"')))
+      end)
+
+      it("moves no item's category in the index for the rules on a read that changes nothing", function()
+        override(database, "GetCategoryFilter", function(_, _, filter) return filter == "RecentItems" end)
+        searchCategories({ { "Sell", "category = junk", 1 } })
+        mockContainer[0] = { { itemID = 101, guid = "guid-101", count = 1, info = { quality = 0 } },
+          { itemID = 7073, guid = "guid-fang", count = 1, info = { quality = 0 } } }
+        newSlots["0_2"] = true
+        refreshBackpack({ wipe = true })
+        local moved = 0
+        local update = search.UpdateCategoryIndex
+        override(search, "UpdateCategoryIndex", function(self, ...)
+          moved = moved + 1
+          return update(self, ...)
+        end)
+        local slotInfo = refreshBackpack({ derive = true, categoriesUnchanged = true })
+        assert.equal(0, moved)
+        assert.equal("Sell", categoryOf(slotInfo, "0_1"))
+        assert.equal("Recent Items", categoryOf(slotInfo, "0_2"))
+        assert.same({ "0_1", "0_2" }, keys(search:Rules():Search("category = junk")))
+      end)
+    end)
+
     it("reads each item's crafting tier from its link, for the quality field", function()
       override(_G.C_TradeSkillUI, "GetItemReagentQualityByItemInfo", function(info)
         return tostring(info):find("item:202", 1, true) and 2 or nil

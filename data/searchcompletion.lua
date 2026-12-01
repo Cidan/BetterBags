@@ -17,7 +17,8 @@ local search = addon:GetModule('Search')
 -- AND and OR after a whole condition. Each suggestion carries the query it makes and how many of the items given
 -- that query matches then: a value's, the whole rule with it; a field's, the items the rest of the rule leaves that
 -- have the field (its word alone, for a true-or-false field: the items where it is true); 0 for what makes no
--- whole rule (an operator, AND, OR, NOT, a player value, a function).
+-- whole rule (an operator, AND, OR, NOT, a player value, a function). Values and counts are read as a saved rule
+-- reads the index (Search:Rules): the category field is each item's own category.
 ---@class SearchCompletion: AceModule
 local completion = addon:NewModule('SearchCompletion')
 
@@ -212,7 +213,8 @@ end
 ---@param within table<string, any>
 ---@return number
 function completion:CountOf(query, within)
-  local ok, found = pcall(search.Search, search, query)
+  local rules = search:Rules()
+  local ok, found = pcall(rules.Search, rules, query)
   if not ok then
     return 0
   end
@@ -232,11 +234,12 @@ function completion:CountWithField(text, from, to, field, within)
   if ast == nil then
     return 0
   end
-  local node, found = replaceSentinel(ast, { type = "set", set = search:HasValue(field, within) })
+  local rules = search:Rules()
+  local node, found = replaceSentinel(ast, { type = "set", set = rules:HasValue(field, within) })
   if not found then
     return 0
   end
-  local ok, result = pcall(search.EvaluateQuery, search, node)
+  local ok, result = pcall(rules.EvaluateQuery, rules, node)
   if not ok then
     return 0
   end
@@ -256,6 +259,7 @@ function completion:ValueCounter(text, c, within)
   if c.start == nil then
     return nil
   end
+  local rules = search:Rules()
   local function restWith(set)
     local ast = QueryParser:Query(text:sub(1, c.start - 1) .. SENTINEL .. text:sub(c.to + 1))
     if ast == nil then
@@ -265,10 +269,10 @@ function completion:ValueCounter(text, c, within)
     if not found then
       return nil
     end
-    local ok, result = pcall(search.EvaluateQuery, search, node)
+    local ok, result = pcall(rules.EvaluateQuery, rules, node)
     return ok and result or nil
   end
-  local all, none = restWith(search:Universe()), restWith({})
+  local all, none = restWith(rules:Universe()), restWith({})
   if all == nil or none == nil then
     return nil
   end
@@ -287,7 +291,7 @@ function completion:ValueCounter(text, c, within)
     if ast == nil then
       return nil
     end
-    local ok, matched = pcall(search.EvaluateQuery, search, ast)
+    local ok, matched = pcall(rules.EvaluateQuery, rules, ast)
     if not ok then
       return nil
     end
@@ -322,7 +326,7 @@ function completion:numberCounter(c, within, all, none, base)
   if field == nil or field.kind ~= "number" or field.list or op == nil then
     return nil
   end
-  local values = search:ValuesBySlot(c.field, within)
+  local values = search:Rules():ValuesBySlot(c.field, within)
   -- Each item's difference: 1 where the rule matches it only when it matches the comparison, -1 only when not.
   local entries, byValue, total = {}, {}, 0
   for slotkey in pairs(within) do
@@ -486,7 +490,7 @@ function completion:Suggest(text, cursor, within)
         numbers()
       end
     elseif not NO_VALUES[own] then
-      local values = search:ValuesOf(c.field, within)
+      local values = search:Rules():ValuesOf(c.field, within)
       if field.kind == "number" and ORDERED[c.operator] then
         table.sort(values, function(a, b)
           if type(a.value) == "number" and type(b.value) == "number" then

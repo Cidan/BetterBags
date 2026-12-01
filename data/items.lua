@@ -1426,10 +1426,10 @@ function items:Phase6_EnrichData(ctx, kind, itemData, emptySlotsByBag)
         d = {}
         currentItem.derived = d
       end
-      -- The item's own category, without search categories or Recent Items: the search index holds it
-      -- while Phase 8 matches search categories (data-loader.md §8), so a rule's category field matches
-      -- what the item is, new or not (a rule taking junk by `category = "junk"` takes a new junk item,
-      -- and Skip Recent Items sees it).
+      -- The item's own category, without search categories or Recent Items: the search index stores it
+      -- for search rules (search:Rules, data-loader.md §8), so a rule's category field matches what the
+      -- item is, new or not (a rule taking junk by `category = "junk"` takes a new junk item, and Skip
+      -- Recent Items sees it).
       if d.category ~= stamp then
         d.ownCategory = self:GetCategory(ctx, currentItem, true, true)
         -- Its Blizzard category, wherever it shows: a category of yours of that name becomes one made from it once the
@@ -1721,27 +1721,8 @@ function items:Phase8_EnrichCategories(ctx, kind, itemData, emptySlotByBagAndSlo
     end)
   end
 
-  -- Search categories match each item's own category (data-loader.md §8). The index holds the
-  -- category each item is shown in, so while they are matched an item shown in another category is
-  -- indexed with its own; the loop below indexes the category it is shown in again.
-  local inPlay = false
-  if categories and categories.GetSortedSearchCategories then
-    for _, categoryFilter in ipairs(categories:GetSortedSearchCategories()) do
-      if categoryFilter.enabled and categoryFilter.enabled[kind] then
-        inPlay = true
-        break
-      end
-    end
-  end
-  if inPlay and search.UpdateCategoryIndex then
-    for _, currentItem in pairs(itemData) do
-      local own = not currentItem.isItemEmpty and currentItem.derived and currentItem.derived.ownCategory
-      if own and currentItem.itemInfo.category ~= own then
-        currentItem.itemInfo.category = own
-        search:UpdateCategoryIndex(currentItem)
-      end
-    end
-  end
+  -- Search categories match each item's own category (data-loader.md §8), which the index stores
+  -- beside the category each item is shown in (search:Rules).
   self:RefreshSearchCache(kind, itemData)
 
   -- Search categories compete with custom categories, gear sets and recent items by the priority
@@ -2672,7 +2653,7 @@ function items:RefreshSearchCache(kind, itemData)
 
   for _, categoryFilter in ipairs(categoryTable) do
     if categoryFilter.enabled[kind] then
-      local results = search:Search(categoryFilter.searchCategory.query)
+      local results = search:Rules():Search(categoryFilter.searchCategory.query)
       local groupBy = categoryFilter.groupBy or const.SEARCH_CATEGORY_GROUP_BY.NONE
       local priority = categoryFilter.priority or 10
 

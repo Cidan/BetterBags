@@ -473,7 +473,9 @@ cost's `currencyName` matches `C_CurrencyInfo.GetCurrencyInfo`'s `name` for an I
 ### 10f. Coverage
 
 `spec/next/merchant_spec.lua` (items on retail and Classic, costs, currencies, cold data, records;
-the backpack's categories, search categories by priority and against custom ones, grouped names,
+the backpack's categories, search categories by priority and against custom ones, a rule's category field
+against the category before any search category (each record's `derived.ownCategory`, read through
+`self.search:Rules()`, search-indexing.md §20), grouped names,
 section order; its own index, negated queries, forgetting the last vendor; buyback order; repair
 lists, costs, one item and all; every purchase path and quantity limit; junk on both clients,
 selling while open), `spec/next/vendorbutton_spec.lua` (look, counts, stock, quality, tints, heirlooms

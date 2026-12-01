@@ -167,6 +167,25 @@ describe("SearchCompletion", function()
       assert.is_falsy(list[1].chain)
     end)
 
+    -- Issue #1349: a rule matches each item's own category, never Recent Items or another rule's category.
+    it("offers the categories a rule matches, each item's own, counted as the rule matches them", function()
+      search:Init()
+      within = {}
+      local fang = MockData.ItemData({ slotkey = "fang", name = "Broken Fang", category = "Recent Items" })
+      fang.derived = { ownCategory = "Trinkets" }
+      local hide = MockData.ItemData({ slotkey = "hide", name = "Torn Hide", category = "Shiny" })
+      hide.derived = { ownCategory = "Trinkets" }
+      for _, it in ipairs({ fang, hide }) do
+        search:Add(it)
+        within[it.slotkey] = true
+      end
+      local list = suggest("category = ")
+      assert.same({ "Trinkets" }, labels(list))
+      assert.are.equal(2, list[1].count)
+      assert.are.equal(2, find(suggest("categ"), "category").count, "the items with a category")
+      assert.are.equal(2, find(suggest("category = Tr"), "Trinkets").count)
+    end)
+
     it("counts a value with what follows it in the rule", function()
       local list = suggest("type =  AND ilvl > 550", 7)
       assert.are.equal("type = Armor AND ilvl > 550", find(list, "Armor").text)

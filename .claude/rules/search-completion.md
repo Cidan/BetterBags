@@ -62,7 +62,11 @@ operator?, start?, after? }`, or nil when the lexer raises (a control character)
 - **`search.PLAYER_VALUES`**: the names `PlayerValue` reads after `player.`, each a number or text.
 - **A `set` node** (`{ type = "set", set = slotkeys }`, never parsed) evaluates to its items (within what an AND
   narrows to): how a suggestion stands a set of items in for a condition (§3).
-- Coverage: `spec/search_spec.lua` ("fields and values for suggestions").
+- **As a saved rule reads them** (search-indexing.md §20): `SearchCompletion` calls each of these, `Search`,
+  `EvaluateQuery` and `Universe` on `search:Rules()`, so the `category` values it offers and every count read each
+  item's own category, never Recent Items, a bag's name or another rule's category (issue #1349).
+- Coverage: `spec/search_spec.lua` ("fields and values for suggestions"), `spec/searchcompletion_spec.lua` ("offers the
+  categories a rule matches").
 
 ## 3. The suggestions (`data/searchcompletion.lua`, `SearchCompletion:Suggest(text, cursor, within)`)
 

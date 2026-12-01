@@ -272,6 +272,22 @@ describe("NextMerchant", function()
       end)())
     end)
 
+    -- Issue #1349: a rule's category field reads each item's own category (Search:Rules), the one it has before any
+    -- search category, never another rule's category, as in the bags.
+    it("matches a rule's category field against the category an item has before any search category", function()
+      _G._merchant.items = { vendorItem(11), vendorItem(12) }
+      customByID[12] = { "Snacks", 5 }
+      searchCategories = {
+        { name = "Shiny", priority = 3, enabled = { [BACKPACK] = true }, searchCategory = { query = "rarity >= 3" } },
+        { name = "By Snacks", priority = 1, enabled = { [BACKPACK] = true },
+          searchCategory = { query = "category = snacks" } },
+        { name = "By Shiny", priority = 2, enabled = { [BACKPACK] = true },
+          searchCategory = { query = "category = shiny" } },
+      }
+      local list = merchant:ReadItems(ctx())
+      assert.are.same({ "Shiny", "By Snacks" }, { list[1].category, list[2].category })
+    end)
+
     it("gives an item matching two search categories the one with the lower priority number", function()
       _G._merchant.items = { vendorItem(13) }
       searchCategories = {
