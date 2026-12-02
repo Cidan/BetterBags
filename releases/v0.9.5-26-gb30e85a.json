@@ -1,0 +1,17 @@
+{
+  "id": 1796172875,
+  "version": "v0.9.5-26-gb30e85a",
+  "channel": "alpha",
+  "date": "2026-12-02",
+  "from": "58ec7185de2b9670e0ed41bd22d70185caad363d",
+  "to": "b30e85a2b100e076cfe8850575d69e382ebe84bf",
+  "headline": "Fixed the category Search Rule tab failing to flag rules that do not parse.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Search Rule tab now reports rules that do not parse",
+      "details": "In a category's Search Rule tab, a rule that does not parse now displays invalid search with Apply Search Rule disabled instead of 0 results. A saved rule that does not parse displays invalid search when its category is selected; clearing the field and clicking Apply Search Rule removes it.",
+      "clients": []
+    }
+  ]
+}
