@@ -684,7 +684,9 @@ describe("QueryParser", function()
         "group inside a word starts no clause")
       assert.same(QueryParser:Query("a AND group AND by AND color"), QueryParser:Query("a group by color"),
         "a word no group by names")
-      assert.is_nil(QueryParser:Query("group by type"), "nothing is left to search")
+      assert.same(QueryParser:Query("group AND by AND type"), QueryParser:Query("group by type"),
+        "a rule that is only the clause is read as its words, so the Search Rule tab accepts it")
+      assert.same(QueryParser:Query("group AND by AND type"), QueryParser:Query("  group by type "))
     end)
 
     it("splits a rule's trailing group by clause from it, saying the group by it names", function()

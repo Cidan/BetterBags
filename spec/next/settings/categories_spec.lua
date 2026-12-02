@@ -1528,7 +1528,7 @@ describe("NextSettingsCategories", function()
     -- Issue #1348: a rule that does not parse matched nothing and raised no error, so it showed 0 results and Apply
     -- Search Rule saved it, its category then empty.
     it("shows a rule that does not parse as an invalid search, which Apply Search Rule cannot save", function()
-      for _, rule in ipairs({ "name =", "(rarity = rare AND", "alpha NOT beta", ")", "level > min(1," }) do
+      for _, rule in ipairs({ "name =", "(rarity = rare AND", "sword (a OR b)", ")", "level > min(1," }) do
         typed(rule)
         assert.are.equal("Search Results (invalid search)", tab.results:GetText(), rule)
         assert.are.same({}, ids(tab.grid), rule)
@@ -1539,6 +1539,17 @@ describe("NextSettingsCategories", function()
       typed("(rarity = rare")
       assert.are.equal("Search Results (0 results)", tab.results:GetText(), "a missing ) at the end is forgiven")
       assert.is_true(tab.apply.frame:IsEnabled())
+    end)
+
+    -- Words written one after another are joined by AND (#1346), and the old category editor's group by clause
+    -- (QueryParser:GroupByClause) is left out of the search: Apply Search Rule saves it, and the load makes it the
+    -- category's Group By (DB:NormalizeCategories), alone or after a search.
+    it("accepts words joined by AND and a trailing group by clause, alone or after a search", function()
+      for _, rule in ipairs({ "alpha NOT beta", "Ruby Ring", "group by expansion", "type = consumable group by type" }) do
+        typed(rule)
+        assert.are_not.equal("Search Results (invalid search)", tab.results:GetText(), rule)
+        assert.is_true(tab.apply.frame:IsEnabled(), rule)
+      end
     end)
 
     it("shows a saved rule that does not parse as an invalid search, and removes it when the field is cleared", function()

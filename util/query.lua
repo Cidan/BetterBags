@@ -582,12 +582,14 @@ function QueryParser:GroupByClause(input)
 end
 
 -- Query returns a query's parse tree, without a rule's trailing group by clause (GroupByClause), or nil for a query
--- that does not parse.
+-- that does not parse. A rule that is only the clause is read as its words, so the Search Rule tab accepts it and the
+-- load makes it the category's group by.
 ---@param input string
 ---@return QueryNode?
 function QueryParser:Query(input)
   local ok, ast = pcall(function()
-    local tokens = self:Lexer((self:GroupByClause(input)))
+    local rule = self:GroupByClause(input)
+    local tokens = self:Lexer(rule:find("%S") and rule or input)
     return self:Parser(tokens)
   end)
   if not ok then return end
