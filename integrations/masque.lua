@@ -247,13 +247,18 @@ function masque:OnEnable()
   -- Bag slot buttons are recorded with the item buttons, so a theme that does not use Masque takes them out too (issue
   -- #1355); the bag slots panel draws them again as a theme applies and before it is shown. They are the classic bags'
   -- alone, which draw them as a switch activates them, before Use makes them the design in use: the classic Bag Theme
-  -- decides for them, not InUse.
+  -- decides for them, not InUse. A drawn one already in its group is skinned again, as an item button is: live retail
+  -- 12.1.7's and Forever's SetItemButtonTexture reset the icon's crop the skin set.
   events:RegisterMessage('bagbutton/Updated', function(_, bag)
     if not sonata:UsesMasque() then return end
     ---@cast bag BagButton
     local group = bag.kind == const.BAG_KIND.BANK and self.groups["Bank"] or self.groups["Backpack"]
-    group:AddButton(bag.frame)
-    self.added[bag.frame] = group
+    if self.added[bag.frame] == group then
+      group:ReSkin(bag.frame)
+    else
+      group:AddButton(bag.frame)
+      self.added[bag.frame] = group
+    end
     bag.frame.IconBorder:SetBlendMode("BLEND")
     texels:Unsharpen(bag.frame)
   end)

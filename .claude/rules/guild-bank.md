@@ -336,7 +336,7 @@ element (its styler guards the parts a plain item button lacks).
   (`DrawItemQuality(button, nil, nil)`, as a bag button's reset does; found by the quest outline's second bug review:
   a theme drawing quality on the button's edge, the classic ElvUI theme's Backdrop, left the last item's color on a
   free slot, quest or epic) and draws the bags' empty slot art
-  (retail's `UI-Bag-Components` slot background, Classic's `UI-Backpack-EmptySlot`).
+  (retail's `bags-item-slot64` atlas, camelot-forever.md §11b, Classic's `UI-Backpack-EmptySlot`).
 - **Clicks** are `GuildBankItemButtonMixin`'s on the item's own tab: a modified click Blizzard
   handles goes to it (`HandleModifiedItemClick`), Shift opens Blizzard's stack split (retail's
   `StackSplitFrame:OpenStackSplitFrame`, Classic's global `OpenStackSplitFrame`; neither client has

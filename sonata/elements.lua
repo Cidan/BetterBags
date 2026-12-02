@@ -694,9 +694,9 @@ function elements:StyleItemButton(decoration, style)
   styleCountdown(decoration, style.Countdown)
 end
 
--- DrawItemIcon puts back the crop a decoration's style gave its icon (Icon.TexCoords): WoW: Forever 1.60.1.70790's
--- SetItemButtonTexture resets the icon's texture coordinates every time it draws one (Mainline/ItemButtonTemplate.lua,
--- SetItemButtonTexture_Base). A decoration no style drew is left alone.
+-- DrawItemIcon puts back the crop a decoration's style gave its icon (Icon.TexCoords): live retail 12.1.7.71235's and
+-- WoW: Forever 1.60.1.70790's SetItemButtonTexture reset the icon's texture coordinates every time it draws one
+-- (Mainline/ItemButtonTemplate.lua, SetItemButtonTexture_Base). A decoration no style drew is left alone.
 ---@param decoration ItemButton
 function elements:DrawItemIcon(decoration)
   local style = decoration.sonataItemStyle

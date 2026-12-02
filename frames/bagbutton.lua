@@ -21,10 +21,10 @@ local BagButtonFrame = addon:NewModule('BagButton')
 
 local buttonCount = 0
 
--- An empty container slot's art on WoW: Forever 1.60.1.70790, which removed ItemSlotBackgroundCombinedBagsTemplate
--- (Mainline/ContainerFrame.xml) and draws its own empty slots in this atlas
+-- An empty container slot's art on live retail 12.1.7.71235 and WoW: Forever 1.60.1.70790, which removed
+-- ItemSlotBackgroundCombinedBagsTemplate (Mainline/ContainerFrame.xml) and draw their own empty slots in this atlas
 -- (ContainerFrameItemButtonMixin:GetItemButtonBackgroundTexture).
-local FOREVER_EMPTY_SLOT_ATLAS = "bags-item-slot64"
+local EMPTY_SLOT_ATLAS = "bags-item-slot64"
 
 ---@class BagButton
 ---@field frame ItemButton|Button
@@ -239,11 +239,9 @@ function BagButtonFrame:_DoCreate()
   f:SetScript("OnDragStart", function() b:OnDragStart() end)
   f:SetScript("OnReceiveDrag", function() b:OnReceiveDrag() end)
   b.frame = f
-  if addon.isForever then
+  if addon.isRetail then
     f.ItemSlotBackground = f:CreateTexture(nil, "BACKGROUND", nil, -6)
-    f.ItemSlotBackground:SetAtlas(FOREVER_EMPTY_SLOT_ATLAS)
-  elseif addon.isRetail then
-    f.ItemSlotBackground = f:CreateTexture(nil, "BACKGROUND", "ItemSlotBackgroundCombinedBagsTemplate", -6);
+    f.ItemSlotBackground:SetAtlas(EMPTY_SLOT_ATLAS)
   else
     f.ItemSlotBackground = f:CreateTexture(nil, "BACKGROUND")
     f.ItemSlotBackground:SetTexture("Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")

@@ -1791,57 +1791,44 @@ end
 function ItemButtonMethods:GetBagID()
   return self.bagID or (self:GetParent() and self:GetParent():GetID() or nil)
 end
--- ContainerFrameItemButtonMixin:Initialize (Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua,
--- 12.1.5): bag and slot, the extended-slot state, the combined-bags background, then Show.
-function ItemButtonMethods:Initialize(bag, slot)
-  self:SetBagID(bag)
-  self:SetID(slot)
-  self:UpdateExtended()
-  local isCombined = self:GetParent():IsCombinedBagContainer()
-  if isCombined and not self.ItemSlotBackground then
-    self.ItemSlotBackground = self:CreateTexture(nil, "BACKGROUND", "ItemSlotBackgroundCombinedBagsTemplate", -6)
-    self.ItemSlotBackground:SetAllPoints(self)
-  end
-  if self.ItemSlotBackground then
-    self.ItemSlotBackground:SetShown(isCombined)
-  end
-  self:Show()
-end
-local liveInitialize = ItemButtonMethods.Initialize
-
--- WoW: Forever 1.60.1.70790 (and PTR 12.1.7.70740), Mainline/ContainerFrame.lua: Initialize takes the container
--- frame first and keeps it, and IsCombined asks it. Camelot/ContainerFrame.lua makes the empty slot's background
--- follow it (ShouldUseBagIconForEmptySlot returns IsCombined), so setting a texture without one asks the container.
-local function containerInitialize(self, containerFrame, bag, slot)
+-- ContainerFrameItemButtonMixin (Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua, live 12.1.7.71235 and WoW:
+-- Forever 1.60.1.70790): Initialize takes the container frame first and keeps it, then bag and slot, the
+-- extended-slot state, then Show; IsCombined asks the container. An empty slot's background comes from
+-- GetItemButtonBackgroundTexture, which asks ShouldUseBagIconForEmptySlot.
+function ItemButtonMethods:Initialize(containerFrame, bag, slot)
   self.containerFrame = containerFrame
   self:SetBagID(bag)
   self:SetID(slot)
   self:UpdateExtended()
   self:Show()
 end
-local function isCombined(self)
+function ItemButtonMethods:IsCombined()
   return self.containerFrame and self.containerFrame:IsCombinedBagContainer()
 end
-local function shouldUseBagIconForEmptySlot(self)
-  return self:IsCombined()
-end
-local function getItemButtonBackgroundTexture(self)
+function ItemButtonMethods:GetItemButtonBackgroundTexture()
   if self:ShouldUseBagIconForEmptySlot() then
     return "bags-item-slot-blank", true
   end
   return "bags-item-slot64", true
 end
+-- Mainline/ContainerFrame.lua returns false; Camelot/ContainerFrame.lua (Forever) returns IsCombined, so setting a
+-- texture without one asks the container there.
+local function liveShouldUseBagIconForEmptySlot()
+  return false
+end
+local function foreverShouldUseBagIconForEmptySlot(self)
+  return self:IsCombined()
+end
+ItemButtonMethods.ShouldUseBagIconForEmptySlot = liveShouldUseBagIconForEmptySlot
+-- Neither client's Mainline/ContainerFrame.xml has the texture template any more.
+missingTextureTemplates.ItemSlotBackgroundCombinedBagsTemplate = true
 
--- Which client's container item buttons the mock makes: "live" (12.1.5, the default) or "forever" (1.60.1.70790),
--- whose Mainline/ContainerFrame.xml no longer has ItemSlotBackgroundCombinedBagsTemplate.
+-- Which client's container item buttons the mock makes: "live" (12.1.7, the default) or "forever" (1.60.1.70790),
+-- whose Camelot/ContainerFrame.lua overrides ShouldUseBagIconForEmptySlot.
 ---@param client "live"|"forever"
 function _G.__mockContainerItemButtons(client)
-  local forever = client == "forever"
-  missingTextureTemplates.ItemSlotBackgroundCombinedBagsTemplate = forever or nil
-  ItemButtonMethods.Initialize = forever and containerInitialize or liveInitialize
-  ItemButtonMethods.IsCombined = forever and isCombined or nil
-  ItemButtonMethods.ShouldUseBagIconForEmptySlot = forever and shouldUseBagIconForEmptySlot or nil
-  ItemButtonMethods.GetItemButtonBackgroundTexture = forever and getItemButtonBackgroundTexture or nil
+  ItemButtonMethods.ShouldUseBagIconForEmptySlot = client == "forever" and foreverShouldUseBagIconForEmptySlot
+    or liveShouldUseBagIconForEmptySlot
 end
 function ItemButtonMethods:GetSlotAndBagID()
   return self:GetID(), self:GetBagID()

@@ -268,9 +268,9 @@ Details:
     so `Color = "Ink"` draws opaque white, and so does `Color = false` (a false color is the style's own, and
     `apply:Color(false)` is white at 1), where `FamilyIcon = false` gives the default. Every other item button color
     behaves the same; a theme author sees it at once, so nothing guards it.
-- `DrawItemIcon(decoration)` puts back the icon crop the decoration's style gave it (`Icon.TexCoords`): WoW: Forever's
-  launch build resets the icon's texture coordinates in every `SetItemButtonTexture`, so its icon draws call this right
-  after (camelot-forever.md §11c). Coverage `spec/sonata/elements_spec.lua` ("an icon's crop after a draw").
+- `DrawItemIcon(decoration)` puts back the icon crop the decoration's style gave it (`Icon.TexCoords`): live retail
+  12.1.7 and WoW: Forever reset the icon's texture coordinates in every `SetItemButtonTexture`, so their icon draws call
+  this right after (camelot-forever.md §11c, §11e). Coverage `spec/sonata/elements_spec.lua` ("an icon's crop after a draw").
 - `DrawItemQuest(decoration, questInfo)` goes by the item's quest data (`isQuestItem`,
   `questID`, `isActive`, Blizzard's `UpdateQuestItem` arguments), never by whether the quest
   texture is shown: Classic's `IconQuestTexture` has no hidden attribute and is shown on every

@@ -28,7 +28,7 @@ that adds a button records it**; a button that is not recorded is never taken ou
 | Item decoration (bags, Food & Drink bar) | `item/NewButton`, `item/Updated` | `item.masqueGroup`, else `Bank` for a bank item, else `Backpack` | `ReSkin` on each full draw when already recorded in that group (item-drawing.md); the Food & Drink bar's also on `sonata/ThemeChanged` and `bags/DesignChanged` (`self.groupItems`, §3) |
 | Vendor button (`next/vendorbutton.lua`) | `vendor/NewButton` | `Vendor`, regions named, type `"Item"` | `vendor/Updated`, `sonata/NextThemeChanged`, `sonata/ThemeChanged` |
 | Guild bank button (`next/guildbutton.lua`) | `guild/NewButton`, `guild/Updated` | `Guild Bank` | each `guild/Updated`, `sonata/ThemeChanged` |
-| Bag slot button (classic bags, `frames/bagbutton.lua`) | `bagbutton/Updated` | `Bank` when `bag.kind` is the bank, else `Backpack` | `AddButton` on each draw (returns for a button already in the group) |
+| Bag slot button (classic bags, `frames/bagbutton.lua`) | `bagbutton/Updated` | `Bank` when `bag.kind` is the bank, else `Backpack` | `ReSkin` on each draw when already recorded in that group: live 12.1.7's and Forever's `SetItemButtonTexture` reset the icon's texture coordinates, which Masque sets only as it skins (`Core/Regions/Icon.lua`), so a skin's icon crop was lost on the first redraw (camelot-forever.md §11e) |
 
 `bagbutton/Clearing` removes a bag slot button and deletes its record. `item/Clearing` is not handled: a released item
 button remains in its group (the comment in the file has the measurement). `IsSkinned(button)` reads the record
@@ -120,7 +120,8 @@ Masque leaves skinned (another addon adding to BetterBags' groups, or an add wit
 `spec/integrations/masque_spec.lua`, over a group stand-in that follows Masque's `Core/Group.lua` (`AddButton` returns for
 a member and moves one from another group, `RemoveButton`, `ReSkin`): re-skinning on redraws, groups by kind and by
 `item.masqueGroup`, a theme without Masque taking item, vendor, guild bank and bag slot buttons out and a theme with it
-adding them back ("bag slot buttons"), a cleared bag slot button not taken out twice, `IsSkinned`, sharpening, and
+adding them back ("bag slot buttons"), a bag slot button skinned again on each draw, a cleared bag slot button not taken
+out twice, `IsSkinned`, sharpening, and
 `Dump`. "BetterBags Next" (issue #1354), over a stand-in for `ActiveDesign` and one for `Sonata:RestyleElement` that
 records whether the button was still in a group: every kind of Next button skinned under a classic theme without
 Masque and kept through `sonata/ThemeChanged`, a switch to the classic bags under a theme without Masque taking every

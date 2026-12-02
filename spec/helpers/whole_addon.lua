@@ -293,13 +293,15 @@ function WholeAddon.Load(opts)
   setGlobal("GetScreenHeight", function() return UIParent:GetHeight() end)
   setGlobal("C_CVar", { SetCVar = function() end, SetCVarBitfield = function() end, GetCVar = function() end,
     GetCVarBool = function() end })
-  -- Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua: the button's own method when it has one.
+  -- Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua: the button's own method when it has one; live 12.1.7's and
+  -- Forever's SetItemButtonTexture_Base reset the icon's texture coordinates on every draw.
   setGlobal("SetItemButtonTexture", function(button, texture)
     if not button then return end
     if button.SetItemButtonTexture then
       button:SetItemButtonTexture(texture)
     elseif button.icon then
       button.icon:SetTexture(texture)
+      button.icon:SetTexCoord(0, 1, 0, 1)
     end
   end)
   setGlobal("SetItemButtonQuality", function(button, ...)

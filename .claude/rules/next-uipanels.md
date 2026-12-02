@@ -182,8 +182,13 @@ switches to small"). `spec/next/bank_spec.lua`, `spec/next/guildbank_spec.lua` (
 `UIParent.xml` layout attributes set on `UIParent` first) and runs them over the frame mocks, with what they call that the
 mocks do not model (no shop open, the player alive, secure code, `FrameUtil.UpdateScaleForFitSpecific` as
 `Blizzard_SharedXMLBase/FrameUtil.lua` has it); it returns what puts every global back, `UIParent`'s
-attributes and script included, for an `after_each`. `Register(client, path, frame)` runs a client's registration of a
-panel outside the manager's files (the guild bank's), `Left(frame)` reads where the manager placed one. The frame mock's
+attributes and script included, for an `after_each`. `Register(client, path, frame)` reads a client's
+`UIPanelWindows[frame] = {...}` registration outside the manager's files (the guild bank's), `Run(client, path)` runs a
+file that registers a panel with the manager's `RegisterUIPanel` once the frames it names exist (live 12.1.7 and Forever
+register `BankFrame` in `Blizzard_UIPanels_Game/BankFrameRegistration.lua`, no longer in `UIPanelWindows.lua`;
+camelot-forever.md §11e), `Assign(client, path, global)` sets a global to the number a file the specs cannot run whole
+assigns it (Forever's `Camelot/BankFrame.lua` sets `bankFrameWidthOverride = 560` before that registration reads it, so
+Forever's bank registers 560 wide, live's 425), `Left(frame)` reads where the manager placed one. The frame mock's
 attributes follow the Widget API: names are case-insensitive, `SetAttribute` runs `OnAttributeChanged` and
 `SetAttributeNoHandler` does not; `SetForbidden`, `IsForbidden` and `Raise` were added for the manager. Every other spec
 gets retail's attribute API from `wow_mocks.lua` (`UIPanelWindows`, `SetUIPanelAttribute`, the layout frame and its

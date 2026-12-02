@@ -143,6 +143,7 @@ local function stubModules()
   local elements = stubModule("SonataElements")
   override(elements, "DrawItemQuality", function() return false end)
   override(elements, "DrawItemQuest", function() end)
+  override(elements, "DrawItemIcon", function() end)
   override(elements, "EmptySlotArt", function() return nil end)
   override(elements, "DrawFamilyIcon", function() end)
 end
@@ -534,7 +535,7 @@ describe("ItemFrame on Classic clients", function()
   end)
 
   -- Retail's container button keeps its bag and slot through its Initialize (ContainerFrame.lua: SetBagID writes an
-  -- attribute, so the bag ID taints nothing).
+  -- attribute, so the bag ID taints nothing), which takes the container first on live 12.1.7 and Forever: the holder.
   it("points a retail button at a slot through its Initialize", function()
     override(addon, "isRetail", true)
     override(addon, "isForever", false)
@@ -542,10 +543,10 @@ describe("ItemFrame on Classic clients", function()
     local item = itemFrame:Create(ctx)
     local calls = {}
     for _, b in ipairs({ item.button, item:GetDecoration(ctx) }) do
-      b.Initialize = function(me, bag, slot) table.insert(calls, { me, bag, slot }) end
+      b.Initialize = function(me, containerFrame, bag, slot) table.insert(calls, { me, containerFrame, bag, slot }) end
     end
     item:SetSlot(ctx, 2, 5)
-    assert.are.same({ { item.button, 2, 5 }, { item._decoration, 2, 5 } }, calls)
+    assert.are.same({ { item.button, item.frame, 2, 5 }, { item._decoration, item.frame, 2, 5 } }, calls)
     assert.are.equal(2, item.frame:GetID())
   end)
 end)

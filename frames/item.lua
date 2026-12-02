@@ -127,19 +127,19 @@ end
 -- 37x37 slot so they read as an icon and not a slot background.
 local FAMILY_ICON_SIZE = 24
 
--- An empty container slot's art on WoW: Forever 1.60.1.70790, which removed ItemSlotBackgroundCombinedBagsTemplate
--- (Mainline/ContainerFrame.xml) and draws its own empty slots in this atlas
+-- An empty container slot's art on live retail 12.1.7.71235 and WoW: Forever 1.60.1.70790, which removed
+-- ItemSlotBackgroundCombinedBagsTemplate (Mainline/ContainerFrame.xml) and draw their own empty slots in this atlas
 -- (ContainerFrameItemButtonMixin:GetItemButtonBackgroundTexture).
-local FOREVER_EMPTY_SLOT_ATLAS = "bags-item-slot64"
+local EMPTY_SLOT_ATLAS = "bags-item-slot64"
 
--- setIcon draws a decoration's icon with Blizzard's SetItemButtonTexture. On WoW: Forever 1.60.1.70790 that resets the
--- icon's texture coordinates (Mainline/ItemButtonTemplate.lua, SetItemButtonTexture_Base), so the theme's crop is put
--- back after it there.
+-- setIcon draws a decoration's icon with Blizzard's SetItemButtonTexture. On live retail 12.1.7.71235 and WoW: Forever
+-- 1.60.1.70790 that resets the icon's texture coordinates (Mainline/ItemButtonTemplate.lua, SetItemButtonTexture_Base),
+-- so the theme's crop is put back after it there.
 ---@param decoration ItemButton
 ---@param texture number|string
 local function setIcon(decoration, texture)
 	if decoration.SetItemButtonTexture then decoration:SetItemButtonTexture(texture) else SetItemButtonTexture(decoration, texture) end
-	if addon.isForever then
+	if addon.isRetail then
 		elements:DrawItemIcon(decoration)
 	end
 end
@@ -1230,11 +1230,9 @@ function itemFrame:CreateDecoration(item)
 	end
 	button:SetAllPoints()
 
-	if addon.isForever then
+	if addon.isRetail then
 		button.ItemSlotBackground = button:CreateTexture(nil, "BACKGROUND", nil, -6)
-		button.ItemSlotBackground:SetAtlas(FOREVER_EMPTY_SLOT_ATLAS)
-	elseif addon.isRetail then
-		button.ItemSlotBackground = button:CreateTexture(nil, "BACKGROUND", "ItemSlotBackgroundCombinedBagsTemplate", -6)
+		button.ItemSlotBackground:SetAtlas(EMPTY_SLOT_ATLAS)
 	end
 	if button.ItemSlotBackground then
 		button.ItemSlotBackground:SetAllPoints(button)
@@ -1443,10 +1441,10 @@ function itemFrame:_DoCreate(_, bagID)
 	return i
 end
 
--- Blizzard's Initialize sets up a container item button: Initialize(bag, slot) on retail, Initialize(containerFrame,
--- bag, slot) on WoW: Forever (1.60.1.70790), which keeps the container and asks it IsCombinedBagContainer whenever an
--- empty slot's background is drawn. The slot's holder stands in as the container (it is the buttons' parent, which
--- retail's Initialize asks). Classic's buttons have no Initialize.
+-- Blizzard's Initialize sets up a container item button: Initialize(containerFrame, bag, slot) on live retail
+-- (12.1.7.71235) and WoW: Forever (1.60.1.70790), which keeps the container and asks it IsCombinedBagContainer. The
+-- slot's holder stands in as the container: it answers IsCombinedBagContainer false and GetID with the bag. Classic's
+-- buttons have no Initialize.
 ---@param button ItemButton
 ---@param holder Frame
 ---@param bagID number
@@ -1455,10 +1453,8 @@ local function initializeSlotButton(button, holder, bagID, slotID)
 	if not button.Initialize then
 		button:SetID(slotID)
 		button.bagID = bagID
-	elseif addon.isForever then
-		button:Initialize(holder, bagID, slotID)
 	else
-		button:Initialize(bagID, slotID)
+		button:Initialize(holder, bagID, slotID)
 	end
 end
 
