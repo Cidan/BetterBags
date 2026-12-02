@@ -303,10 +303,10 @@ describe("NextSettingsCategories", function()
     -- The category BetterBags gives an item no category takes (Items:BuiltInCategory): the one it shows in, unless the
     -- spec says otherwise (an item shown in a category of yours, in Recent Items or a gear set).
     override(items, "BuiltInCategory", function(_, data) return data.itemInfo.blizzard or data.itemInfo.category end)
-    -- As the real one: a rule that does not parse matches nothing (QueryParser:Query returns nil) and raises no error;
-    -- one that parses can raise as it is evaluated (Search:isRarity on an operator it lacks).
+    -- As the real one: a rule that does not parse matches nothing (QueryParser:Query returns nil) and raises no error.
+    -- No rule the parser accepts raises since issue #1347; "raises" stands for one, for matchesOf's protected call.
     override(search, "Search", function(_, query)
-      if query == "rarity %= rare" then error("Unknown operator: %=") end
+      if query == "raises" then error("evaluation error") end
       if query == "type = consumable" then return matches end
       if query == "ore" then return { ["0_4"] = true } end
       -- As the bags' search box: nothing typed filters nothing.
@@ -1517,7 +1517,7 @@ describe("NextSettingsCategories", function()
       assert.are.equal("Search Results (invalid search)", tab.results:GetText())
       assert.are.same({}, ids(tab.grid))
       typed("ore")
-      typed("rarity %= rare")
+      typed("raises")
       assert.are.equal("Search Results (invalid search)", tab.results:GetText(), "one that raises as it is evaluated")
       assert.are.same({}, ids(tab.grid))
       typed("")

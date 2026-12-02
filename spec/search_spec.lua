@@ -177,6 +177,47 @@ describe("Search", function()
     end)
   end)
 
+  -- ─── Rarity ─────────────────────────────────────────────────────────────────
+
+  -- Issue #1347: rarity %= raised "Unknown operator: %=" from the bag search box, and from every sweep while
+  -- the box or a saved search rule contained it. %= on rarity matches nothing, as on every number field.
+  describe("rarity", function()
+
+    before_each(function()
+      search:Add(MockSearchItem({slotkey = "rare", name = "Rare Ring", quality = 3, itemLevel = 300}))
+      search:Add(MockSearchItem({slotkey = "epic", name = "Epic Sword", quality = 4, itemLevel = 413}))
+    end)
+
+    it("matches nothing for %=, given a number or a quality's name, as on a number field", function()
+      for _, query in ipairs({ "rarity %= 3", "rarity %= rare", "rarity %= RARE", 'rarity %= "rare"', "level %= 300" }) do
+        assert.are.same({}, search:Search(query), query)
+      end
+    end)
+
+    it("matches nothing for a bare !, as on a number field", function()
+      for _, query in ipairs({ "rarity ! 3", "rarity !rare", "level ! 300" }) do
+        assert.are.same({}, search:Search(query), query)
+      end
+    end)
+
+    it("reads rarity %= inside a larger query as a part that matches nothing", function()
+      assert.are.same({ epic = true }, search:Search("rarity %= 3 OR name = epic"))
+      assert.are.same({}, search:Search("rarity %= 3 AND name = epic"))
+      assert.are.same({ rare = true, epic = true }, search:Search("NOT rarity %= 3"))
+    end)
+
+    it("compares rarity with every other operator, by a number or a quality's name", function()
+      assert.are.same({ rare = true }, search:Search("rarity = 3"))
+      assert.are.same({ rare = true }, search:Search("rarity == rare"))
+      assert.are.same({ epic = true }, search:Search("rarity != rare"))
+      assert.are.same({ epic = true }, search:Search("rarity ~= 3"))
+      assert.are.same({ rare = true, epic = true }, search:Search("rarity >= rare"))
+      assert.are.same({ epic = true }, search:Search("rarity > 3"))
+      assert.are.same({ rare = true }, search:Search("rarity <= rare"))
+      assert.are.same({ rare = true }, search:Search("rarity < epic"))
+    end)
+  end)
+
   -- ─── Negation ───────────────────────────────────────────────────────────────
 
   -- A NOT or a != matches every indexed item the negated part does not: on its own, inside an OR,

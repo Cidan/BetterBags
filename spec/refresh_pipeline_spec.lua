@@ -2160,6 +2160,23 @@ describe("Refresh pipeline (ProcessRefresh) data-phase correctness", function()
     assert.equal("Searchy", slotInfo.itemsBySlotKey["0_1"].itemInfo.category)
   end)
 
+  -- Issue #1347: Phase 8 runs the search box's text and every search category's rule, and rarity %= raised
+  -- "Unknown operator: %=", so each sweep failed before it committed and a looted item was not shown.
+  it("commits a sweep whose search text and search rule compare rarity with %=", function()
+    mockContainer[0] = { { itemID = 101, guid = "guid-101", count = 1 } }
+    refreshBackpack()
+    override(categories, "GetSortedSearchCategories", function()
+      return { { name = "Rule", enabled = { [const.BAG_KIND.BACKPACK] = true }, priority = 1,
+        searchCategory = { query = "rarity %= 1", groupBy = const.SEARCH_CATEGORY_GROUP_BY.NONE } } }
+    end)
+    searchText = "rarity %= 1"
+    mockContainer[0] = { { itemID = 101, guid = "guid-101", count = 1 }, { itemID = 201, guid = "guid-201", count = 1 } }
+    local slotInfo = refreshBackpack()
+    assert.is_not_nil(slotInfo.itemsBySlotKey["0_2"], "the looted item is committed")
+    assert.is_false(slotInfo.itemsBySlotKey["0_2"].isSearchResult, "the search matches nothing")
+    assert.is_nil(items:GetSearchCategory(const.BAG_KIND.BACKPACK, "0_2"), "the rule matches nothing")
+  end)
+
   -- Asked: an item you add to a category by hand stays in it, whatever the order of the categories
   -- (category-lifecycle.md §7). A plugin's item lists still compete with rules by the order.
   it("keeps an item added by hand to a category of yours there, even with a rule's category above it", function()

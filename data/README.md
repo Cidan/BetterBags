@@ -156,7 +156,7 @@ Provides a powerful full-text search engine with query parsing capabilities.
   - `=` (equals)
   - `!=` (not equals)
   - `>`, `<`, `>=`, `<=` (comparisons)
-  - `%=` (contains/partial match)
+  - `%=` (substring match on text fields; matches nothing on number fields, rarity included)
 - **Logical Operators**: AND, OR, NOT
 - **N-gram Indexing**: Fast prefix searching (except the `tooltip` index, which stores full text only; `=`/`!=` on it are substring matches)
 - **Interval Trees**: Efficient number range queries

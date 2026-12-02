@@ -284,8 +284,8 @@ items listed only while the bank is open are kept by design, quickfind.md §3; t
 right-click, which no bank view could reach, was removed, #1358, patterns-state.md; Flash Stacks, which nothing read,
 was removed with its section of the recent-items article, #1350, next-settings.md; a search rule with a syntax mistake,
 which showed 0 results and could be applied, shows "invalid search" and cannot be applied, #1348,
-next-settings-categories.md §5, and the categories article's Rule Tab says so): a double click on the vendor's red destroy card destroys two stacks; `rarity %= x` raises "Unknown
-operator"; New Profile makes the new profile active before asking, so
+next-settings-categories.md §5, and the categories article's Rule Tab says so; `rarity %= x` raising "Unknown
+operator" was fixed, #1347, search-indexing.md §5): a double click on the vendor's red destroy card destroys two stacks; New Profile makes the new profile active before asking, so
 Cancel leaves the character on it, and Copy Profile switches whichever button is chosen; Masque follows the classic Bag Theme even in BetterBags Next, where that setting is not shown; the gamepad
 radial's Character entry does not reopen a BetterBags backpack B closed; `keyring.md` leaves out The Burning Crusade
 Anniversary, which shows the keyring; in the classic bags a search typed in the box never reaches the Recent Items

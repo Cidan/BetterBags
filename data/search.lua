@@ -1152,6 +1152,8 @@ function search:isFullTextMatch(name, value)
   return results
 end
 
+-- isRarity compares rarity by a number or a quality's name. Any other operator (%=, a bare !) matches nothing, as
+-- on every number field: a query is evaluated on every keystroke and every sweep, so it must never raise.
 ---@private
 ---@param operator string
 ---@param value string|number
@@ -1170,9 +1172,8 @@ function search:isRarity(operator, value)
       return self:isGreater('rarity', value)
     elseif operator == "<" then
       return self:isLess('rarity', value)
-    else
-      error("Unknown operator: " .. operator)
     end
+    return {}
   end
   local rarity = const.ITEM_QUALITY_TO_ENUM[value] --[[@as ItemQuality]]
   if not rarity then return {} end
@@ -1188,9 +1189,8 @@ function search:isRarity(operator, value)
     return self:isGreater('rarity', rarity)
   elseif operator == "<" then
     return self:isLess('rarity', rarity)
-  else
-    error("Unknown operator: " .. operator)
   end
+  return {}
 end
 
 ---@param node QueryNode
