@@ -709,14 +709,6 @@ function itemFrame.itemProto:SetItemFromData(ctx, data)
 	end
 	self:UpdateCount(ctx, data)
 	--self:SetLock(data.itemInfo.isLocked)
-	if addon.isRetail then
-		if self.button.UpdateExtended then
-			self.button:UpdateExtended()
-		end
-		if decoration.UpdateExtended then
-			decoration:UpdateExtended()
-		end
-	end
 	if decoration.UpdateQuestItem then decoration:UpdateQuestItem(isQuestItem, questID, isActive) end
 	elements:DrawItemQuest(decoration, questInfo)
 	if self.staticData then
@@ -1027,14 +1019,6 @@ function itemFrame.itemProto:SetFreeSlots(ctx, data, count, nocount)
 	self.ilvlText:SetText("")
 	self.ilvlText:Hide()
 	decoration.UpgradeIcon:SetShown(false)
-	if addon.isRetail then
-		if self.button.UpdateExtended then
-			self.button:UpdateExtended()
-		end
-		if decoration.UpdateExtended then
-			decoration:UpdateExtended()
-		end
-	end
 
 	self.freeSlotName = data.itemInfo and data.itemInfo.emptySlotName or ""
 
@@ -1337,14 +1321,13 @@ function itemFrame:_DoCreate(_, bagID)
 
 	-- Hidden until a draw shows it inside a bag window, before the Blizzard buttons exist: they
 	-- react to being visible (the enchant event and the item context callback), so a slot that
-	-- is never drawn must never be visible, with the bags open or closed. Blizzard's Initialize
+	-- is never drawn must never be visible, with the bags open or closed. initializeSlotButton
 	-- shows the buttons themselves; this holder keeps them from being visible.
 	local parent = CreateFrame("Frame", name .. "parent")
 	parent:Hide()
 	-- Its full draws draw it without the client's sharpening; the bag it is drawn in leaves it out of its walk.
 	texels:DrawsItself(parent)
 	parent:SetID(bagID)
-	parent.IsCombinedBagContainer = function() return false end
 
 	---@class ItemButton
 	local button = CreateFrame("ItemButton", name, parent, "ContainerFrameItemButtonTemplate")
@@ -1441,20 +1424,21 @@ function itemFrame:_DoCreate(_, bagID)
 	return i
 end
 
--- Blizzard's Initialize sets up a container item button: Initialize(containerFrame, bag, slot) on live retail
--- (12.1.7.71235) and WoW: Forever (1.60.1.70790), which keeps the container and asks it IsCombinedBagContainer. The
--- slot's holder stands in as the container: it answers IsCombinedBagContainer false and GetID with the bag. Classic's
--- buttons have no Initialize.
+-- Retail's buttons are set up as Blizzard's Initialize(containerFrame, bag, slot) does, without calling it: its
+-- UpdateExtended writes self.isExtended, which live 12.1.7's OnClick reads before UseContainerItem, so written from
+-- addon code it taints every click (issue #1420). SetBagID goes through an attribute and taints nothing. No container
+-- is kept, so IsCombined() returns nil. Classic's buttons have no Initialize.
 ---@param button ItemButton
----@param holder Frame
 ---@param bagID number
 ---@param slotID number
-local function initializeSlotButton(button, holder, bagID, slotID)
+local function initializeSlotButton(button, bagID, slotID)
 	if not button.Initialize then
 		button:SetID(slotID)
 		button.bagID = bagID
 	else
-		button:Initialize(holder, bagID, slotID)
+		button:SetBagID(bagID)
+		button:SetID(slotID)
+		button:Show()
 	end
 end
 
@@ -1466,8 +1450,8 @@ end
 ---@param slotID number
 function itemFrame.itemProto:SetSlot(ctx, bagID, slotID)
 	self.frame:SetID(bagID)
-	initializeSlotButton(self.button, self.frame, bagID, slotID)
-	initializeSlotButton(self:GetDecoration(ctx), self.frame, bagID, slotID)
+	initializeSlotButton(self.button, bagID, slotID)
+	initializeSlotButton(self:GetDecoration(ctx), bagID, slotID)
 end
 
 ---@param ctx Context
@@ -1485,8 +1469,8 @@ function itemFrame:GetButton(ctx, slotkey)
 		slotID = tonumber(slotID)
 		local item = self:Create(ctx, bagID)
 		-- Assign physical slot ID and bag ID exactly once on creation
-		initializeSlotButton(item.button, item.frame, bagID, slotID)
-		initializeSlotButton(item:GetDecoration(ctx), item.frame, bagID, slotID)
+		initializeSlotButton(item.button, bagID, slotID)
+		initializeSlotButton(item:GetDecoration(ctx), bagID, slotID)
 		item.slotkey = slotkey
 
 		self.buttonsBySlotkey[slotkey] = item

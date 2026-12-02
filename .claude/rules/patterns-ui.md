@@ -104,12 +104,12 @@ self.activeItems = setmetatable({}, { __mode = "k" })
 ## WoW UI Parent Frame Pattern & Blizzard Mixin Contracts
 
 ### Parent-less Frames Trigger Nil Pointer Crashes in Blizzard Mixins
-**Problem**: Parentless frames (e.g. `CreateFrame(type, name, nil, template)`) will crash if Blizzard's native initialization mixin calls `self:GetParent():SomeMethod()` (such as `self:GetParent():IsCombinedBagContainer()` inside `ContainerFrameItemButtonMixin:Initialize`).
+**Problem**: Parentless frames (e.g. `CreateFrame(type, name, nil, template)`) will crash if Blizzard's native initialization mixin calls `self:GetParent():SomeMethod()` (such as `self:GetParent():IsCombinedBagContainer()` inside retail 12.1.5's `ContainerFrameItemButtonMixin:Initialize`; BetterBags no longer calls `Initialize`, patterns-taint.md).
 **Solution**: Always ensure that secure or template frames have a valid, unique parent frame on creation.
 
 ### One Unique Parent Frame Per Item Button
 **Problem**: If multiple item buttons share the same parent frame, layout engines that position the parent frame (e.g. setting `item.frame:SetPoint(...)`) will stack all elements on top of each other and hide/wipe them together.
-**Solution**: Create a dedicated, unique unsecure parent frame per physical item button, configure it with the correct ID/attributes, and implement fallback methods (like `IsCombinedBagContainer()`) natively on that parent frame to safely bypass Blizzard's native checks without secure attribute taint.
+**Solution**: Create a dedicated, unique unsecure parent frame per physical item button, and configure it with the correct ID (`GetBagID` falls back to the parent's ID). Fallback methods for a Blizzard method to call on the parent (the holder's `IsCombinedBagContainer()`, which 12.1.5's `Initialize` asked) are removed once no Blizzard code calls them.
 
 ## Shared Static Frames: Claim, Then Sweep
 
@@ -165,7 +165,7 @@ self.activeItems = setmetatable({}, { __mode = "k" })
 **Solution**: save only when `userInput` is true; paths that move the slider for the user from code (a typed number box) call the setter themselves, and only when the value changed. Keep spec mocks faithful: `SetValue` must fire `OnValueChanged` with `userInput` false, or the bug is invisible in tests. See `.claude/rules/refresh-scheduler.md` §9.
 
 ## Pre-Made Blizzard Buttons Must Be Hidden Until Used
-**Problem**: Blizzard's templates do work when a frame becomes visible: `ContainerFrameItemButtonTemplate` subscribes to `ENCHANT_SPELL_COMPLETED` in its `OnShow` and to the item context callback in its intrinsic `PostOnShow`, and `ContainerFrameItemButtonMixin:Initialize` shows the button itself. A frame with no parent that is shown counts as visible even when it has no anchor and never appears on screen. BetterBags made every slot at login under a shown, unparented holder, so about 2,700 item buttons were visible to the game with the bags closed; Evokers casting Dream Breath in raids and Mythic+ stuttered, and the profiler saw nothing, because the work ran in Blizzard's handlers on our frames.
+**Problem**: Blizzard's templates do work when a frame becomes visible: `ContainerFrameItemButtonTemplate` subscribes to `ENCHANT_SPELL_COMPLETED` in its `OnShow` and to the item context callback in its intrinsic `PostOnShow`, and `initializeSlotButton` shows the button itself, as `ContainerFrameItemButtonMixin:Initialize` does. A frame with no parent that is shown counts as visible even when it has no anchor and never appears on screen. BetterBags made every slot at login under a shown, unparented holder, so about 2,700 item buttons were visible to the game with the bags closed; Evokers casting Dream Breath in raids and Mythic+ stuttered, and the profiler saw nothing, because the work ran in Blizzard's handlers on our frames.
 **Solution**: create the holder hidden, before the template frames inside it (`itemFrame:_DoCreate`), so only the draw pass ever shows a button and the bag window's visibility hides it again (`.claude/rules/item-drawing.md` §7, "Hidden until drawn"). Any pool of pre-made frames from a Blizzard template belongs under a hidden parent until it is used. When BetterBags is suspected but measures near zero, look for Blizzard template code running on frames BetterBags created.
 
 ## SetPoint Takes Both Offsets or Neither

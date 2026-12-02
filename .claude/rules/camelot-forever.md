@@ -278,7 +278,7 @@ reagent bag). Coverage: `spec/core/constants_spec.lua` ("keyring (Forever only)"
 empty slot of the kind is a button, and `IncludeBagInFreeSpace` (`data/items.lua`) let the
 keyring's through: a Forever screenshot showed 32 free slots for the keyring, each saying "1 slot
 free", the first 4 plain and the other 28 under a padlock. The padlock is Blizzard's:
-`SetFreeSlots` runs `ContainerFrameItemButtonMixin:UpdateExtended` (retail code, so on Forever),
+`SetFreeSlots` ran `ContainerFrameItemButtonMixin:UpdateExtended` (retail code, so on Forever; removed in §11f),
 which marks a slot past `ContainerFrame_GetContainerNumSlots(bag)` as an "extended" slot, shows
 `ContainerFrameExtendedItemButtonTemplate` (the `Bags-padlock-authenticator` atlas) and turns the
 mouse off; for the keyring that count is `GetKeyRingSize()`
@@ -476,12 +476,13 @@ a button's texture is set to none. The old `Initialize`'s combined-bags backgrou
   self:SetID(id))`, from `itemFrame:GetButton` in `itemFrame:OnEnable` at login. BetterBags called
   `Initialize(bagID, slotID)`: the bag went into `containerFrame`, the slot into `bag`, and `SetID` got nil, on the first
   backpack slot, so no item button was made.
-- **The fix** (`initializeSlotButton`, `frames/item.lua`): Blizzard's `Initialize` still runs, for the clickable
-  button and the decoration (asked: letting Blizzard's code run, which is sensitive to taint, rather than doing its work
-  ourselves). Every button that has `Initialize` (live retail 12.1.7 and Forever) is handed the slot's holder
-  (`item.frame`), the buttons' parent, as the container: the holder already answers `IsCombinedBagContainer` false and
-  `GetID` with the bag, the two things retail 12.1.5's `Initialize` asked its parent. Classic's buttons, which have no
-  `Initialize`, get `SetID` and `bagID`.
+- **The fix** (`initializeSlotButton`, `frames/item.lua`): at first Blizzard's `Initialize` ran for the clickable button
+  and the decoration, handed the slot's holder (`item.frame`) as the container (asked: letting Blizzard's code run
+  rather than doing its work ourselves). Since issue #1420 (§11f) it no longer runs: its `UpdateExtended` writes
+  `isExtended`, which live 12.1.7's `OnClick` reads before `UseContainerItem`, so calling it from addon code tainted
+  every click. Every button that has `Initialize` (live retail 12.1.7 and Forever) gets `SetBagID`, `SetID` and `Show`
+  and keeps no container, so `IsCombined()` returns nil and both clients draw `bags-item-slot64`. Classic's buttons, which
+  have no `Initialize`, get `SetID` and `bagID`.
 - **Forever only at first, as asked; live retail since 12.1.7** (§11e).
 - **The mock** (`spec/helpers/wow_mocks.lua`): item buttons have 12.1.7's and 70790's `Initialize`, `IsCombined` and
   `GetItemButtonBackgroundTexture`, and `ShouldUseBagIconForEmptySlot` returning false (Mainline);
@@ -490,9 +491,9 @@ a button's texture is set to none. The old `Initialize`'s combined-bags backgrou
   The mock's `SetID` raises the client's error for a missing id (`SimpleFrameAPIDocumentation`: `id` is a number, not
   nilable).
 
-Coverage: `spec/frames/item_spec.lua` ("setting up a slot's buttons (Blizzard's Initialize)", on live retail and on WoW:
-Forever: every slot's buttons at login, the holder as both buttons' container and not combined),
-`spec/frames/item_classic_spec.lua` ("points a retail button at a slot through its Initialize": the holder first), and on
+Coverage: `spec/frames/item_spec.lua` ("setting up a slot's buttons (without Blizzard's Initialize)", on live retail and
+on WoW: Forever: every slot's buttons at login, both buttons with no container and not combined),
+`spec/frames/item_classic_spec.lua` ("points a retail button at a slot without its Initialize"), and on
 the whole addon every start (`spec/integration/bag_switch_spec.lua`, `spec/integration/empty_slot_spec.lua`), which
 failed with the reported error before each fix. Mutation-tested (§11e).
 
@@ -565,8 +566,8 @@ self:SetID(id))` from `initializeSlotButton` in `itemFrame:OnEnable`, §11a's fa
 difference from Forever: Mainline's `ShouldUseBagIconForEmptySlot` returns false, where Forever's `Camelot/
 ContainerFrame.lua` returns `IsCombined()`; the holder answers not combined, so both draw `bags-item-slot64`.
 
-- **The fix:** §11a-c's gates went from `addon.isForever` to the client's own shape: `initializeSlotButton` hands the
-  holder to any `Initialize`, and the empty slot atlas and the crop apply on `addon.isRetail`. Retail 12.1.5's branches
+- **The fix:** §11a-c's gates went from `addon.isForever` to the client's own shape: `initializeSlotButton` handed the
+  holder to any `Initialize` (no `Initialize` runs since §11f), and the empty slot atlas and the crop apply on `addon.isRetail`. Retail 12.1.5's branches
   (the two-argument `Initialize`, the template, the guild bank's `UI-Bag-Components`) were removed: no client has them.
   Tested in game on live 12.1.7 by the user on 2026-12-01: the bags load and work (PR #1416).
 - **Checked for more** (UI source, `origin/ptr2` 12.1.5.70340 against `origin/live` 12.1.7.71235): of the Blizzard
@@ -589,6 +590,50 @@ ContainerFrame.lua` returns `IsCombined()`; the holder answers not combined, so 
   `ContainerFrameItemButtonMixin`'s methods, which a plain `ItemButton` (bag slot, guild bank) does not have.
 - Mutation-tested: six mutations, each caught by the specs above (the two-argument `Initialize` off Forever, the crop,
   the decoration's template, the bag button's atlas, the guild button's crop and atlas, each put back to Forever only).
+
+### 11f. Live retail 12.1.7 (71240) reads `isExtended` on every click (issue #1420)
+
+Reported 2026-12-02 on v0.9.6: no item could be used from the bags; every right click raised `[ADDON_ACTION_FORBIDDEN]
+AddOn 'BetterBags' tried to call the protected function 'UseContainerItem()'` from `ContainerFrameItemButton_OnClick`
+(`ContainerFrame.lua:1604`). The reporter confirmed in game that `issecurevariable(button, "isExtended")` returned
+`false, "BetterBags"`.
+
+- **Cause** (UI source, `origin/live` 12.1.7.71240 against `origin/ptr2` 12.1.5.70340 and `origin/forever`
+  1.60.1.71139): 12.1.7's `ContainerFrameItemButtonMixin:OnClick` (1678-1698) begins with `if self:IsExtended() and
+  InputUtil.IsGamepadUIEnabled() then`; `IsExtended()` reads `self.isExtended`. 12.1.5's and Forever's `OnClick` do not
+  read it. `SetIsExtended` writes the field, from `UpdateExtended`, which `Initialize` calls (1885-1892). BetterBags
+  called `Initialize` from addon code at login (§11a) and `UpdateExtended` on both buttons on every item and free-slot
+  draw (`SetItemFromData`, `SetFreeSlots`, added by #993), so the field was always addon-tainted and reading it tainted
+  the click. The rest of the click path changed only in Blizzard's own calls (`ItemButtonUtil.MarkItemSelectionFromBag`,
+  `C_GameRules.IsGameRuleActive`, an `EventRegistry` event after the use); `OnModifiedClick`, `OnDragStart`,
+  `OnReceiveDrag`, `SetBagID`, `GetBagID` and `OnAttributeChanged` are unchanged.
+- **The report's proposed fix was incomplete:** it named `Initialize` only; the draws' `UpdateExtended` writes the same
+  field.
+- **The fix:** `initializeSlotButton` does `Initialize`'s work without `UpdateExtended` and without a container (§11a),
+  and the draws no longer call `UpdateExtended`. `isExtended` is never written, so `IsExtended()` returns false without
+  taint (patterns-taint.md). The holder's `IsCombinedBagContainer` stand-in is gone: nothing calls
+  `GetParent():IsCombinedBagContainer()` on live or Forever, and with no container `IsCombined()` asks nothing.
+- **What `UpdateExtended` did, and why nothing replaces it:** it padlocks a slot past
+  `ContainerFrame_GetContainerNumSlots(bag)` (`ContainerFrameExtendedItemButtonTemplate`, mouse off). BetterBags draws
+  only slots that exist (`items:Harvest` reads `C_Container.GetContainerNumSlots`, and only the keyring's
+  `GetKeyRingSize()` slots, keyring.md §1), so no drawn slot is extended. #993 added the draw-time calls only to undo
+  the padlock `Initialize` put on bank slots at login, when `GetContainerNumSlots` returns 0 for the closed bank; with no
+  `Initialize`, no slot is padlocked at login. The 4 padlocked backpack slots of an account without an authenticator
+  are in Blizzard's bags only; BetterBags never drew them.
+- **Forever too** (the same `button.Initialize` gate): Forever's `OnClick` does not read `isExtended`, so Forever was
+  not broken, and nothing there needs the field either.
+
+Coverage: `spec/frames/item_spec.lua` ("gives both their bag and slot, shows them, and writes neither the extended
+state nor a container", "draws an item and a free slot without writing the clickable button's extended state", on live
+retail and on Forever; "calls UpdateExtended on neither self.button nor the decoration during SetItemFromData" and
+"during SetFreeSlots"), `spec/frames/item_classic_spec.lua` ("points a retail button at a slot without its
+Initialize"); each failed before the fix. The bug review found two assertions that passed whatever the code did, both
+fixed in the mock from Blizzard's source (`spec/helpers/wow_mocks.lua`): `ContainerFrameItemButtonTemplate` is created
+hidden, as its XML declares on every client, so the setup's `Show` is tested; and `SetBagID` writes the `bagid`
+attribute, which the template's `OnAttributeChanged` stores as `bagID`, so the specs assert the attribute and a `bagID`
+written from addon code fails them. Mutation-tested: `Initialize` called, `UpdateExtended` in either draw on either
+button, `isExtended` or `containerFrame` written, `SetID`, `Show` or `SetBagID` removed; each is caught. Not tested in
+game here.
 
 ## 12. Still pending (not yet done)
 

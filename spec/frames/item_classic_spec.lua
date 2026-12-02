@@ -534,20 +534,32 @@ describe("ItemFrame on Classic clients", function()
     assert.are.equal(3, item._decoration:GetID())
   end)
 
-  -- Retail's container button keeps its bag and slot through its Initialize (ContainerFrame.lua: SetBagID writes an
-  -- attribute, so the bag ID taints nothing), which takes the container first on live 12.1.7 and Forever: the holder.
-  it("points a retail button at a slot through its Initialize", function()
+  -- Retail's container button keeps its bag through SetBagID (ContainerFrame.lua: an attribute, so the bag ID taints
+  -- nothing) and its slot through SetID, never through Initialize, whose UpdateExtended writes isExtended, which live
+  -- 12.1.7's OnClick reads before UseContainerItem (issue #1420).
+  it("points a retail button at a slot without its Initialize", function()
     override(addon, "isRetail", true)
     override(addon, "isForever", false)
     local ctx = context:New("retail_set_slot")
     local item = itemFrame:Create(ctx)
     local calls = {}
-    for _, b in ipairs({ item.button, item:GetDecoration(ctx) }) do
-      b.Initialize = function(me, containerFrame, bag, slot) table.insert(calls, { me, containerFrame, bag, slot }) end
+    -- The decoration made here is Classic's; retail's carries ContainerFrameItemButtonMixin's SetBagID and GetBagID.
+    local decoration = item:GetDecoration(ctx)
+    decoration.SetBagID = function(me, id) me.bagID = id end
+    decoration.GetBagID = function(me) return me.bagID end
+    for _, b in ipairs({ item.button, decoration }) do
+      b.Initialize = function(me) table.insert(calls, me) end
     end
     item:SetSlot(ctx, 2, 5)
-    assert.are.same({ { item.button, item.frame, 2, 5 }, { item._decoration, item.frame, 2, 5 } }, calls)
+    assert.are.same({}, calls)
     assert.are.equal(2, item.frame:GetID())
+    assert.are.equal(2, item.button:GetAttribute("bagid"))
+    for _, b in ipairs({ item.button, item._decoration }) do
+      assert.are.equal(5, b:GetID())
+      assert.are.equal(2, b:GetBagID())
+      assert.is_true(b:IsShown())
+      assert.is_nil(rawget(b, "isExtended"))
+    end
   end)
 end)
 

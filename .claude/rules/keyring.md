@@ -32,7 +32,7 @@ keyring. Every key is in one of those slots. Blizzard's bags show the keyring th
 (`ContainerFrame_GetContainerNumSlots` returns it for `KEYRING_CONTAINER`), and its item buttons padlock a slot past it
 (`ContainerFrameItemButtonMixin:UpdateExtended`, `ContainerFrameExtendedItemButtonTemplate`, mouse off).
 
-BetterBags' item buttons run that same `UpdateExtended`, so Show Bags (every slot of a bag in place) drew the keyring
+BetterBags' item buttons ran that same `UpdateExtended` (no longer, since issue #1420: camelot-forever.md §11f), so Show Bags (every slot of a bag in place) drew the keyring
 as its open slots and then 28 padlocked ones (reported on Forever, with a screenshot; asked: "for keyring, don't show
 locked slots, just the empty slots (and full slots) that are enabled by the game"). `items:Harvest` now reads the
 keyring's first `GetKeyRingSize()` slots and no others, so nothing past them is an item, an empty slot or a button
@@ -44,8 +44,8 @@ in any view.
   only the other bags' committed items, `RunRefresh`). A read not targeted at the keyring reads it whole again.
 - The free space count was already without the keyring, and stays so.
 - **Left as they are** (found in review): a key taken out in the frame between the harvest and its commit (`RunRefresh`
-  yields once) can show the slots past the new size padlocked until the keyring's own read lands a moment later;
-  they were padlocked all the time before. And `GetKeyRingSize` counts a key only where
+  yields once) can show the slots past the new size as empty slots until the keyring's own read lands a moment later
+  (padlocked before issue #1420, when BetterBags still ran `UpdateExtended`). And `GetKeyRingSize` counts a key only where
   `C_Container.GetContainerItemInfo` answers, while the harvest reads `GetContainerItemID`: a slot with an ID and no
   info would be left out, as Blizzard's own bags leave it out. The client has never been seen to answer that way.
 

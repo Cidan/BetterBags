@@ -363,10 +363,10 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
     assert.equal(item.slotkey, "Container")
   end)
 
-  -- Blizzard's Initialize sets up a slot's button and its decoration: Initialize(containerFrame, bag, slot) on live
-  -- retail 12.1.7.71235 and WoW: Forever 1.60.1.70790 (Mainline/ContainerFrame.lua), which keeps the container and asks
-  -- it whether it is combined (Forever's Camelot/ContainerFrame.lua: an empty slot's background follows it).
-  describe("setting up a slot's buttons (Blizzard's Initialize)", function()
+  -- A slot's button and its decoration are set up as Blizzard's Initialize(containerFrame, bag, slot) does on live
+  -- retail 12.1.7 and WoW: Forever 1.60.1.70790 (Mainline/ContainerFrame.lua), without its extended state or container
+  -- (Forever's Camelot/ContainerFrame.lua: an empty slot's background follows IsCombined()).
+  describe("setting up a slot's buttons (without Blizzard's Initialize)", function()
     after_each(function()
       _G.__mockContainerItemButtons("live")
       addon.isForever = false
@@ -401,16 +401,39 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
           end
         end)
 
-        it("gives both their bag and slot, and the slot's holder as their container, which is not combined", function()
+        -- Issue #1420, live 12.1.7.71240: "AddOn 'BetterBags' tried to call the protected function
+        -- 'UseContainerItem()'" on every right click. 12.1.7's OnClick reads IsExtended() (self.isExtended) before
+        -- anything else; Initialize and UpdateExtended write it, and written from addon code it taints the click.
+        it("gives both their bag and slot, shows them, and writes neither the extended state nor a container", function()
           itemFrame.CreateDecoration = realCreateDecoration
           local item = itemFrame:GetButton(ctx:New(client.mock), "1_7")
           for _, button in ipairs(buttonsOf(item)) do
             assert.equal(7, button:GetID())
             assert.equal(1, button:GetBagID())
-            assert.equal(item.frame, button.containerFrame)
-            assert.is_false(button:IsCombined())
+            -- Through the attribute (SetBagID), not a bagID written from addon code: GetBagID reads it on the click.
+            assert.equal(1, button:GetAttribute("bagid"))
+            assert.is_true(button:IsShown())
+            assert.is_nil(rawget(button, "isExtended"))
+            assert.is_false(button:IsExtended())
+            assert.is_nil(rawget(button, "containerFrame"))
+            assert.is_falsy(button:IsCombined())
             assert.same({ "bags-item-slot64", true }, { button:GetItemButtonBackgroundTexture() })
           end
+        end)
+
+        it("draws an item and a free slot without writing the clickable button's extended state", function()
+          local btnCtx = ctx:New(client.mock)
+          local item = itemFrame:GetButton(btnCtx, "0_9")
+          item:SetItemFromData(btnCtx, {
+            slotkey = "0_9", bagid = 0, slotid = 9, isItemEmpty = false,
+            questInfo = { isQuestItem = false, isActive = false }, containerInfo = {},
+            itemInfo = { itemID = 1, itemIcon = 7, itemQuality = 3, itemLink = "item:1", currentItemCount = 1, classID = 0,
+              currentItemLevel = 1 },
+          })
+          assert.is_nil(rawget(item.button, "isExtended"), "after an item draw")
+          item:SetFreeSlots(btnCtx, { bagid = 0, slotid = 9, slotkey = "0_9", itemInfo = { emptySlotName = "Bag" } }, 1)
+          assert.is_nil(rawget(item.button, "isExtended"), "after a free slot draw")
+          assert.is_false(item.button:IsExtended())
         end)
 
         -- Reported on 1.60.1.70790: "BetterBagsItemButton50Decoration:CreateTexture(): Couldn't find inherited node
@@ -545,7 +568,7 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
         count = count + 1
         assert.is_false(item.frame:IsShown(), slotkey)
         assert.is_nil(item.frame:GetParent(), slotkey)
-        -- Blizzard's Initialize shows the button itself; its hidden holder keeps it from being visible.
+        -- initializeSlotButton shows the button itself; its hidden holder keeps it from being visible.
         assert.is_true(item.button:IsShown(), slotkey)
         assert.is_false(item.button:IsVisible(), slotkey)
       end
@@ -684,8 +707,6 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
     assert.not_equal(item.frame, item.button)
     assert.equal(item.button:GetParent(), item.frame)
     assert.equal(item.frame:GetID(), 0)
-    assert.is_function(item.frame.IsCombinedBagContainer)
-    assert.is_false(item.frame:IsCombinedBagContainer())
   end)
 
   it("should clamp frame level to 0 and not throw an error after the fix", function()
@@ -733,7 +754,10 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
     assert.equal(item._decoration._frameLevel, 0)
   end)
 
-  it("should call UpdateExtended on both self.button and decoration during SetItemFromData", function()
+  -- UpdateExtended writes isExtended, which live 12.1.7's OnClick reads before UseContainerItem: called from addon
+  -- code, it taints every click (issue #1420). A slot BetterBags draws exists, so it is never an extended slot.
+  it("calls UpdateExtended on neither self.button nor the decoration during SetItemFromData", function()
+    assert.is_true(addon.isRetail)
     local btnCtx = ctx:New("test_update_extended_set_item")
     local item = itemFrame:GetButton(btnCtx, "0_3")
 
@@ -781,12 +805,12 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
 
     item:SetItemFromData(btnCtx, itemData)
 
-    -- Assert that UpdateExtended was called on both
-    assert.equal(1, buttonUpdateExtendedCalled, "button:UpdateExtended was not called on SetItemFromData")
-    assert.equal(1, decUpdateExtendedCalled, "decoration:UpdateExtended was not called on SetItemFromData")
+    assert.equal(0, buttonUpdateExtendedCalled, "button:UpdateExtended was called on SetItemFromData")
+    assert.equal(0, decUpdateExtendedCalled, "decoration:UpdateExtended was called on SetItemFromData")
   end)
 
-  it("should call UpdateExtended on both self.button and decoration during SetFreeSlots", function()
+  it("calls UpdateExtended on neither self.button nor the decoration during SetFreeSlots", function()
+    assert.is_true(addon.isRetail)
     local btnCtx = ctx:New("test_update_extended_free_slots")
     local item = itemFrame:GetButton(btnCtx, "0_4")
 
@@ -812,9 +836,8 @@ describe("ItemFrame Static Buttons and Parent Removal Tests", function()
     }
     item:SetFreeSlots(btnCtx, itemData, 1, false)
 
-    -- Assert that UpdateExtended was called on both
-    assert.equal(1, buttonUpdateExtendedCalled, "button:UpdateExtended was not called on SetFreeSlots")
-    assert.equal(1, decUpdateExtendedCalled, "decoration:UpdateExtended was not called on SetFreeSlots")
+    assert.equal(0, buttonUpdateExtendedCalled, "button:UpdateExtended was called on SetFreeSlots")
+    assert.equal(0, decUpdateExtendedCalled, "decoration:UpdateExtended was called on SetFreeSlots")
   end)
 
   it("should preserve the slotkey when Wipe or ClearItem is called", function()

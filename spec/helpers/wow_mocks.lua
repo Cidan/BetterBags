@@ -1785,8 +1785,18 @@ end
 
 
 function ItemButtonMethods.SetHasItem() end
+-- ContainerFrameItemButtonMixin (Mainline/ContainerFrame.lua 1852-1871): SetBagID writes the bag through the "bagid"
+-- attribute ("Prevent bagID from tainting all interaction with items through attributes"), and the template's
+-- OnAttributeChanged stores it as bagID.
 function ItemButtonMethods:SetBagID(id)
-  self.bagID = id
+  if self.bagID ~= id then
+    self:SetAttribute("bagid", id)
+  end
+end
+function ItemButtonMethods:OnAttributeChanged(name, value)
+  if name == "bagid" then
+    self.bagID = value
+  end
 end
 function ItemButtonMethods:GetBagID()
   return self.bagID or (self:GetParent() and self:GetParent():GetID() or nil)
@@ -1984,6 +1994,15 @@ _G.__mockTemplates = _G.__mockTemplates or {}
 
 _G.__mockTemplates.ItemButtonTemplate = function(frame)
   _G.__mockItemButtonParts(frame, false)
+end
+
+-- ContainerFrameItemButtonTemplate is hidden="true" on every client (Mainline/ContainerFrame.xml:79, and the Classic
+-- clients' ContainerFrame.xml); retail's wires OnAttributeChanged to ContainerFrameItemButtonMixin's.
+_G.__mockTemplates.ContainerFrameItemButtonTemplate = function(frame)
+  frame._shown = false
+  if frame._type == "ItemButton" then
+    frame:SetScript("OnAttributeChanged", ItemButtonMethods.OnAttributeChanged)
+  end
 end
 
 -- UIPanelButtonTemplate (Blizzard_SharedXML/SecureUIPanelTemplates.xml, UIPanelButtonNoTooltipTemplate,
