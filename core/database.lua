@@ -1149,9 +1149,6 @@ function DB:RenameRepeatedTypeCategories()
   end
 end
 
--- The words a search's "group by" clause names, and the group by each means.
-local GROUP_BY_WORDS = { none = 0, type = 1, subtype = 2, expansion = 3, exp = 3 }
-
 -- categoryKinds returns every bag kind a category can be used in.
 ---@return BagKind[]
 local function categoryKinds()
@@ -1198,14 +1195,14 @@ local function normalizeRule(filter)
     filter.searchCategory = nil
     return
   end
-  local query = strtrim(rule.query or "")
-  local lower = query:lower()
-  local from, _, word = lower:find("group%s+by%s+(%w+)%s*$")
-  if from ~= nil and (from == 1 or lower:sub(from - 1, from - 1):match("%s")) and GROUP_BY_WORDS[word] then
+  ---@class QueryParser: AceModule
+  local QueryParser = addon:GetModule('QueryParser')
+  local query, groupBy = QueryParser:GroupByClause(strtrim(rule.query or ""))
+  query = strtrim(query)
+  if groupBy ~= nil then
     if not filter.blizzard then
-      filter.groupBy = GROUP_BY_WORDS[word]
+      filter.groupBy = groupBy
     end
-    query = strtrim(query:sub(1, from - 1))
   elseif filter.groupBy == nil and rule.groupBy ~= nil and not filter.blizzard then
     filter.groupBy = rule.groupBy
   end

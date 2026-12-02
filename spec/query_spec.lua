@@ -361,6 +361,39 @@ describe("QueryParser", function()
       assert.are.equal("(ilvl>5 OR (rarity=4 AND name=x))", shape(parse("ilvl > 5 or rarity = 4 and name = x")))
     end)
 
+    -- Issue #1346: a word that did not continue the expression ended the query, dropping it and every word after it
+    -- (`Ruby Ring OR Iron` searched `Ruby`). A condition written right after a whole one is joined to it by AND.
+    it("joins conditions written one after another with AND, binding as AND does", function()
+      local function shape(n)
+        if n.type == "term" then return n.value end
+        if n.type == "comparison" then return n.field .. n.operator .. n.value end
+        if n.operator == "NOT" then return "NOT " .. shape(n.expression) end
+        return "(" .. shape(n.left) .. " " .. n.operator .. " " .. shape(n.right) .. ")"
+      end
+      assert.are.equal("(Ruby AND Ring)", shape(parse("Ruby Ring")))
+      assert.are.equal("((Ruby AND Ring) OR Iron)", shape(parse("Ruby Ring OR Iron")))
+      assert.are.equal("(Iron OR (Ruby AND Ring))", shape(parse("Iron OR Ruby Ring")))
+      assert.are.equal("((Salt AND Pepper) AND Shank)", shape(parse("Salt and Pepper Shank")))
+      assert.are.equal("(Salt AND NOT Pepper)", shape(parse("Salt not Pepper")))
+      assert.are.equal("((Ruby AND Ring) AND NOT Iron)", shape(parse("Ruby Ring not Iron")))
+      assert.are.equal("((alpha AND beta) AND NOT gamma)", shape(parse("alpha AND beta NOT gamma")))
+      assert.are.equal("(name=Ruby AND Ring)", shape(parse("name = Ruby Ring")))
+      assert.are.equal("(rarity=epic AND type=armor)", shape(parse("rarity = epic type = armor")))
+      assert.are.equal("(NOT a AND b)", shape(parse("NOT a b")), "NOT still binds tightest")
+      assert.are.equal("((a AND b) OR c)", shape(parse("(a b) OR c")))
+      assert.are.equal("(a AND (b OR c))", shape(parse('"a" (b OR c)')))
+      assert.are.equal("(Ruby AND Ring)", shape(parse('Ruby "Ring"')))
+      assert.same({ type = "logical", operator = "AND", left = { type = "term", value = "Ruby" },
+        right = { type = "term", value = "Ring" } }, parse("Ruby Ring"), "the same node an AND written out makes")
+      assert.are.equal("(a OR b)", shape(parse("a OR b) AND c")), "a stray closing parenthesis still ends the query")
+    end)
+
+    it("still reads an unquoted word right before a parenthesis as a function's name", function()
+      local ok, err = pcall(parse, "sword (a OR b)")
+      assert.is_false(ok)
+      assert.truthy(tostring(err):find("Unknown function: sword", 1, true))
+    end)
+
     it("parses parenthesized expressions for grouping", function()
       local ast = parse("a AND (b OR c)")
       assert.same({
@@ -633,12 +666,36 @@ describe("QueryParser", function()
       assert.is_nil(ast)
     end)
 
-    -- NOT only ever comes before what it negates. After a term it used to make a NOT node with two
-    -- sides and nothing to negate, which the search evaluated to nothing, or failed on.
-    it("returns nil for a NOT right after a term", function()
-      assert.is_nil(QueryParser:Query("alpha NOT beta"))
-      assert.is_nil(QueryParser:Query("alpha AND beta NOT gamma"))
-      assert.is_not_nil(QueryParser:Query("alpha AND NOT beta"))
+    -- NOT only ever comes before what it negates. Right after a condition it starts the next one, joined by AND
+    -- (#1346); it used to make the query invalid, matching nothing.
+    it("reads a NOT right after a condition as AND NOT", function()
+      assert.same(QueryParser:Query("alpha AND NOT beta"), QueryParser:Query("alpha NOT beta"))
+      assert.same(QueryParser:Query("alpha AND beta AND NOT gamma"), QueryParser:Query("alpha AND beta NOT gamma"))
+      assert.same(QueryParser:Query("Rings AND NOT Included"), QueryParser:Query("Rings Not Included"))
+    end)
+
+    -- The old category editor saved a category's group by as a clause at the end of its rule; DB:NormalizeCategories
+    -- moves it to the category at load. Until then the rule's search leaves it out.
+    it("leaves a trailing group by clause out of the search", function()
+      assert.same(QueryParser:Query("type = armor"), QueryParser:Query("type = armor group by type"))
+      assert.same(QueryParser:Query("type = armor"), QueryParser:Query("type = armor GROUP  BY Expansion "))
+      assert.same(QueryParser:Query("Ruby AND Ring"), QueryParser:Query("Ruby Ring group by subtype"))
+      assert.same(QueryParser:Query("name = regroup AND by AND type"), QueryParser:Query("name = regroup by type"),
+        "group inside a word starts no clause")
+      assert.same(QueryParser:Query("a AND group AND by AND color"), QueryParser:Query("a group by color"),
+        "a word no group by names")
+      assert.is_nil(QueryParser:Query("group by type"), "nothing is left to search")
+    end)
+
+    it("splits a rule's trailing group by clause from it, saying the group by it names", function()
+      assert.same({ "type = armor ", 1 }, { QueryParser:GroupByClause("type = armor group by type") })
+      assert.same({ "x ", 2 }, { QueryParser:GroupByClause("x Group By SUBTYPE  ") })
+      assert.same({ "", 3 }, { QueryParser:GroupByClause("group by exp") })
+      assert.same({ "a\t", 3 }, { QueryParser:GroupByClause("a\tgroup\tby\texpansion") })
+      assert.same({ "", 0 }, { QueryParser:GroupByClause("group by none") })
+      assert.same({ "name = regroup by type" }, { QueryParser:GroupByClause("name = regroup by type") })
+      assert.same({ "a group by color" }, { QueryParser:GroupByClause("a group by color") })
+      assert.same({ "a group by type b" }, { QueryParser:GroupByClause("a group by type b") })
     end)
 
     it("returns nil for arithmetic that is not compared, an unknown function, or a missing side", function()
@@ -785,6 +842,21 @@ describe("QueryParser", function()
       assert.are.equal("operator", at("x AND").expects, "after a plain word an operator may come, or AND and OR")
       assert.are.equal("join", at("(a OR b) ").expects)
       assert.are.equal("join", at("ilvl > max(1, 2) ").expects)
+    end)
+
+    -- A word, NOT or a group right after a whole condition starts the next condition, joined to it by AND (#1346),
+    -- so what follows is read as the parser reads it.
+    it("starts a new condition after a whole one, as an AND does", function()
+      local c = at("rarity = epic type = ")
+      assert.are.equal("value", c.expects)
+      assert.are.equal("type", c.field)
+      assert.are.equal(15, c.start)
+      assert.are.equal("type", at("rarity = epic NOT type = ").field)
+      assert.are.equal("rarity", at('name = "x" (rarity = ').field, "a group after a quoted value is no function call")
+      assert.same({ expects = "operator", prefix = "", from = 11, to = 10, field = "Ring" }, at("Ruby Ring "))
+      assert.are.equal("join", at("Ruby Ring = x ").expects)
+      assert.are.equal("join", at("(a b) ").expects, "a group joining two words holds a condition")
+      assert.are.equal("none", at("max(ilvl level ").expects, "inside a function's arguments nothing is joined")
     end)
 
     it("returns nil for a query the lexer cannot read", function()

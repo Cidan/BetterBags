@@ -379,7 +379,7 @@ Supported windows include bags, all bank tabs, the mailbox, the trade window, an
 ## Search
 BetterBags offers a comprehensive Search option that can be toggled with a keybinding (`BetterBags > Search Bags`).
 
-When searching for bare words (eg. "Signet"), the search will match any item that has the word in the entire text of the default indices, which includes `name`, `type`, `subtype`, `category`, `equipmentLocation`, `binding`, and `tooltip`. A bare word that names a true or false field (eg. `collectable`, `toy`, `pet`) also matches the items where that field is true, so `not collectable` leaves out every pet you can still learn. Quote the word to search for its text alone. When searching in an index (eg. "name = Signet"), using the `=` operator will search in a prefix style, meaning the things you are searching for must start with what you type. To support full-text searching of each field, use the `%=` operator. The exception is `tooltip`: there, `=` and `!=` match the text anywhere in the tooltip, the same as `%=`.  
+When searching for bare words (eg. "Signet"), the search will match any item that has the word in the entire text of the default indices, which includes `name`, `type`, `subtype`, `category`, `equipmentLocation`, `binding`, and `tooltip`. Multiple bare words match only items containing every word: `Ruby Ring` matches the same items as `Ruby AND Ring`. A bare word that names a true or false field (eg. `collectable`, `toy`, `pet`) also matches the items where that field is true, so `not collectable` leaves out every pet you can still learn. Quote the word to search for its text alone. When searching in an index (eg. "name = Signet"), using the `=` operator will search in a prefix style, meaning the things you are searching for must start with what you type. To support full-text searching of each field, use the `%=` operator. The exception is `tooltip`: there, `=` and `!=` match the text anywhere in the tooltip, the same as `%=`.  
 If you would like to exclude items in gear sets from your searches, the easiest way to do so is add `and not category = "gear:"` to the end of your search. (eg. `slot = finger or slot = neck and not (category = 'gear:')` will highlight all rings and necklaces that are NOT part of a gear set)
 Search allows you to find items by the following indices (based on the item below):
 
@@ -453,7 +453,7 @@ Search allows you to find items by the following indices (based on the item belo
 The fields `quality`, `track`, `stat`, `minlevel`, `stacksize`, `price`, `maxlevel`, `upgradelevel`, `upgrademax`, `equipment`, `hasuse`, `cosmetic`, `pet`, `upgradeable`, `scrappable`, `toy`, `known`, `transmoggable`, `usable`, `equippable`, `auctionable`, `lootable` and `upgrade` are read once the game has sent the item's data, `petcount`, `petlimit` and `collectable` once your pet journal has loaded, and `appearance` and `source` once your appearance collection has loaded: an item that has just arrived may match none of them for a moment.
 
 ### Logical Operators
-- `AND` (slot = Legs AND ilvl > 500 \[This will match leg pieces that are also greater than 500 ilvl.\]) The intersection of two terms. Items must match both sides of the AND.
+- `AND` (slot = Legs AND ilvl > 500 \[Matches leg pieces above 500 ilvl.\]) Intersection of two terms: an item matches only when both sides match. Adjacent conditions without `AND` or `OR` between them are joined with `AND`, so `ruby ring not pendant` is read as `ruby AND ring AND NOT pendant`. Because any unquoted word directly before `(` is parsed as a function name, place `AND` between a word and a group: `sword AND (rarity = epic OR rarity = rare)`.
 - `OR` (slot = Legs OR ilvl > 500 \[This will match items that are leg pieces or are greater than 500 ilvl.\]) The union of two terms. Items can match either or both sides of the OR.
 - `NOT` (NOT slot = Legs \[This will match any item that cannot be equipped in the leg slot.\]) The complement of a term. Items must not match the NOT. It works on its own, inside an `OR`, and before a group (`NOT (rarity = poor OR rarity = common)`).
 - `(` and `)` To group search terms.
@@ -463,7 +463,7 @@ The fields `quality`, `track`, `stat`, `minlevel`, `stacksize`, `price`, `maxlev
 - `!=` (expansion != DF) Items with a value not equal to the text or number on the right side. This matches any items NOT starting with the value.
 - `==` (name == "Hearthstone") Items whose whole value is the text (in any case), not just its start. With a number, the same as `=`.
 - `~=` (name ~= "Hearthstone") Every item `==` does not match.
-- `"` or `'` (slot = "Main Hand") To search for a multi-word string.
+- `"` or `'` (slot = "Main Hand") Encloses a multi-word string as one value. Unquoted, only the first word after a comparison operator is the value; each later word is a separate bare word: `bag = Herb Satchel` is read as `bag = Herb AND Satchel`.
 
 ### Comparison Operators
 **Note: These only work on numerical fields. Rarity names can be used with these operators.**

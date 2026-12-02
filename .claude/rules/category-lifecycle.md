@@ -153,8 +153,9 @@ it was) to the category's own, and `categories:RuleOf(filter)` reads a rule (nil
   so (read from the code, not seen in game) no user category ever applied in the guild bank;
 - every saved category is marked `save = true` and has an `itemList`;
 - group by becomes the category's own (`groupBy`), from the rule or from a "group by <word>" clause
-  left at the end of its search (a word merely ending in "group" is not a clause); an empty search
-  is no rule (`searchCategory = nil`);
+  left at the end of its search (a word merely ending in "group" is not a clause); the clause is read by
+  `QueryParser:GroupByClause`, which `QueryParser:Query` also uses to leave it out of the search until
+  this moves it (search-indexing.md §5); an empty search is no rule (`searchCategory = nil`);
 - the item index is rebuilt from the item lists. Two real profiles (`test.lua`) had drifted: an
   item listed in "Midnight" with no index entry (so not filed there), and an index entry naming a
   deleted category. An item listed in several categories keeps the one its index names, else the

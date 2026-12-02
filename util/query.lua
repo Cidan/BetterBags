@@ -257,9 +257,19 @@ function QueryParser:Context(input, cursor)
   local expect = "operand"
   for n = 1, before do
     local t = tokens[n]
+    local prev = tokens[n - 1]
+    local call = t.type == "paren" and t.value == "(" and expect == "after" and prev ~= nil and prev.type == "term"
+      and not prev.quoted
+    -- A word, NOT or a group (not a call's arguments) right after a whole condition starts the next condition, joined
+    -- to it by AND, as the parser reads it; inside a function's arguments nothing is joined.
+    if expect == "after" and cur.side ~= "arg" and not call
+      and (t.type == "term" or (t.type == "paren" and t.value == "(") or (t.type == "logical" and t.value == "NOT")) then
+      if stack[#stack] ~= nil then
+        stack[#stack].cond = true
+      end
+      cur = { side = "left", parts = 0 }
+    end
     if t.type == "paren" and t.value == "(" then
-      local prev = tokens[n - 1]
-      local call = expect == "after" and prev ~= nil and prev.type == "term" and not prev.quoted
       table.insert(stack, { cur = cur, call = call })
       -- A call's arguments, and a parenthesis in a value (after an operator), are a value worked out; a parenthesis
       -- where a condition starts groups conditions.
@@ -470,33 +480,35 @@ function QueryParser:Parser(tokens)
     return parse_comparison()
   end
 
-  -- binary reads conditions joined by op, grouped left to right. NOT only comes before what it
-  -- negates (parse_not), never after a term.
-  ---@param op string
-  ---@param next fun(): QueryNode
+  -- startsCondition says whether the next token can start a condition: a word, a parenthesis, NOT.
+  ---@return boolean
+  local function startsCondition()
+    return is("term") or is("paren", "(") or is("logical", "NOT")
+  end
+
+  -- parse_and reads conditions joined by AND, grouped left to right. A condition written right after a whole one,
+  -- with nothing between them, is joined to it by AND too (#1346): "Ruby Ring" is "Ruby AND Ring", "a NOT b" is
+  -- "a AND NOT b". AND binds tighter than OR, as in Lua.
   ---@return QueryNode
-  local function binary(op, next)
-    local left = next()
-    while is("logical") do
-      if peek().value == "NOT" then
-        error("Unexpected NOT after a term")
+  local function parse_and()
+    local left = parse_not()
+    while is("logical", "AND") or startsCondition() do
+      if is("logical", "AND") then
+        advance()
       end
-      if peek().value ~= op then
-        break
-      end
-      advance()
-      left = { type = "logical", operator = op, left = condition(left), right = condition(next()) }
+      left = { type = "logical", operator = "AND", left = condition(left), right = condition(parse_not()) }
     end
     return left
   end
 
-  -- AND binds tighter than OR, as in Lua.
-  local function parse_and()
-    return binary("AND", parse_not)
-  end
-
+  -- parse_or reads conditions joined by OR, grouped left to right.
   parse_or = function()
-    return binary("OR", parse_and)
+    local left = parse_and()
+    while is("logical", "OR") do
+      advance()
+      left = { type = "logical", operator = "OR", left = condition(left), right = condition(parse_and()) }
+    end
+    return left
   end
 
   return condition(parse_or())
@@ -551,9 +563,31 @@ function QueryParser:GroupLeftToRight(input)
   return table.concat(out)
 end
 
+-- GROUP_BY_WORDS are the words a rule's "group by" clause names, and the group by each means
+-- (const.SEARCH_CATEGORY_GROUP_BY).
+QueryParser.GROUP_BY_WORDS = { none = 0, type = 1, subtype = 2, expansion = 3, exp = 3 }
+
+-- GroupByClause returns a rule without the "group by <word>" clause at its end, and the group by the clause names; the
+-- rule as it is, and nil, when it has none. The old category editor saved a category's group by as this clause in its
+-- rule; DB:NormalizeCategories moves it to the category at load, and until then Query leaves it out of the search.
+---@param input string
+---@return string, number?
+function QueryParser:GroupByClause(input)
+  local lower = input:lower()
+  local from, _, word = lower:find("group%s+by%s+(%w+)%s*$")
+  if from ~= nil and (from == 1 or lower:sub(from - 1, from - 1):match("%s")) and self.GROUP_BY_WORDS[word] then
+    return input:sub(1, from - 1), self.GROUP_BY_WORDS[word]
+  end
+  return input, nil
+end
+
+-- Query returns a query's parse tree, without a rule's trailing group by clause (GroupByClause), or nil for a query
+-- that does not parse.
+---@param input string
+---@return QueryNode?
 function QueryParser:Query(input)
   local ok, ast = pcall(function()
-    local tokens = self:Lexer(input)
+    local tokens = self:Lexer((self:GroupByClause(input)))
     return self:Parser(tokens)
   end)
   if not ok then return end

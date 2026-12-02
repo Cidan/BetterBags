@@ -147,9 +147,11 @@ A complete lexer and parser for search query syntax, supporting complex boolean 
 
 **Supported Syntax:**
 - Boolean operators: `AND`, `OR`, `NOT`
+- Conditions written one after another with nothing between them are joined by `AND`: `Ruby Ring` is `Ruby AND Ring`, `salt not pepper` is `salt AND NOT pepper` (an unquoted word right before `(` is a function call, so `AND` is required before a group there)
 - Comparison operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `%=`
 - Parentheses for grouping
 - Quoted strings for exact matches
+- A trailing `group by <none|type|subtype|expansion|exp>` clause is left out of the search (`GroupByClause`)
 
 **Query Node Types:**
 ```lua
@@ -166,7 +168,8 @@ A complete lexer and parser for search query syntax, supporting complex boolean 
 **Methods:**
 | Method | Description | Parameters | Returns |
 |--------|-------------|------------|---------|
-| `Query(input)` | Parse query string | `string` | `QueryNode` |
+| `Query(input)` | Parse query string, without a trailing `group by` clause | `string` | `QueryNode?` (`nil` when it does not parse) |
+| `GroupByClause(input)` | Splits a rule's trailing `group by <word>` clause from it (`DB:NormalizeCategories` moves it to the category's Group By) | `string` | `string, number?` (the rule without the clause, and the group by it names from `GROUP_BY_WORDS`; `nil` for none) |
 | `Context(input, cursor)` | Returns the syntactic context at `cursor` (a byte offset): whether the query accepts a condition, an operator, a value, `AND`, `OR`, or nothing; the word at `cursor` and the byte range a suggestion replaces; and the field and operator of a value. Derived from lexer tokens alone so partially typed queries resolve. Used by the Search Rule tab's suggestions (`.claude/rules/search-completion.md` §1). | `string`, `number` | `QueryContext?` (`nil` when the lexer cannot read `input`) |
 
 **Example Queries:**
@@ -414,6 +417,7 @@ movementFlow:AtNPCShopWindow(): boolean
 ### QueryParser Module
 ```lua
 QueryParser:Query(input: string): QueryNode?
+QueryParser:GroupByClause(input: string): string, number?
 QueryParser:Context(input: string, cursor: number): QueryContext?
 ```
 

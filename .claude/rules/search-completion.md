@@ -47,6 +47,10 @@ operator?, start?, after? }`, or nil when the lexer raises (a control character)
   and nothing of the right is typed yet; inside a function's arguments too, with no field), `join` (after a whole
   comparison or a group holding one), `none` (after an argument: only a comma, a sign or `)` comes). `after` is the
   type of the token after the replaced word.
+- **A word, NOT or `(` right after a whole condition starts a new condition**, as an AND does, since the parser joins
+  them with AND (search-indexing.md §5, #1346): `rarity = epic type = ` expects a value of `type`, `Ruby Ring ` an
+  operator after `Ring`. Not a `(` that opens a call (right after an unquoted word), and nothing inside a function's
+  arguments. What is offered at the cursor is unchanged: after a whole condition, AND and OR (`join`).
 - Coverage: `spec/query_spec.lua` ("Context").
 
 ## 2. What the suggestions read from the index (`data/search.lua`)
