@@ -568,6 +568,7 @@ ContainerFrame.lua` returns `IsCombined()`; the holder answers not combined, so 
 - **The fix:** §11a-c's gates went from `addon.isForever` to the client's own shape: `initializeSlotButton` hands the
   holder to any `Initialize`, and the empty slot atlas and the crop apply on `addon.isRetail`. Retail 12.1.5's branches
   (the two-argument `Initialize`, the template, the guild bank's `UI-Bag-Components`) were removed: no client has them.
+  Tested in game on live 12.1.7 by the user on 2026-12-01: the bags load and work (PR #1416).
 - **Checked for more** (UI source, `origin/ptr2` 12.1.5.70340 against `origin/live` 12.1.7.71235): of the Blizzard
   functions, mixin methods and virtual templates 12.1.7 removed, BetterBags names only
   `ItemSlotBackgroundCombinedBagsTemplate`; of the functions whose parameters changed, BetterBags calls only
