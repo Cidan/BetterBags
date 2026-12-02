@@ -1,0 +1,17 @@
+{
+  "id": 1796198271,
+  "version": "v0.9.6-1-g391edc9",
+  "channel": "alpha",
+  "date": "2026-12-02",
+  "from": "bc906b5a2cb8ff610c202dc79d2271e393fa014f",
+  "to": "391edc9350d8cbf95b12bd1fa7da2e5e3df4a28b",
+  "headline": "Full Size Bags title-click chaining is restored.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Restored Full Size Bags title-click chaining",
+      "details": "Left-clicking a Full Size Bags panel title with Backpack and Bank, Vendor, or Guild Bank open slides the panel beside its partner, returns it to its edge, or moves both to the opposite edge. The layout is saved, Blizzard UI panels open past a left-chained Backpack, and narrow screens show an error.",
+      "clients": []
+    }
+  ]
+}
