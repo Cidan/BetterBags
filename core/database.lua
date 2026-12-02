@@ -293,6 +293,23 @@ function DB:SetNextGuildBankEnabled(enabled)
   DB.data.profile.nextGuildBankEnabled = enabled
 end
 
+---@alias NextChainLayout "apart"|"left"|"right"
+
+-- GetNextChain returns how BetterBags Next's full size backpack and its companion (the bank, a vendor or the guild bank)
+-- sit: apart on opposite edges, or chained on the left or the right (next-panels.md §12h).
+---@return NextChainLayout
+function DB:GetNextChain()
+  return DB.data.profile.nextChain
+end
+
+---@param layout NextChainLayout
+function DB:SetNextChain(layout)
+  if layout ~= "apart" and layout ~= "left" and layout ~= "right" then
+    error("unknown BetterBags Next chain layout: " .. tostring(layout))
+  end
+  DB.data.profile.nextChain = layout
+end
+
 -- GetNextTabOrder returns the order the player moved a BetterBags Next tab rail's tabs to (tab ids; none
 -- until moved). key names the rail: "backpack", "bank", "bankTabs", "guild", "vendor".
 ---@param key string
@@ -2810,11 +2827,10 @@ function DB:Migrate()
 
   --[[
     BetterBags Next's bags chained to each other, each title drew a ribbon out of its window and a spark flared at its
-    edge, until all three were removed (2026-11-29): the chain layouts saved and the Braid, Title Ribbon and Title Shimmer
-    switches go.
+    edge, until all three were removed (2026-11-29): the small bags' chain layout saved and the Braid, Title Ribbon and
+    Title Shimmer switches go. The full size bags' chain came back (#1417, 2026-12-01), and its layout (nextChain) stays.
     Do not remove before Q3'27.
   ]]--
-  DB.data.profile.nextChain = nil
   DB.data.profile.nextSmallChain = nil
   if DB.data.profile.nextAnimation ~= nil then
     DB.data.profile.nextAnimation.braid = nil

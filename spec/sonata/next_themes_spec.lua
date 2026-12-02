@@ -1152,7 +1152,9 @@ describe("BetterBags Next's shipped themes", function()
       end
       assert.is_nil(t.Sparkles)
       assert.are.equal("outCubic", t.Motion.Ease.Open)
+      assert.are.equal("outCubic", t.Motion.Ease.Enter)
       assert.is_true(t.Motion.Time.Open < 0.45)
+      assert.is_true(t.Motion.Time.Enter < 0.5)
       -- Asked: no border on a full panel docked at its edge ("there shouldn't be").
       assert.is_false(t.Panel.Edge.Full)
       -- Its vendor prices smaller than Default's, with its smaller icons (still larger than v0.7.0's 10).

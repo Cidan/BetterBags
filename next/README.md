@@ -18,7 +18,7 @@ next/
 ├── tabs.lua      # NextTabs: panel inner-edge tab rail (tabs as wide as the widest name; icon beside the body, name outward)
 ├── content.lua   # NextContent: the canvas: sections in one column, laid out through Motion
 ├── drag.lua      # NextDrag: moving sections by their headers: reorder, to a tab, to the other bag
-├── panels.lua    # NextPanels: backpack and companions, each at its edge, repositioned on screen changes
+├── panels.lua    # NextPanels: backpack and companions apart or full-size chained; repositioned on screen changes
 ├── uipanels.lua  # NextUIPanels: Blizzard's UI panels (Character pane, Dressing Room...) open beside the panels
 ├── categorypicker.lua # NextCategoryPicker: an item dropped on a bag's title, into a category or a new one
 ├── glass.lua     # NextGlass: a theme's body as smoked glass: tint, light, rain, lightning (Panel.Glass)
@@ -121,9 +121,15 @@ room in the layout and the layout's left edge (`LEFT_OFFSET`) moves past what Be
 Character pane, the Dressing Room and every other Blizzard panel open beside it, not under it. Both `NextPanels:Update` and
 `NextPanel:SetSize` update that reported position (`.claude/rules/next-uipanels.md`).
 
-Panels register with `NextPanels` by role (`opts.role`: `"backpack"`, or `"companion"` for the bank, vendor, and guild
-bank). `NextPanels` stores the panel list, repositions every open panel when the screen, a bag's scales, Fit Names While
-Open, Autosize Bags, or Clamp Bags to Screen change, and reports the open companion to `NextUIPanels`.
+Panels register with `NextPanels` using `opts.role` (`"backpack"`, or `"companion"` for the bank, vendor, and guild bank),
+and each companion declares the interactions that open that companion in `opts.interactions` (`Merchant` for the vendor,
+`GuildBanker` for the guild bank, `Banker` for the bank, and `AccountBanker` when a Warband bank exists). `NextPanels`
+stores the panel list, places full-size panels apart at their screen edges or chained side by side at one edge on a title
+left-click (`.claude/rules/next-panels.md` §12h), and reports the open companion to `NextUIPanels`. When a companion is
+chained to a closed backpack, that companion remains out of view until the backpack opens unless every interaction for
+that companion is set to Leave Alone (`NextPanels:WaitsForAnchor`, `.claude/rules/interaction-bags.md` §3). `NextPanels`
+also repositions every open panel when the screen, a bag's scales, Fit Names While Open, Autosize Bags, or Clamp Bags to
+Screen change. Small panels never chain.
 
 ## Drawing
 

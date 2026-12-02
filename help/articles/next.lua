@@ -18,7 +18,7 @@ articles:Define({
   keywords = { L:G("small"), L:G("full size"), L:G("minimize"), L:G("maximize"), L:G("panel"), L:G("move bag"),
     L:G("size button"), L:G("small bags"), L:G("full height"), L:G("edge of the screen"),
     L:G("small mode"), L:G("side panel"), L:G("floating bag"),
-    L:G("compact or tall"), L:G("tall panel"), L:G("attach"), L:G("dock windows"), L:G("snap bags"), L:G("overlap")
+    L:G("compact or tall"), L:G("tall panel")
   },
   questions = { L:G("How do I make my bags smaller?"), L:G("How do I move my bags in BetterBags Next?"),
     L:G("How do I make my bags full height?"), L:G("How do I close the backpack?"),
@@ -28,11 +28,9 @@ articles:Define({
     L:G("How do I make my BetterBags Next window a small movable box?"),
     L:G("What do the buttons at the top of the backpack do in Next?"),
     L:G("Can I dock my bags to the left or right edge of the screen?"),
-    L:G("How do I place my bank next to my backpack?"),
-    L:G("How do I place my backpack right next to my bank or vendor window?"),
     L:G("Small and Full Size Bags")
   },
-  related = { "next-size", "anchors", "designs" },
+  related = { "next-size", "next-chain", "anchors", "designs" },
   body = {
     { heading = L:G("Panel Sizes") },
     { text = L:G("BetterBags Next displays every bag panel (Backpack, Bank, Guild Bank, and Vendor) in one shared size mode, defaulting to Small Bags.") },
@@ -49,7 +47,7 @@ articles:Define({
     { heading = L:G("Moving Panels") },
     { text = L:G("Drag any small panel by its title or by the title row above the search box (leaving the header buttons clickable) to move it anywhere on your screen, including during combat. BetterBags saves each panel's position separately.") },
     { text = L:G("Dragging does not move a panel while the panel is in Full Size Bags mode, while the panel's Bag Anchor is locked, while the panel is closing, while the panel is resizing, or while you hold an item on the cursor (clicking with an item on the cursor drops that item into the bag instead).") },
-    { text = L:G("Panels never attach to one another. In Full Size Bags, every panel remains at its screen edge, and left-clicking a panel title moves nothing. To place a companion panel next to Backpack, switch to Small Bags and drag each panel to the position you choose.") },
+    { text = L:G("In Full Size Bags, panels remain at their screen edges until Backpack and a companion panel are both open and you left-click a panel title to chain the clicked panel beside its partner (see Panel Chaining). In Small Bags, panels never chain to one another; drag each small panel individually to a chosen position.") },
     { heading = L:G("Backpack Header") },
     { text = L:G("From the outer screen edge inward, the Backpack header provides these buttons:") },
     { list = {
@@ -61,6 +59,7 @@ articles:Define({
       L:G("The size button switches all BetterBags Next panels between Small Bags and Full Size Bags."),
     } },
     { see = "next-size" },
+    { see = "next-chain" },
     { see = "anchors" },
     { see = "designs" },
   },
@@ -120,6 +119,52 @@ articles:Define({
     { open = { page = "vendor", tab = "size", text = L:G("Vendor Size Tab") } },
     { see = "next-panels" },
     { see = "section-layout" },
+  },
+})
+
+articles:Define({
+  id = "next-chain", group = "next", design = "next",
+  title = L:G("Panel Chaining"),
+  summary = L:G("Placing Backpack beside companion panels in Full Size Bags"),
+  keywords = { L:G("chain"), L:G("side by side"), L:G("together"), L:G("couple"), L:G("join"), L:G("next to"),
+    L:G("partner"), L:G("companion"),
+    L:G("dock windows"), L:G("snap bags"), L:G("chain panels"),
+    L:G("Chaining Bags Together")
+  },
+  questions = { L:G("How do I put my bank next to my backpack?"), L:G("How do I chain my bags?"),
+    L:G("How do I separate my bags again?"),
+    L:G("How do I put my backpack right next to my bank or vendor window?"),
+    L:G("Why do my bags snap together when I open the bank?"),
+    L:G("How do I unchain my backpack from the bank or merchant?"),
+    L:G("Can I keep my small backpack and bank attached side by side?"),
+    L:G("Why do my bank and backpack overlap instead of sitting next to each other?"),
+    L:G("How does chaining work for full size panels?")
+  },
+  related = { "next-panels", "interactions" },
+  body = {
+    { text = L:G("In Full Size Bags, BetterBags Next can chain Backpack side by side with an open companion panel (Bank, Vendor, or Guild Bank). By default, Backpack opens at the right screen edge and companion panels open at the left screen edge. BetterBags saves the chain per profile, and the chain persists across sessions and reloads.") },
+    { heading = L:G("Title Click Behavior") },
+    { text = L:G("With Backpack and one companion panel open, left-click a panel's title to change the chain. Pointing at a title displays a tooltip describing what a left click does. A right click never changes the chain (on Backpack and Bank, a right click sorts).") },
+    { list = {
+      L:G("While the two panels are apart at opposite screen edges, left-clicking a panel's title slides that panel beside its partner, and the partner becomes the anchor at its screen edge (clicking Backpack's title slides Backpack to the left beside the companion, and clicking the companion's title slides the companion to the right beside Backpack)."),
+      L:G("Left-clicking the chained panel's title returns the chained panel to its own screen edge."),
+      L:G("Left-clicking the anchor panel's title slides both panels together to the opposite screen edge in the same left-to-right order, and the other panel becomes the anchor."),
+      L:G("When no partner panel is open, left-clicking a panel's title does nothing."),
+      L:G("When the screen is too narrow for both panels and both tab rails side by side, nothing chains and BetterBags displays The screen is too narrow to chain the bags."),
+      L:G("When a screen resize or UI scale change leaves too little width for both panels and both tab rails, BetterBags displays the panels apart at their own screen edges and leaves the saved chain unchanged."),
+    } },
+    { heading = L:G("Opening and Closing") },
+    { list = {
+      L:G("When Backpack opens alone, Backpack opens at the right screen edge. When a companion opens while Backpack was chained beside a companion, Backpack slides beside the opening companion. When a companion opens while a companion was chained beside Backpack, Backpack remains at the right screen edge and the opening companion slides in beside Backpack."),
+      L:G("When a chained panel opens while its anchor is open, the chained panel slides in from beyond the anchor's screen edge, beneath the anchor, shortly after the anchor opens."),
+      L:G("When Backpack is the anchor on the right side of the screen and a companion opens first, that companion remains out of view until Backpack opens and then slides in beside Backpack. If Backpack does not open within 0.25 seconds, the companion opens alone at its own screen edge; if every Interactions setting for that companion on the General page under Interactions is set to Leave Alone, that companion opens immediately at its own screen edge."),
+      L:G("When a chained panel closes while its anchor is shown, the chained panel slides out through the anchor's screen edge beneath the anchor. When the anchor closes and the chained panel remains open, the chained panel returns to its own screen edge."),
+      L:G("While Backpack is chained on the left beside a companion, Blizzard panels such as the Character pane open to the right of Backpack."),
+    } },
+    { heading = L:G("Small Bags Mode") },
+    { text = L:G("Panels in Small Bags never chain. Left-clicking a small panel's title does nothing, and you drag each small panel by its title to move that panel. BetterBags retains the saved Full Size Bags chain while Small Bags is active and applies that chain again when you switch back to Full Size Bags.") },
+    { see = "next-panels" },
+    { see = "interactions" },
   },
 })
 
@@ -196,7 +241,7 @@ articles:Define({
   pages = { "vendor", "vendor:general" },
   related = { "confirm-sale", "auto-sell", "tsm", "next-size" },
   body = {
-    { text = L:G("When BetterBags Next is active, talking to a merchant opens the BetterBags Next Vendor window instead of Blizzard's merchant frame and displays the merchant's items sorted into your Backpack categories with prices. The Vendor window opens at the left edge of the screen in Full Size Bags and is movable in Small Bags. When the saved choice in TradeSkillMaster is its own vendor window, the BetterBags Next Vendor window remains closed and the TradeSkillMaster window opens instead.") },
+    { text = L:G("With BetterBags Next active, interacting with a merchant opens the BetterBags Next Vendor window in place of Blizzard's merchant frame and displays the merchant's items with prices, sorted into your Backpack categories. In Full Size Bags, the Vendor window opens at the left edge of the screen unless chained beside Backpack; in Small Bags, you can drag the Vendor window to any position. When TradeSkillMaster's saved choice selects TradeSkillMaster's own vendor window, the TradeSkillMaster window opens instead and the BetterBags Next Vendor window remains closed.") },
     { heading = L:G("Vendor Settings") },
     { text = L:G("In the Settings Window, the Vendor page has General and Size tabs. On Vendor > General, Enable Vendor Window enables or disables BetterBags Next's vendor window without reloading the UI while you are away from vendors, and Hide Known Items (off by default) omits items already known from the Buy tab. The Size tab provides Icon Scale, Bag Scale, Autosize, and Fit Names While Open for the vendor window.") },
     { text = L:G("You can also switch Hide Known Items with the Hide Known Items button in the vendor window's header, positioned directly after Filter (or directly after Settings wherever Filter is absent: on Classic, and on retail when a game rule disables Filter). In themes with header buttons arranged down a side strip (Guild Wars 2 and Make It So), the button is positioned in that side strip in the same order; in themes that list header buttons in a menu, Hide Known Items is listed as a menu entry with a check mark while the setting is on. The button displays an eye icon while known items are shown and the eye struck through while known items are hidden. Clicking the button switches the same setting as Vendor > General, and the Buy tab redraws immediately.") },
@@ -257,7 +302,7 @@ articles:Define({
   },
   settings = { "nextGuildBank" },
   pages = { "guild", "guild:general" },
-  related = { "next-panels", "groups" },
+  related = { "next-chain", "groups" },
   body = {
     { text = L:G("On every game client except Classic Era, BetterBags Next replaces Blizzard's guild bank window with a Guild Bank panel on the left side of the screen when Enable Guild Bank Window is on.") },
     { heading = L:G("Two Views") },
@@ -287,7 +332,7 @@ articles:Define({
     { setting = "nextGuildBank", bag = "Guild Bank" },
     { open = { page = "guild", text = L:G("Open Guild Bank Settings") } },
     { open = { page = "guild", tab = "general", text = L:G("Open Guild Bank General") } },
-    { see = "next-panels" },
+    { see = "next-chain" },
     { see = "groups" },
   },
 })
@@ -452,9 +497,9 @@ articles:Define({
     L:G("How does the bank panel work?"),
     L:G("The Bank in BetterBags Next")
   },
-  related = { "bank-basics", "warbank", "next-panels" },
+  related = { "bank-basics", "warbank", "next-chain" },
   body = {
-    { text = L:G("With BetterBags Next enabled, the Bank panel opens on the left side of your screen and Backpack opens on the right side. While Full Size Bags is active, both panels remain at their screen edges; while Small Bags is active, you can drag each panel to any position.") },
+    { text = L:G("When BetterBags Next is active, the Bank panel opens at the left side of the screen and Backpack opens at the right side. In Full Size Bags, both panels remain at their screen edges until you left-click a panel title to chain the panels together; in Small Bags, you can drag each panel to any position.") },
     { heading = L:G("Group Tabs") },
     { text = L:G("Enable Groups applies only to Backpack, so the BetterBags Next Bank always displays its group tabs down the side rail while Show Bank Tabs is off. Click + to create a group, right-click a custom group tab to rename or delete it, and drag tabs up or down to reorder them within their block.") },
     { text = L:G("On retail, your Warbank groups appear below your character bank groups in teal, and selecting a Warbank group tints the top of the panel teal on themes that draw a header wash (Papercraft applies no tint). On retail, the Bank footer always displays your Warband bank's gold whichever group or bank tab is shown; on WoW: Forever, it displays your character's gold, and on Classic Era, The Burning Crusade Anniversary (TBC), and Mists of Pandaria Classic, it shows no gold. If a retail or WoW: Forever character owns no character bank tab yet, a Purchase Bank button appears in the center of the character bank view to buy the first tab.") },
@@ -477,6 +522,6 @@ articles:Define({
     { open = { page = "bank", tab = "general", text = L:G("Open Bank General") } },
     { see = "bank-basics" },
     { see = "warbank" },
-    { see = "next-panels" },
+    { see = "next-chain" },
   },
 })

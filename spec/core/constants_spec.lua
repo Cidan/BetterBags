@@ -196,11 +196,12 @@ describe("Constants Module Offsets", function()
 
   -- Items, sections and rows only glide to their new places when the player turns it on
   -- (render-pipeline.md §4c).
-  -- BetterBags Next's bags never chain (asked: "remove the ability to chain windows entirely"): no layout to save.
-  it("saves no chain layout for BetterBags Next's bags", function()
+  -- BetterBags Next's full size bags start on opposite edges of the screen, not chained (next-panels.md §12h, #1417);
+  -- small bags never chain (asked: "don't add the whole docking mechanism back"): no small layout to save.
+  it("keeps BetterBags Next's full size bags apart by default, and saves no small chain", function()
     loadfile("core/constants.lua")("BetterBags")
     local const = addon:GetModule("Constants")
-    assert.is_nil(const.DATABASE_DEFAULTS.profile.nextChain)
+    assert.are.equal("apart", const.DATABASE_DEFAULTS.profile.nextChain)
     assert.is_nil(const.DATABASE_DEFAULTS.profile.nextSmallChain)
   end)
 

@@ -112,6 +112,7 @@ const.DATABASE_DEFAULTS = {
     nextVendorHideKnown = false,
     nextGuildBankEnabled = true,
     quickFindEnabled = true,
+    nextChain = "apart",
     nextTabOrder = {},
     nextSizeOptions = {
       [0] = { iconScale = 100, bagScale = 100, fitNamesWhileOpen = false, autosize = true },
@@ -395,9 +396,20 @@ describe("Database", function()
       end)
     end)
 
-    -- BetterBags Next's bags never chain (asked: "remove the ability to chain windows entirely"): no layout is saved.
-    it("saves no chain layout for full size or small bags", function()
-      for _, name in ipairs({ "GetNextChain", "SetNextChain", "GetNextSmallChain", "SetNextSmallChain" }) do
+    -- How BetterBags Next's full size bags sit (next-panels.md §12h, #1417): apart on opposite edges, or chained on one.
+    it("GetNextChain / SetNextChain, apart until chained, and nothing but a layout", function()
+      assert.are.equal("apart", DB:GetNextChain())
+      for _, layout in ipairs({ "left", "right", "apart" }) do
+        DB:SetNextChain(layout)
+        assert.are.equal(layout, DB:GetNextChain())
+      end
+      assert.has_error(function() DB:SetNextChain("middle") end)
+      assert.are.equal("apart", DB:GetNextChain())
+    end)
+
+    -- Small bags never chain (asked: "don't add the whole docking mechanism back"): no small layout is saved.
+    it("saves no chain layout for small bags", function()
+      for _, name in ipairs({ "GetNextSmallChain", "SetNextSmallChain" }) do
         assert.is_nil(DB[name], name)
       end
     end)

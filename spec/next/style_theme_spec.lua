@@ -56,11 +56,17 @@ describe("NextStyle", function()
         "SEARCH_GAP", "SearchEdge", "SearchIcon", "CONTENT_TOP", "FOOTER", "SECTION_HEADER",
         "SECTION_SPACING", "TAB_HEIGHT", "TAB_SPACING", "TAB_MIN_WIDTH", "TAB_PADDING",
         "TAB_HOVER", "TAB_ICON", "TAB_ICON_GAP", "TAB_GROUP_GAP", "Color", "Time", "RISE", "Small",
-        "SPARKLE_TEXTURE", "Cloud", "CLOUD_GLOW",
+        "SPARKLE_TEXTURE", "Chain", "Cloud", "CLOUD_GLOW",
       }
       -- What went with chaining the bags and the title ribbon (asked: "remove the ability to chain windows entirely";
-      -- "ditch the 'spike' that comes out from the side"): v0.7.0's RIBBON_LENGTH and Chain are not compared either.
-      local REMOVED = { ["Time.Fly"] = true, ["Time.Enter"] = true, ["Time.Couple"] = true, ["Time.Uncouple"] = true,
+      -- "ditch the 'spike' that comes out from the side"): v0.7.0's RIBBON_LENGTH is not compared either. The full size
+      -- bags' slide came back (#1417) without the braid: its flight, its entrance and Chain's spacing and timing are
+      -- v0.7.0's, the braid's keys are not.
+      local REMOVED = { ["Time.Couple"] = true, ["Time.Uncouple"] = true,
+        ["Chain.CoupledFeather"] = true, ["Chain.Segments"] = true, ["Chain.Amplitude"] = true, ["Chain.Wavelength"] = true,
+        ["Chain.Turn"] = true, ["Chain.Thickness"] = true, ["Chain.Alpha"] = true, ["Chain.Depth"] = true,
+        ["Chain.Beads"] = true, ["Chain.BeadTime"] = true, ["Chain.BeadSize"] = true, ["Chain.KnotSize"] = true,
+        ["Chain.KnotAlpha"] = true, ["Chain.KnotSwell"] = true,
         ["Small.Ribbon"] = true, ["Small.SnapReach"] = true, ["Small.SnapRise"] = true, ["Small.MinGap"] = true,
         -- And the title's spark, its join puff and its row's sparkles (asked: "get rid of the strong sparkles that spin off the
         -- titles ... along with that point glow").
@@ -373,8 +379,8 @@ describe("NextStyle", function()
 
     -- For profiler traces (data-driven.md): a capture of ElvUI's font size dragged shows how many objects each set made.
     it("says how many font objects a theme's set made and how many roles it drew with ones made before", function()
-      style:CreateText(CreateFrame("Frame"), "Section")
-      style:CreateText(CreateFrame("Frame"), "Title")
+      -- Held to the end: style.texts is weak-keyed, and a collection on the way would leave no text to count.
+      local texts = { style:CreateText(CreateFrame("Frame"), "Section"), style:CreateText(CreateFrame("Frame"), "Title") }
       style:Use(resolved("Default"))
       local made, reused = style:newFonts()
       assert.are.equal(0, made, "the same theme again")
@@ -383,6 +389,7 @@ describe("NextStyle", function()
       style.Theme = resolved("Spec")
       made = style:newFonts()
       assert.are.equal(1, made, "only the look it had not drawn")
+      assert.are.equal(2, #texts)
     end)
 
     it("gives roles that draw the same one font object", function()

@@ -189,6 +189,7 @@ describe("BetterBags Next, pixel perfect", function()
     override(stubs.database, "SetNextSmallSize", function(_, kind, w, h)
       db.sizes[kind] = w ~= nil and { w, h } or nil
     end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- The Size tab's scales (docs/next-appearance-size.md), in percent.
     db.iconScale, db.bagScale, db.theme = 100, 100, "Default"
     override(stubs.database, "GetNextTheme", function() return db.theme end)
@@ -388,6 +389,17 @@ describe("BetterBags Next, pixel perfect", function()
     useScreen(3396, 1362, 0.65)
     local bag, bank = bags()
     panels:Update(ctx(), true)
+    assert.are.same({}, offGrid(bag))
+    assert.are.same({}, offGrid(bank))
+  end)
+
+  it("chains full bags side by side on whole pixels", function()
+    db.size = "full"
+    override(stubs.database, "GetNextChain", function() return "right" end)
+    useScreen(3396, 1362, 0.65)
+    local bag, bank = bags()
+    panels:Update(ctx(), true)
+    assert.is_not_nil(panels:Pair(), "chained")
     assert.are.same({}, offGrid(bag))
     assert.are.same({}, offGrid(bank))
   end)

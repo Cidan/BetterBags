@@ -145,6 +145,7 @@ function style:Use(theme, keepFonts)
     self.Small[key] = value
   end
   self.Small.Edge = theme.Panel.Edge and theme.Panel.Edge.Alpha or 0
+  self.Chain = theme.Chain
   self.Cloud = theme.Header.Cloud or nil
   self.SPARKLE_TEXTURE = self:TexturePath(theme.Sparkles and theme.Sparkles.Texture or "Sparkle")
   self.CLOUD_GLOW = self:TexturePath("Glow")

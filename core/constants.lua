@@ -791,6 +791,10 @@ const.DATABASE_DEFAULTS = {
     -- Whether BetterBags Next's vendor leaves items already known out of its Buy tab (Hide Known Items, next-vendor.md
     -- §10b).
     nextVendorHideKnown = false,
+    -- How BetterBags Next's full size backpack and its companion (the bank, a vendor or the guild bank) sit: "apart" on
+    -- opposite edges, chained "left" (the companion at the left edge, the backpack beside it) or "right" (the backpack at
+    -- the right edge, the companion beside it). next-panels.md §12h.
+    nextChain = "apart",
     -- The order the player moved each BetterBags Next tab rail's tabs to, by rail ("backpack", "bank",
     -- "bankTabs", "guild", "vendor"): tab ids, those not in it after them (docs/next-batch-2.md §5).
     nextTabOrder = {},

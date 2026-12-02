@@ -882,7 +882,7 @@ articles:Define({
       L:G("Open Only opens your Backpack when the interaction window opens and leaves your Backpack open when that window closes."),
       L:G("Leave Alone leaves your Backpack as it is when the interaction window opens and closes; if your Backpack is already open, BetterBags still updates item dimming and stack unmerging during the visit and clears those updates afterward."),
     } },
-    { text = L:G("Under any Interactions choice, pressing Escape still closes your Backpack.") },
+    { text = L:G("Under any Interactions choice, pressing Escape still closes Backpack. In BetterBags Next Full Size Bags, when a companion panel is chained beside Backpack on the right side of the screen and every Interactions setting for that companion is set to Leave Alone, that companion panel opens immediately at its own screen edge instead of remaining out of view until Backpack opens.") },
     { heading = L:G("Character Panel Behavior") },
     { text = L:G("Defaulting to Leave Alone, Character Panel applies those three choices across every tab of the Character panel.") },
     { text = L:G("When the Character panel and an interaction window are open, closing either leaves your Backpack open if the other is set to Open and Close or Open Only.") },

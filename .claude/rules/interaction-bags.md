@@ -118,9 +118,19 @@ bags with every other window.
 
 ## 3. BetterBags Next's companions
 
-A companion (the bank, the vendor, the guild bank) opens at once from its own edge, whatever its interactions do with
-the backpack: bags never chain, so no companion waits for the backpack (next-panels.md §12). The panels'
-`interactions` option, read only by that wait, is gone.
+A full size companion chained to the backpack (layout "right") that opens while the backpack is closed waits out of sight
+for the backpack, which its interaction opens a frame later (next-panels.md §12h). A companion whose interactions all leave
+the backpack alone opens at once from its own edge instead of waiting `style.Chain.AnchorWait` for a backpack that is not
+coming (`NextPanels:WaitsForAnchor`, `opensBackpack`). Each companion names its interactions
+(`NextPanelOptions.interactions`): the vendor `Merchant`, the guild bank `GuildBanker`, the bank `Banker` and, where the
+client has a Warband bank, `AccountBanker`. Removed with the chain on 2026-11-29 (next-panels.md §12), restored with the
+full size chain on 2026-12-01 (#1417). Small bags never chain, so a small companion never waits.
+
+- **Left as it is:** the bank waits while either of its interactions opens the backpack, since which banker opened it is
+  not asked. With Bank and Warband Bank set differently, the bank chained right waits up to 0.25 s at the banker left
+  alone, then comes in from its own edge, as it always did when the backpack did not open.
+- A backpack that stays open after its companion closes goes home once the companion has gone (next-panels.md §12h:
+  `NextPanels:Holds`, then the slide-out's update).
 
 ## 4. Measured and inferred
 

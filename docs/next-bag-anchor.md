@@ -28,8 +28,10 @@ The decisions taken with it:
 | Saved state | Next keeps its own (where each small bag is held, and each bag's anchor state), apart from the classic anchor's. |
 | Four quadrants (asked after using it in game) | The square picks any of the bag's four corners, by the quadrant its middle is in. Dragging by the title picks a bottom corner only, left or right: "dragging by the title to the top won't work well given how tall the window is". |
 
-As of 2026-11-29, bags no longer chain (`.claude/rules/next-panels.md`). Both the "Chained bags" decision above and any
-reference below to a bag chained beside another bag no longer apply; each bag is anchored and locked independently.
+Chaining in Small Bags ended on 2026-11-29 (`.claude/rules/next-panels.md`). Although chaining was restored on 2026-12-01
+(#1417) for Full Size Bags, chaining still does not apply to Small Bags. Each panel in Small Bags is anchored and locked
+independently, so the "Chained bags" decision above and every reference below to a bag chained beside another bag no
+longer apply.
 
 ## Rule 1: a small bag holds a corner
 

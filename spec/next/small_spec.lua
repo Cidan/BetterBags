@@ -229,6 +229,7 @@ describe("BetterBags Next's small mode", function()
     override(stubs.database, "SetNextSmallSize", function(_, kind, w, h)
       db.sizes[kind] = w ~= nil and { w, h } or nil
     end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- Clamp Bags to Screen (window.md §3a): on here, so a small panel stays on the screen; off by default.
     db.clamp = true
     override(stubs.database, "GetClampBagsToScreen", function() return db.clamp end)
@@ -781,7 +782,10 @@ describe("BetterBags Next's small mode", function()
       assert.are.same({ 1280 - style.BODY_WIDTH, 720 }, { topLeft(bag) })
     end)
 
-    it("closes toward its own edge side beside an open companion", function()
+    -- The full size bags' chain (next-panels.md §12h) does not apply to small bags: a layout saved there sends neither
+    -- off through its partner's edge, across the screen.
+    it("closes toward its own edge side beside an open companion, even with a chain layout saved", function()
+      override(stubs.database, "GetNextChain", function() return "left" end)
       local bank = nextBank:Create(ctx())
       local bag = nextBag:Create(ctx())
       bank:Show(ctx())
@@ -793,6 +797,19 @@ describe("BetterBags Next's small mode", function()
       assert.are.equal(style.Small.Slide, bag.offset)
     end)
 
+    it("is never chained, nor waits for its partner", function()
+      override(stubs.database, "GetNextChain", function() return "right" end)
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      assert.is_false(bank.waiting)
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      finishTweens()
+      assert.is_nil((panels:Pair()))
+      assert.are.equal(0, bank.offset)
+      assert.are.equal("small", panels:Click(ctx(), bank))
+      assert.are.equal("Drag to move it.", bank:TitleMoveHint())
+    end)
   end)
 
   -- Dragging its title row (or the title) moves it, and each kind of bag keeps its place.
@@ -3250,22 +3267,26 @@ describe("BetterBags Next's small mode", function()
           bag.mover:GetScript("OnDragStop")(bag.mover)
         end)
 
-        -- A full bag rests at its screen edge, and a new screen places it there at once (PlaceAtEdge), which ends a burst under
-        -- way: the burst leaves it there, not where the burst found it.
+        -- A full bag chained beside its anchor rests away from its screen edge (next-panels.md §12h), and a new screen places
+        -- it at once (PlaceAt), which ends a burst under way: the burst leaves it there, not where the burst found it.
         it("leaves a full panel where a new screen puts it, ending a burst", function()
           glitchBursts()
           db.size = "full"
+          override(stubs.database, "GetNextChain", function() return "right" end)
           opened(function(c) return nextBag:Create(c) end)
           local bank = opened(function(c) return nextBank:Create(c) end)
-          assert.are.equal(0, bank.offset, "at its edge")
+          local before = panels:RestOffset(bank)
+          assert.are_not.equal(0, before)
+          assert.are.equal(before, bank.offset, "beside the backpack")
           bank:burst()
           step(0.15)
-          assert.are_not.equal(0, bank.offset, "shoved")
+          assert.are_not.equal(before, bank.offset, "shoved")
           UIParent:_SetRect(0, 0, 2000, 1200)
           panels:Update(ctx(), true)
           assert.is_false(tween:IsPlaying(bank))
           step(1 / 60)
-          assert.are.equal(0, bank.offset)
+          assert.are.equal(panels:RestOffset(bank), bank.offset)
+          assert.are_not.equal(before, bank.offset, "where the new screen puts it")
         end)
       end)
 

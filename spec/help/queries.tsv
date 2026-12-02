@@ -128,11 +128,11 @@
 1	next-size	why does compact window grow taller
 1	next-size	adjust slot icon width
 1	next-size	resize icons and windw
-1	next-panels	snap backpack next to merchant
-1	next-panels	attach bank and backpack side by side
-1	next-panels	windows overlap instead of sitting beside each other
-1	next-panels	dock panels next to each other
-1	next-panels	stick bag and bank togther
+1	next-chain	snap backpack next to merchant
+1	next-chain	attach bank and backpack side by side
+1	next-chain	windows overlap instead of sitting beside each other
+1	next-chain	dock panels next to each other
+1	next-chain	stick bag and bank togther
 1	next-dragging	move a tab to change order
 1	next-dragging	grab group header with mouse
 1	next-dragging	move loot into another bucket
@@ -533,11 +533,11 @@
 2	next-size	icon zoom
 2	next-size	How do I make slot icons larger and control how a compact window expands as I loot more?
 2	next-size	biggericons zoom
-2	next-panels	elvui attach bank next to backpack
-2	next-panels	my vault window overlaps right on top of my backpack when i open both
-2	next-panels	snap windows
-2	next-panels	How do I dock my backpack and storage or merchant windows side by side so they move as one?
-2	next-panels	docktogether frames
+2	next-chain	elvui attach bank next to backpack
+2	next-chain	my vault window overlaps right on top of my backpack when i open both
+2	next-chain	snap windows
+2	next-chain	How do I dock my backpack and storage or merchant windows side by side so they move as one?
+2	next-chain	docktogether frames
 2	next-dragging	arkinventory drag rule bar
 2	next-dragging	i tried grabbing a group header to rearrange it and nothing moved
 2	next-dragging	mouse reorder
@@ -933,11 +933,11 @@
 3	next-size	item squares look tiny and the bag box grows on its own
 3	next-size	make gear icons bigger on my alt
 3	next-size	change icon sice and scale
-3	next-panels	why do the bank and backpack overlap each other
-3	next-panels	dock windows together
-3	next-panels	opening the merchant covers up my backpack window
-3	next-panels	snap backpack next to gbank window
-3	next-panels	chaining windws together
+3	next-chain	why do the bank and backpack overlap each other
+3	next-chain	dock windows together
+3	next-chain	opening the merchant covers up my backpack window
+3	next-chain	snap backpack next to gbank window
+3	next-chain	chaining windws together
 3	next-dragging	how do i rearrange tabs and groups with my mouse
 3	next-dragging	drag and drop
 3	next-dragging	dragging a group header will not move it where i want

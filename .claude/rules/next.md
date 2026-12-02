@@ -16,13 +16,14 @@ paths:
   - "spec/next/tween_spec.lua"
 ---
 > **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
-> §12).** A mention below of chained bags, a
-> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
-> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
-> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
-> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
-> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
-> records removed behavior; next-panels.md §12d lists what was removed.
+> §12); the full size bags' chain came back on 2026-12-01 (#1417, next-panels.md §12h).** A mention below of a full size
+> bag chained beside its partner, the layout `nextChain`, a flight (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`) or the
+> far feather (`outerFeather`) describes current behavior, now in `NextPanels` (`panels:*` where it says `chain:*`). A
+> mention of small bags chained, a partner or anchor small bag beside another, `next/chain.lua`, next-chain.md,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), `spotMoved`,
+> `spotGlide`, `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`,
+> `SetCloudSwell`), the join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`,
+> `Sparkles.Ribbon`, `SparkSpread`) records removed behavior; next-panels.md §12d lists what was removed.
 
 # BetterBagsNext (`next/`, experimental)
 
@@ -176,7 +177,7 @@ went when the anchor came and was put back, #1342, next-bag-anchor.md §30b), it
 
 **A right click on the backpack's title sorts it** (asked: "right click the title of the backpack to sort it. same
 function we call on 'sort bags' button in the menu", "along with tooltip update for it"). The title's button
-(`titleButton`, next-chain.md §12) takes left and right clicks: a left click chains (`chain:Click`), a right click
+(`titleButton`, next-panels.md §12h) takes left and right clicks: a left click chains a full panel (`NextPanels:Click`), a right click
 runs the panel's `OnTitleRightClick(ctx)`, and its tooltip adds the panel's `TitleRightClickHint()` under what a
 click does, in the grey of every other "Right-click to" hint (0.8). The panel's own do nothing and say nothing; the
 backpack's call `Sort`, the sort button's own `onClick` (the sort sound and `bags/SortBackpack`), and say

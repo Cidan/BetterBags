@@ -146,6 +146,7 @@ function nextVendor:Create(ctx)
     noDrag = true,
     role = "companion",
     standIn = "MerchantFrame",
+    interactions = { "Merchant" },
   })
   v.tab = TAB_BUY
   v.atMerchant = false
