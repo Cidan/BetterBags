@@ -1,0 +1,17 @@
+{
+  "id": 1796174067,
+  "version": "v0.9.5-28-gc7befae",
+  "channel": "alpha",
+  "date": "2026-12-02",
+  "from": "bbc577dd7ee57b3a9c6db77eb4ef54c61d40be9c",
+  "to": "c7befae164757777e38710f19b8423155f7e397e",
+  "headline": "Consecutive search conditions in bag searches and Search Rules now join with AND.",
+  "entries": [
+    {
+      "category": "Improved",
+      "title": "Consecutive search conditions now join with AND",
+      "details": "In bag search boxes and Search Rules, consecutive conditions (including NOT) now join with AND instead of stopping at extra words, and suggestions appear for follow-up conditions. Unquoted multi-word values in saved rules now compare only the first word; quote values like bagname = 'Herb Satchel'.",
+      "clients": []
+    }
+  ]
+}
