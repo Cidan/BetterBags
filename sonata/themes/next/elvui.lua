@@ -323,7 +323,7 @@ local theme = {
   },
 
   -- ElvUI's frames appear where they go: no bounce.
-  Motion = { Ease = { Open = "outCubic" } },
+  Motion = { Ease = { Open = "outCubic", Enter = "outCubic" } },
 
   Panel = {
     Fill = { Color = "Body" },

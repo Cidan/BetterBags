@@ -809,16 +809,20 @@ describe("Database Migration", function()
     end)
 
     -- Asked: "remove the ability to chain windows entirely", and the title ribbon with it ("ditch the 'spike' that comes
-    -- out from the side").
-    it("drops the chain layouts and the Braid, Title Ribbon and Title Shimmer switches saved, and keeps the others", function()
+    -- out from the side"). The full size bags' slide came back (#1417: "just for docked windows, the mechanism to click
+    -- and slide them over to the other side of the screen"): its saved layout stays, on every load.
+    it("drops the small chain layout and the Braid, Title Ribbon and Title Shimmer switches saved, and keeps the full size layout and the others", function()
       profile.nextChain = "left"
       profile.nextSmallChain = "backpack"
       profile.nextAnimation = { braid = false, ribbon = false, shimmer = false, sparkles = false }
       DB:Migrate()
-      assert.is_nil(rawget(profile, "nextChain"))
+      assert.are.equal("left", rawget(profile, "nextChain"))
       assert.is_nil(rawget(profile, "nextSmallChain"))
       assert.are.same({ sparkles = false }, profile.nextAnimation)
+      DB:Migrate()
+      assert.are.equal("left", rawget(profile, "nextChain"), "a second load")
       profile.nextAnimation = nil
+      profile.nextChain = nil
     end)
 
     it("changes nothing a second time", function()

@@ -180,6 +180,7 @@ describe("NextBank", function()
     override(stubs.database, "GetGroupsEnabled", function() return db.groupsEnabled end)
     override(stubs.database, "GetActiveGroup", function() return db.active end)
     override(stubs.database, "SetActiveGroup", function(_, _, id) db.active = id end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- Each bag's Icon Scale (its page's Size tab), at 100%.
     override(stubs.database, "GetNextIconScale", function() return 100 end)
@@ -378,6 +379,14 @@ describe("NextBank", function()
     -- bank is open at full size (next-uipanels.md).
     it("stands in for Blizzard's bank frame", function()
       assert.are.equal("BankFrame", nextBank:Create(ctx()).standIn)
+    end)
+
+    -- Whether the backpack opens with it is these interactions' (interaction-bags.md, NextPanels:WaitsForAnchor).
+    it("opens at a banker, and at a Warband banker on a client with one", function()
+      override(addon, "hasWarbank", true)
+      assert.are.same({ "Banker", "AccountBanker" }, nextBank:Create(ctx()).interactions)
+      addon.hasWarbank = false
+      assert.are.same({ "Banker" }, nextBank:Create(ctx()).interactions)
     end)
 
     it("feathers its right edge out to nothing and takes no clicks there", function()

@@ -251,7 +251,7 @@ sonataNext:RegisterTheme({
   },
 
   -- Blizzard's windows open without a bounce.
-  Motion = { Ease = { Open = "outCubic" } },
+  Motion = { Ease = { Open = "outCubic", Enter = "outCubic" } },
 
   -- The original bags' window (DefaultPanelTemplate, asked: "the stone window background"): the rock, the frame over the
   -- content as the original raised it (Sonata's Default: NineSlice at +500), the streaks, the bag icon.

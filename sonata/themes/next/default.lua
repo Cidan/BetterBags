@@ -264,6 +264,10 @@ sonataNext:RegisterTheme({
       Land = 0.24,
       FlyAway = 0.24,
       Pulse = 0.6,
+      -- Chaining full size bags (next-panels.md §12h): a bag flying to its partner, or home; a chained bag coming in
+      -- beside its partner.
+      Fly = 0.45,
+      Enter = 0.5,
       -- Switching between full and small: the glide, then the fade.
       Morph = 0.4,
       MorphFade = 0.2,
@@ -290,6 +294,8 @@ sonataNext:RegisterTheme({
       Close = "inCubic",
       SmallOpen = "outCubic",
       SmallClose = "inCubic",
+      Enter = "outBackSoft",
+      Fly = "inOutCubic",
       Glide = "outCubic",
       Hover = "outCubic",
       Wash = "inOutSine",
@@ -497,6 +503,16 @@ sonataNext:RegisterTheme({
       Wobble = 1.5, Spin = 2, Alpha = 0.85, Burst = 4 },
     Pop = { Rate = 0, Max = 16, Life = { 0.45, 0.95 }, Size = { 4, 10 }, Speed = { 16, 54 }, Rise = { -28, 28 },
       Wobble = 2, Spin = 2.4, Alpha = 0.95, Burst = 14 },
+  },
+
+  -- Chaining the full size backpack and its companion (next-panels.md §12h): a chained bag comes in Stagger after an
+  -- anchor still coming in; a companion waits up to AnchorWait for its anchor; TabMargin between the two tab rails;
+  -- OuterFeather wide on a bag's far side away from its screen edge.
+  Chain = {
+    Stagger = 0.08,
+    AnchorWait = 0.25,
+    TabMargin = 24,
+    OuterFeather = 48,
   },
 
   -- Small mode (docs/next-small-mode.md): the panel's height (a share of the screen's), its slide in and

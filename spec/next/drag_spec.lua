@@ -282,6 +282,7 @@ describe("NextDrag", function()
     override(stubs.database, "GetGroupsEnabled", function() return true end)
     override(stubs.database, "GetActiveGroup", function(_, kind) return db.active[kind] end)
     override(stubs.database, "SetActiveGroup", function(_, kind, id) db.active[kind] = id end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
     -- No tab order saved (docs/next-batch-2.md §5).
     override(stubs.database, "GetNextTabOrder", function() return {} end)
     override(stubs.database, "GetNextSize", function() return "full" end)
@@ -2171,8 +2172,10 @@ describe("NextDrag", function()
     end)
 
     -- Found in review: with anything but an item held, the title said a drop would file it, and a click did nothing.
-    it("offers nothing while what is held is not an item of yours, and a click opens nothing", function()
+    it("offers nothing while what is held is not an item of yours, and clicks as before", function()
       _G._cursorHasItem, _G._cursorType, _G._cursorItemID = true, "merchant", 3
+      local clicks = 0
+      override(addon:GetModule("NextPanels"), "Click", function() clicks = clicks + 1 end)
       local title = backpack.titleButton
       title:GetScript("OnEnter")(title)
       finishTweens()
@@ -2181,6 +2184,7 @@ describe("NextDrag", function()
       title:GetScript("OnLeave")(title)
       title:GetScript("OnClick")(title, "LeftButton")
       assert.are.same({}, opened)
+      assert.are.equal(1, clicks, "the title's own click")
     end)
 
     it("lights its own glow, not the title's, and says what a drop does while an item is held over it", function()

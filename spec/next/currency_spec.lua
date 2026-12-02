@@ -183,7 +183,7 @@ describe("BetterBags Next's currencies", function()
     override(stubs.items, "GetAllSlotInfo", function() return { [BACKPACK] = slotInfo } end)
     override(stubs.items, "ExpireRecentItems", function() return false end)
     -- Its anchor free (docs/next-bag-anchor.md): a full-size bag shows none.
-    for name, value in pairs({ GetGroupsEnabled = false, GetActiveGroup = 1,
+    for name, value in pairs({ GetGroupsEnabled = false, GetActiveGroup = 1, GetNextChain = "apart",
       GetNextSize = "full", GetInBagSearch = true, GetBagView = 2, GetNextAnchorState = "free", GetNextIconScale = 100,
       GetNextSortButton = true }) do
       override(stubs.database, name, function() return value end)

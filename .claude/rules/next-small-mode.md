@@ -5,13 +5,14 @@ paths:
   - "spec/next/small_spec.lua"
 ---
 > **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
-> §12).** A mention below of chained bags, a
-> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
-> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
-> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
-> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
-> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
-> records removed behavior; next-panels.md §12d lists what was removed.
+> §12); the full size bags' chain came back on 2026-12-01 (#1417, next-panels.md §12h).** A mention below of a full size
+> bag chained beside its partner, the layout `nextChain`, a flight (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`) or the
+> far feather (`outerFeather`) describes current behavior, now in `NextPanels` (`panels:*` where it says `chain:*`). A
+> mention of small bags chained, a partner or anchor small bag beside another, `next/chain.lua`, next-chain.md,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), `spotMoved`,
+> `spotGlide`, `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`,
+> `SetCloudSwell`), the join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`,
+> `Sparkles.Ribbon`, `SparkSpread`) records removed behavior; next-panels.md §12d lists what was removed.
 
 ## 14. Small mode (`next/panel.lua`, `next/panels.lua`)
 

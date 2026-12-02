@@ -64,8 +64,8 @@ sonataNext:RegisterTheme({
   },
 
   Motion = {
-    Time = { Open = 0.3, Cascade = 0.2, Stagger = 0.02, Hover = 0.1, Toggle = 0.12, TabMarker = 0.15 },
-    Ease = { Open = "outCubic" },
+    Time = { Open = 0.3, Enter = 0.35, Cascade = 0.2, Stagger = 0.02, Hover = 0.1, Toggle = 0.12, TabMarker = 0.15 },
+    Ease = { Open = "outCubic", Enter = "outCubic" },
     Rise = 6,
   },
 

@@ -181,6 +181,7 @@ describe("NextVendor", function()
     MerchantFrame:Hide()
     override(stubs.L, "G", function(_, key) return key end)
     override(stubs.items, "ExpireRecentItems", function() return false end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- The vendor's Size tab (its settings page), asked by its kind, UNDEFINED (no bag the data engine reads).
     iconScale = 100
@@ -345,10 +346,17 @@ describe("NextVendor", function()
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
   end)
 
-  -- The vendor is the backpack's companion, like the bank (NextPanels).
-  it("is the backpack's companion", function()
+  -- Vendors, banks and the backpack chain alike (next-panels.md §12h): the vendor is the backpack's companion, like the
+  -- bank, and its name chains it.
+  it("is the backpack's companion, and its name goes to NextPanels", function()
     local v = nextVendor:Create(ctx())
     assert.are.equal("companion", v.role)
+    -- Whether the backpack opens with it is the vendor interaction's (interaction-bags.md).
+    assert.are.same({ "Merchant" }, v.interactions)
+    local clicked
+    override(panels, "Click", function(_, _, panel) clicked = panel return "alone" end)
+    v.titleButton:GetScript("OnClick")(v.titleButton, "LeftButton")
+    assert.are.equal(v, clicked)
   end)
 
   it("lays out one column, whatever a bag's columns are", function()

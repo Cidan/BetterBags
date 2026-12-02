@@ -5,13 +5,14 @@ paths:
   - "spec/helpers/uipanels.lua"
 ---
 > **Chaining, the title ribbon, the title's spark and the title row's sparkles were removed on 2026-11-29 (next-panels.md
-> §12).** A mention below of chained bags, a
-> partner or anchor bag beside another, `NextChain`, `chain:*`, `next/chain.lua`, next-chain.md, `nextChain`,
-> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), a flight
-> (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`), the far feather (`outerFeather`), `spotMoved`, `spotGlide`,
-> `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`, `SetCloudSwell`), the
-> join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`, `Sparkles.Ribbon`, `SparkSpread`)
-> records removed behavior; next-panels.md §12d lists what was removed.
+> §12); the full size bags' chain came back on 2026-12-01 (#1417, next-panels.md §12h).** A mention below of a full size
+> bag chained beside its partner, the layout `nextChain`, a flight (`FlyTo`), an entrance (`Enter`, `WaitForAnchor`) or the
+> far feather (`outerFeather`) describes current behavior, now in `NextPanels` (`panels:*` where it says `chain:*`). A
+> mention of small bags chained, a partner or anchor small bag beside another, `next/chain.lua`, next-chain.md,
+> `nextSmallChain`, coupling, the braid, the knot, the title ribbon (`Header.Ribbon`, `ribbonLength`), `spotMoved`,
+> `spotGlide`, `FollowReach`, `Released` or `SettleSpot`, the spark or the shimmer (`Header.Spark`, `playShimmer`,
+> `SetCloudSwell`), the join puff (`cloud.join`, `Cloud.Join`) or the title row's sparkles (`self.sparkles`,
+> `Sparkles.Ribbon`, `SparkSpread`) records removed behavior; next-panels.md §12d lists what was removed.
 
 ## 27. Blizzard's UI panels beside BetterBags Next (`next/uipanels.lua`, `NextUIPanels`)
 
@@ -38,8 +39,10 @@ did the same (the Dressing Room, the Friends list, the group finder...).
 - **Where it covers the left edge** (`NextUIPanels:Room`, in UIParent's units, at rest: never where a panel is in its
   slide): a full companion at its edge, its body (`style.BODY_WIDTH`), then its tabs with their hover slide past a side
   rail standing outside it (`RAIL_OUT + tabs:Width() + TAB_HOVER`) or its feather (`FEATHER`), whichever reaches
-  further; both draw above Blizzard's panels. Bags never chain (next-panels.md §12): the companion found is always at
-  its own edge (`NextPanels:Companion`, the open one).
+  further; both draw above Blizzard's panels (`NextPanels:Companion`, the open one). Chained `left` (next-panels.md
+  §12h), the backpack beside it too: both bodies, the gap between them (`NextPanels:Gap`) and the backpack's far feather
+  (`Chain.OuterFeather`). Nothing while the companion is chained beside the backpack on the right, or waits to go there
+  (`waiting`). Small bags never chain.
 - **The frame it stands in for takes no room** while its full companion is open: its `width` in the layout becomes
   `-(PANEl_SPACING_X + xoffset) / scale`, so the panel after it lands where it would (its own place plus its width, its x
   offset and the spacing). Whichever slot the manager put it in (the vendor's stays left, `pushable` 0; the bank's goes

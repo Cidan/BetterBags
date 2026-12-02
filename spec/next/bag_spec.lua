@@ -130,6 +130,7 @@ describe("NextBag", function()
     override(stubs.database, "GetGroupsEnabled", function() return groupsEnabled end)
     override(stubs.database, "GetActiveGroup", function() return activeGroup end)
     override(stubs.database, "SetActiveGroup", function(_, _, id) activeGroup = id end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
     override(stubs.database, "GetNextSize", function() return "full" end)
     -- Each bag's Icon Scale (its page's Size tab), at 100%.
     override(stubs.database, "GetNextIconScale", function() return 100 end)
