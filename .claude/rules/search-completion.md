@@ -93,7 +93,8 @@ context (§1). `within` is the slot keys counted: the Search Rule tab passes the
   (`CountWithField`: the field's word replaced by a word that names no field, then by a `set` of `HasValue`; Kibana's
   cursor marker); a true-or-false field: its word alone (the items where it is true, plus its text matches), or the
   whole rule when an operator follows. Everything else (operators, AND, OR, NOT, functions, player values at a
-  condition) makes no whole rule: 0, as Search Results says for a rule that does not parse.
+  condition) makes no whole rule: 0 (the approved count; Search Results says "invalid search" for a rule that does not
+  parse, next-settings-categories.md §5, issue #1348).
 - **How values are counted** (`ValueCounter`): whether an item matches follows only whether it matches the comparison
   being completed (AND, OR and NOT work item by item: Shannon expansion), so the rest of the rule is evaluated once
   with the comparison standing for every item (`all`) and for none (`none`), and each value costs its comparison alone:

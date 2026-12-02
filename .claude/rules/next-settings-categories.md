@@ -91,8 +91,8 @@ page's `Content.Top` and `Bottom`).
   inventory that match this category". With no category it says to make one.
 - **Search Rule tab** (asked: "Search Rule" everywhere; yours, and a plugin's that has a rule): the
   search in a field taking the room down to the **Search Results** row, which counts them beside its
-  name as it is typed ("Search Results (3 results)", "(invalid search)" for a mistake, caught from
-  `Search:Search` in a protected call; asked: no line about an empty rule), with Apply Search Rule on
+  name as it is typed ("Search Results (3 results)", "(invalid search)" for a mistake; asked: no line about an empty
+  rule), with Apply Search Rule on
   its right, on only when the rule changed and has no mistake (it saves it, none for an empty one).
   The results are a grid in full color (asked), those showing in this category first; the tooltip of
   one showing elsewhere says "Shows in X." The rule is matched as a saved rule is (`ruleTabProto:matchesOf`
@@ -100,6 +100,16 @@ page's `Content.Top` and `Bottom`).
   while "Shows in X." names the category it is shown in (issue #1349: the preview read the shown one, so
   `category = junk` showed 0 results while its category contained junk). What is typed is kept while the same category shows. A
   plugin's rule shows read-only (the field disabled, no Apply Search Rule).
+  **A mistake** is either of two things, and `matchesOf` returns nil for both: a rule that does not parse
+  (`QueryParser:Query` returns nil; checked first, because `Search:Search` evaluates a nil tree as matching nothing and
+  raises no error), or one that parses and raises as it is evaluated (`Search:isRarity` on an operator it lacks, issue
+  #1347), caught from `Search:Search` in a protected call. Issue #1348: only the second was caught, so a rule that did
+  not parse (`name =`, `(rarity = rare AND`) showed "0 results", Apply Search Rule saved it and its category stayed
+  empty. A saved rule that does not parse shows "(invalid search)" when its category is chosen, with Apply Search Rule
+  off until the text changes; clearing the field removes it. `Search:Search` itself is left alone: the bags' search box
+  calls it on every key (half-typed text must not raise), and the category sweep, the guild bank and the vendor call it
+  unprotected. The spec loads the real `util/query.lua`, so whether a rule parses is the parser's answer, not the
+  `Search` stub's.
   **Suggestions at the cursor** (asked: "like an IDE ... text aligned right ... that says how many items match";
   search-completion.md): the field is a text area with `complete` (`ruleTabProto:Complete`), each suggestion from
   `SearchCompletion:Suggest` over the items of the bags the settings show (`bagItemsOf`), its note the count in the
