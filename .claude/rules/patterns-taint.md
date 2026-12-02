@@ -65,6 +65,22 @@ button:HookScript("OnMouseDown", function()
 end)
 ```
 
+## Never Call a Blizzard Mixin Method That Writes a Field the Click Path Reads
+**Problem**: A Blizzard mixin method called from addon code runs insecurely, so every field it writes on the frame
+(`self.x = ...`) is stored addon-tainted, and a later client can start reading that field on a protected path. Live
+retail 12.1.7 (71240) made `if self:IsExtended() and InputUtil.IsGamepadUIEnabled() then` the first line of
+`ContainerFrameItemButtonMixin:OnClick`; `IsExtended()` reads `self.isExtended`, which `Initialize` → `UpdateExtended` →
+`SetIsExtended` writes. BetterBags called `Initialize` at login and `UpdateExtended` on every item and free-slot draw,
+so every right click raised `ADDON_ACTION_FORBIDDEN ... UseContainerItem()` (issue #1420). In game,
+`issecurevariable(button, "isExtended")` returned `false, "BetterBags"`.
+**Solution**: Leave such fields unwritten: a key that was never written reads as nil without tainting.
+`initializeSlotButton` (`frames/item.lua`) does `Initialize`'s work itself on retail (`SetBagID`, an attribute whose
+`OnAttributeChanged` writes `bagID` securely; `SetID`; `Show`), keeps no `containerFrame`, and no draw calls
+`UpdateExtended` (camelot-forever.md §11f). To check a field in game: hover the button and
+`/run local b=GetMouseFoci()[1] print(issecurevariable(b,"field"))`. After a patch, diff
+`ContainerFrameItemButtonMixin:OnClick` and `ContainerFrameItemButton_OnClick` against the previous build for new
+`self.` reads, and check whether BetterBags writes any of them.
+
 ## Never Manipulate Blizzard Frames in OnHide/OnShow from UISpecialFrames
 **Problem**: Frame scripts triggered via UISpecialFrames (ESC key close) run in a protected context. Touching BankPanel or calling `CloseBankFrame()` there creates persistent taint that breaks `UseContainerItem()` for ALL containers afterward.
 

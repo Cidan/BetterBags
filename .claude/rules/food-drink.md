@@ -192,7 +192,7 @@ any added question moved other articles out of the help search's measured first 
   what the bug review found (§8): the picks shown as it is made, Icon Scale, each draw at the button's size, a layout
   while it comes out or is held waiting for rest without touching its scale, a button hidden at once while held, the UI
   scale.
-- `spec/frames/item_classic_spec.lua`: `SetSlot` (Classic's parent ID, retail's `Initialize`).
+- `spec/frames/item_classic_spec.lua`: `SetSlot` (Classic's parent ID, retail's `SetBagID` and `SetID` without `Initialize`).
 - `spec/next/bag_spec.lua`, `spec/core/init_spec.lua`, `spec/integrations/masque_spec.lua`, `spec/database_spec.lua`,
   `spec/config/settings_effects_spec.lua`, `spec/next/settings/content_spec.lua`, `spec/integration/next_settings_spec.lua`:
   the backpack makes the bar, start-up starts FoodDrink, Masque's group, the options, the page.
