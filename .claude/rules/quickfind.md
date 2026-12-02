@@ -67,7 +67,9 @@ Enter on an entry opens its bag (`bag:Show`), switches to the tab holding the it
 text). `==` is the whole name without case (`search:isExactly`): every stack of that name, never an item whose name or
 tooltip only holds it. The name was set unquoted before, and the query language read its words as terms and operators:
 "Ruby Ring" searched for Ruby, "Salt and Pepper Shank" for Salt AND Pepper, and "Rings Not Included" did not parse
-(`binary`: "Unexpected NOT after a term"), so nothing matched.
+(`binary`: "Unexpected NOT after a term"), so nothing matched. Words written one after another are joined by AND now
+(#1346, search-indexing.md §5), and the name stays quoted: and, or and not are still operators ("Rings Not Included"
+unquoted is Rings AND NOT Included, which leaves the item out), and `==` compares the whole name.
 
 **Bank items only while the bank is open** (#1345, kept by design). `GetItemResults` lists the bank items BetterBags
 read (`items:GetAllSlotInfo()`), and closing the bank clears them (`addon.CloseBank` → `SwitchToBankAndWipe` →
