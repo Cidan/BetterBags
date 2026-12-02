@@ -1,0 +1,201 @@
+{
+  "id": 1796180652,
+  "version": "v0.9.6",
+  "channel": "release",
+  "date": "2026-12-02",
+  "from": "v0.9.5",
+  "to": "v0.9.6",
+  "headline": "Adds Quest Items in Quest Section, Search Rule cursor completion, Character Panel and Hide Known Items settings, restores header sort buttons, removes bag chaining, and fixes Retail 12.1.7 and search bugs.",
+  "entries": [
+    {
+      "category": "New",
+      "title": "Quest Items in Quest Section setting and quest outlines",
+      "details": "Adds Quest Items in Quest Section under General \u003e Items (on by default for all bags). Files items required by active quest objectives into the Quest section ahead of Junk and Equipment Location checks, and draws quest outlines on quest and objective items in bags and the guild bank.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Search Rule cursor completion with live result counts",
+      "details": "In Categories \u003e Search Rule, typing displays a suggestion list of fields, operators, values, functions, and logical keywords with matching result counts. Press Up or Down to move the highlight, Tab or Enter to accept a suggestion, and Escape to close the list.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Character Panel setting and GW2_UI window support",
+      "details": "Adds a Character Panel dropdown under General \u003e Interactions with Open and Close, Open Only, and Leave Alone (default). Supports both the default Character panel and GW2_UI's character window, leaving the backpack open while another open window is also configured to open it.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Show Free Space setting per bag",
+      "details": "Adds a Show Free Space toggle (on by default) in the first row of each bag's Layout \u003e Slots settings in both designs. Turning it off hides the Free Space section and disables Show All Free Space Slots; classic bags and the BetterBags Next backpack then display no free slot count.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Conjured Items First setting for Food \u0026 Drink",
+      "details": "Adds a Conjured Items First toggle (on by default) on the Food \u0026 Drink page after Pick. When enabled, the Food \u0026 Drink bar selects conjured food and drink before non-conjured items, applying Pick separately within each group.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Hide Known Items setting and vendor header button",
+      "details": "Adds Hide Known Items under Vendor \u003e General (off by default) and a matching eye icon button in BetterBags Next's vendor window header. When enabled, the Buy tab omits collected heirlooms and Already known items outside the Shopping List section.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Sort Button setting for BetterBags Next headers",
+      "details": "Adds a per-bag Sort Button toggle under Layout \u003e Header on the Backpack and Bank settings tabs (on by default; hidden for the Bank where bank sorting is unavailable). Turning it off hides the header sort button and restores the narrower minimum width on a small Backpack.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Join consecutive search terms with AND",
+      "details": "Search boxes and Search Rules now join consecutive terms and conditions with AND instead of discarding words after the first term. Unquoted multi-word field values still match only the first word against that field, so multi-word values such as bag names require quotation marks.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Restore BetterBags Next header sort buttons",
+      "details": "Restores the Sort Bags and Sort Bank buttons in BetterBags Next Backpack and Bank headers in full-size and small modes (where bank sorting exists). Right-clicking the panel title still sorts, and adding the button increases a small Backpack's minimum width by one grid step.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Align Compact Sections in BetterBags Next rows",
+      "details": "With Compact Sections enabled in BetterBags Next, each section now starts on a row's title line or stacks directly under another section without extending below that row. While a bag is open, expanding sections shift downward without changing columns or row order.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Use uniform tab widths in BetterBags Next",
+      "details": "Every tab on a BetterBags Next tab rail now uses one uniform width sized to the widest tab name, icon, and padding, with no maximum width cap or text truncation. Retained tabs glide to the updated width when the rail changes.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Remove BetterBags Next bag chaining and title ribbon",
+      "details": "BetterBags Next panels no longer attach to other panels in Full Size or Small mode, and left-clicking a title no longer moves full-size panels. Removes the connecting braid, title ribbon, Chaining Bags help article, and Braid and Title Ribbon switches on the Animation tab.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Remove title-row sparkles and shimmer in BetterBags Next",
+      "details": "BetterBags Next panels no longer draw the title-row edge sparkles, the Title Shimmer flare, its concurrent glow swell, or the fixed gold join glow beside the title, and the Title Shimmer switch is removed from the Animation tab. Side-edge and title-cloud sparkles remain.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Rename Enable Category Sell and state 10-slot limit",
+      "details": "Renames Enable Category Sell and Deposit to Enable Category Sell. Its description states that a merchant category right-click sells up to 10 bag slots (counting locked, refundable, or unsellable slots) for buyback compatibility, while bank, mail, and trade moves do not use the setting.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Remove obsolete Flash Stacks setting",
+      "details": "Removes the Flash Stacks toggle from each bag's Items \u003e Stacking section in both designs and from the Recent Items help article, as the setting had no effect. Growing stacks continue to appear in Recent Items when All Items Recent is enabled.",
+      "clients": []
+    },
+    {
+      "category": "Improved",
+      "title": "Rewrite in-game UI and help text in technical register",
+      "details": "Rewrites setting descriptions, UI labels, tooltips, dialogs, and all help articles in a literal technical register without personification. Search help articles also display every field, alias, operator, function, and player value as typed.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Fix Retail 12.1.7 login error, slots, and icon crops",
+      "details": "Fixes a login Lua error on Retail 12.1.7 that prevented item buttons from loading, restores empty slot backgrounds on item, bag slot, and guild bank buttons, and restores theme and Masque icon crops after button redraws.",
+      "clients": [
+        "Retail"
+      ]
+    },
+    {
+      "category": "Fixed",
+      "title": "Remove duplicate /bb slash command registration",
+      "details": "Removes the leftover /bb debugitems slash command that could overwrite /bb depending on addon load order, ensuring /bb, /bb help, /bb changelog, and /bb next always run properly. Backpack item dumps remain available from /bbdb.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Preserve bag positions across screen sizes and on screen",
+      "details": "Bags now preserve their distance from their anchored screen edges when the screen size changes without overwriting saved positions. With Clamp Bags to Screen off, every bag retains at least 32 units of its draggable title strip on the screen on each axis.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Switch to bank group or tab from QuickFind",
+      "details": "Pressing Enter on a bank item in QuickFind now switches the bank to the Blizzard tab (with Show Bank Tabs or Show Bags active) or to the bank group assigned to that item's category.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Search exact item name from QuickFind",
+      "details": "Picking an item in QuickFind now enters an exact, quoted name query in the bag search box so multi-word item names match every stack of that item instead of splitting into search terms or failing to parse.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Match gear sets to existing categories with set name",
+      "details": "When a player or plugin category is already named Gear: \u003cset\u003e, that category now receives the equipment set's items and applies Equipment Set toggles, Used In, Ignored Items, and list order instead of letting set items fall through to their item type.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Feed Pet dims low-level food and updates on pet changes",
+      "details": "While Feed Pet targets an item, food 30 or more levels below the pet's level is now dimmed, and item dimming refreshes automatically when a pet is summoned, revived, dies, or changes level.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Apply Bank interaction setting to direct bankers",
+      "details": "Bankers that open the bank directly without a gossip window now follow the General \u003e Interactions Bank setting (Open and Close, Open Only, Leave Alone) and update bag interaction state.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Evaluate Search Rule category queries on own category",
+      "details": "In Categories \u003e Search Rule, Search Results and cursor suggestions now evaluate category queries against each item's own category instead of its displayed section, matching saved rule evaluation even when Recent Items or Show Bags is active.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Show invalid search when a Search Rule fails to parse",
+      "details": "Typing a Search Rule that fails to parse in Categories \u003e Search Rule now displays Search Results (invalid search) and disables Apply Search Rule instead of displaying 0 results. Saved rules that fail to parse also display invalid search when selected.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Match nothing on rarity %= instead of raising an error",
+      "details": "Entering rarity %= or a bare ! after rarity in a search box or Search Rule now matches no items instead of raising a Lua error that blocked bag refreshes and prevented newly looted items from appearing.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Exclude crafted item lines when checking recipe tooltips",
+      "details": "Recipe tooltips on Retail no longer use the embedded crafted item's Already known or Toy lines when marking the recipe itself for Hide Known Items, Toy status, or known searches across bags, the guild bank, and the vendor.",
+      "clients": [
+        "Retail"
+      ]
+    },
+    {
+      "category": "Fixed",
+      "title": "Skin BetterBags Next buttons when classic theme skips Masque",
+      "details": "Masque now skins BetterBags Next item, Food \u0026 Drink, vendor, and guild bank buttons even when the saved classic Bag Theme disables Masque. Switching back to a classic theme without Masque also restores the classic theme's style over Masque's default skin.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Remove Masque skin from bag slot buttons under ElvUI theme",
+      "details": "Switching the classic Bag Theme to the classic ElvUI theme (or another theme without Masque) now removes classic bag slot buttons from their Masque groups immediately instead of leaving their Masque skin active until a UI reload.",
+      "clients": []
+    },
+    {
+      "category": "Fixed",
+      "title": "Show Enable Enter to Make Category in BetterBags Next",
+      "details": "Displays the Enable Enter to Make Category toggle under General \u003e Search when BetterBags Next is active, and shows the Enter-to-create hint in search boxes only when that setting is on and the box contains text.",
+      "clients": []
+    }
+  ]
+}
