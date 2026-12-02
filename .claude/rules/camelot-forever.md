@@ -6,6 +6,8 @@ paths:
   - "bags/bank.lua"
   - "frames/bankslots.lua"
   - "frames/item.lua"
+  - "frames/bagbutton.lua"
+  - "next/guildbutton.lua"
   - "data/equipmentsets.lua"
   - "spec/core/forever_spec.lua"
   - "spec/core/constants_spec.lua"
@@ -454,9 +456,11 @@ was mutation-tested.
 ## 11. What the launch build changed in Blizzard's container item buttons (1.60.1.70790)
 
 Two changes broke BetterBags at login on launch day, one after the other (§11a, §11b), and a third threw a theme's icon
-crop away on every draw (§11c); all are fixed for Forever only (asked: "make sure this only runs on forever"). Checked for
-more: every template BetterBags names exists on 70790 except the one in §11b, and no Blizzard function BetterBags calls
-was removed between 70532 and 70790. §11d lists what the review found from source and nobody has seen.
+crop away on every draw (§11c); all were first fixed for Forever only (asked: "make sure this only runs on forever"). Live
+retail 12.1.7 (71235, 2026-12-01) shipped the same three changes, and since then every fix applies on both retail-family
+clients (§11e). Checked for more: every template BetterBags names exists on 70790 except the one in §11b, and no Blizzard
+function BetterBags calls was removed between 70532 and 70790. §11d lists what the review found from source and nobody
+has seen.
 
 ### 11a. `Initialize` takes the container
 
@@ -474,23 +478,23 @@ a button's texture is set to none. The old `Initialize`'s combined-bags backgrou
   backpack slot, so no item button was made.
 - **The fix** (`initializeSlotButton`, `frames/item.lua`): Blizzard's `Initialize` still runs, for the clickable
   button and the decoration (asked: letting Blizzard's code run, which is sensitive to taint, rather than doing its work
-  ourselves). On Forever (`addon.isForever`) it is handed the slot's holder (`item.frame`), the buttons' parent, as the
-  container: the holder already answers `IsCombinedBagContainer` false and `GetID` with the bag, the two things live
-  retail's `Initialize` asked its parent. Everywhere else it gets `(bag, slot)`, and Classic's buttons, which have no
+  ourselves). Every button that has `Initialize` (live retail 12.1.7 and Forever) is handed the slot's holder
+  (`item.frame`), the buttons' parent, as the container: the holder already answers `IsCombinedBagContainer` false and
+  `GetID` with the bag, the two things retail 12.1.5's `Initialize` asked its parent. Classic's buttons, which have no
   `Initialize`, get `SetID` and `bagID`.
-- **Forever only, as asked.** PTR 12.1.7 (70740) already has the same `Initialize(containerFrame, bag, slot)`, so live
-  retail will need the same call once 12.1.7 ships; that client is not handled yet.
-- **The mock** (`spec/helpers/wow_mocks.lua`): `__mockContainerItemButtons("forever")` gives item buttons 70790's
-  `Initialize`, `IsCombined`, Forever's `ShouldUseBagIconForEmptySlot` and `GetItemButtonBackgroundTexture`;
-  `"live"` (the default) puts 12.1.5's back. The whole-addon helper's Forever client uses it
-  (`spec/helpers/whole_addon.lua`). The mock's `SetID` now raises the client's error for a missing id
-  (`SimpleFrameAPIDocumentation`: `id` is a number, not nilable), which it took silently before.
+- **Forever only at first, as asked; live retail since 12.1.7** (§11e).
+- **The mock** (`spec/helpers/wow_mocks.lua`): item buttons have 12.1.7's and 70790's `Initialize`, `IsCombined` and
+  `GetItemButtonBackgroundTexture`, and `ShouldUseBagIconForEmptySlot` returning false (Mainline);
+  `__mockContainerItemButtons("forever")` swaps in Forever's `ShouldUseBagIconForEmptySlot` (`IsCombined`), `"live"`
+  (the default) puts Mainline's back. The whole-addon helper's Forever client uses it (`spec/helpers/whole_addon.lua`).
+  The mock's `SetID` raises the client's error for a missing id (`SimpleFrameAPIDocumentation`: `id` is a number, not
+  nilable).
 
-Coverage: `spec/frames/item_spec.lua` ("setting up a slot's buttons (Blizzard's Initialize)": every slot's buttons at
-login on Forever, the holder as both buttons' container and not combined, no container on live retail), and on the whole
-addon every Forever start (`spec/integration/bag_switch_spec.lua`, `spec/integration/empty_slot_spec.lua`), which failed
-with the reported error before the fix. Mutation-tested (3 mutations: no container on Forever, the holder on retail, the
-Forever check dropped; each caught).
+Coverage: `spec/frames/item_spec.lua` ("setting up a slot's buttons (Blizzard's Initialize)", on live retail and on WoW:
+Forever: every slot's buttons at login, the holder as both buttons' container and not combined),
+`spec/frames/item_classic_spec.lua` ("points a retail button at a slot through its Initialize": the holder first), and on
+the whole addon every start (`spec/integration/bag_switch_spec.lua`, `spec/integration/empty_slot_spec.lua`), which
+failed with the reported error before each fix. Mutation-tested (§11e).
 
 ### 11b. No `ItemSlotBackgroundCombinedBagsTemplate`
 
@@ -504,19 +508,18 @@ cropped to 0.64453125, 0.7890625, 0.42578125, 0.498046875) from `Mainline/Contai
   `BetterBagsItemButton50Decoration:CreateTexture(): Couldn't find inherited node "ItemSlotBackgroundCombinedBagsTemplate"`,
   from `itemFrame:CreateDecoration` at login. The Show Bags panel's bag buttons (`BagButtonFrame:_DoCreate`) made the same
   texture.
-- **The fix:** on Forever the decoration's and the bag button's `ItemSlotBackground` is a plain texture (BACKGROUND, -6,
-  hidden, as the template made it) drawing `bags-item-slot64`; retail keeps the template. BetterBags Next's guild bank
-  slots (`next/guildbutton.lua`), which draw the old file themselves and so raised nothing, draw the atlas on Forever
-  too, so an empty slot looks the same in the bags and the guild bank (CLAUDE.md, "UI Consistency"). A theme's
-  `EmptySlot` style (sonata.md §3a) restyles the texture and puts the atlas back when it leaves.
-- **The mock:** `__mockContainerItemButtons("forever")` also makes `CreateTexture` raise the client's error for that
-  template (`missingTextureTemplates`).
+- **The fix:** on retail (live 12.1.7 and Forever) the decoration's and the bag button's `ItemSlotBackground` is a plain
+  texture (BACKGROUND, -6, hidden, as the template made it) drawing `bags-item-slot64`. BetterBags Next's guild bank
+  slots (`next/guildbutton.lua`), which drew the old file themselves and so raised nothing, draw the atlas on retail
+  too, so an empty slot looks the same in the bags and the guild bank (CLAUDE.md, "UI Consistency"); their
+  `UI-Bag-Components` constants are gone. A theme's `EmptySlot` style (sonata.md §3a) restyles the texture and puts the
+  atlas back when it leaves.
+- **The mock:** `CreateTexture` raises the client's error for that template (`missingTextureTemplates`) on both clients.
 - **Not seen in game:** how `bags-item-slot64` looks behind BetterBags' empty slots and under a theme's empty slot art.
 
 Coverage: `spec/frames/item_spec.lua` (the decoration's background on live and on Forever), `spec/frames/bagbutton_spec.lua`
-("its empty slot background"), `spec/next/guildbutton_spec.lua` ("Forever's empty slot atlas on WoW: Forever"), and the
-whole-addon Forever starts. Mutation-tested (3 mutations, one per file: each caught, the decoration's and the bag
-button's by the whole-addon starts too).
+("its empty slot background", both clients), `spec/next/guildbutton_spec.lua` ("the empty container slot atlas", both
+clients), and the whole-addon starts. Mutation-tested (§11e).
 
 ### 11c. `SetItemButtonTexture` resets the icon's crop
 
@@ -528,15 +531,16 @@ so on Forever the first full draw threw it away: the classic ElvUI theme (no Mas
 themes that crop their icons, wherever Masque does not skin the buttons; guild bank buttons the same.
 
 - **The fix:** `SonataElements:DrawItemIcon(decoration)` puts back the crop the decoration's style gave its icon (nothing
-  for a decoration no style drew). On Forever it runs right after every icon draw: the item buttons' five
-  (`setIcon`, `frames/item.lua`: an item's icon, a free slot's on both clients, a reset's) and the guild bank buttons'
-  item icon (`next/guildbutton.lua`). Masque still re-skins after it (`item/Updated`, `guild/Updated`), so its crop wins
-  where it skins.
-- **Not on live retail** (asked: Forever only), though PTR 12.1.7 has the same reset.
+  for a decoration no style drew). On retail (`addon.isRetail`: live 12.1.7 and Forever) it runs right after every icon
+  draw: the item buttons' five (`setIcon`, `frames/item.lua`: an item's icon, a free slot's on both clients, a reset's)
+  and the guild bank buttons' item icon (`next/guildbutton.lua`). Masque still re-skins after it (`item/Updated`,
+  `guild/Updated`), so its crop wins where it skins.
+- **Not on Classic**, whose `SetItemButtonTexture` leaves the coordinates as they were (no reset on the classic,
+  classic_era, classic_anniversary or classic_titan branches).
 
 Coverage: `spec/sonata/elements_spec.lua` ("an icon's crop after a draw (DrawItemIcon)"), `spec/frames/item_spec.lua`
-("drawing an icon (Blizzard's SetItemButtonTexture)": every draw followed by the crop on Forever, none on live),
-`spec/next/guildbutton_spec.lua` (the guild icon both ways). Mutation-tested (3 mutations, each caught).
+("drawing an icon (Blizzard's SetItemButtonTexture)": every draw followed by the crop on live retail and on Forever, none
+on Classic), `spec/next/guildbutton_spec.lua` (the guild icon on all three). Mutation-tested (§11e).
 
 ### 11d. Reported by the review, not built for (from source only, not seen in a client)
 
@@ -548,6 +552,43 @@ Coverage: `spec/sonata/elements_spec.lua` ("an icon's crop after a draw (DrawIte
 - **An icon mask:** 70790 masks every `ItemButton`'s icon, normal and pushed textures with `common-iconmask`
   (`Shared/ItemButtonTemplate.xml`, `PostOnLoad`); its shape is not in the source. It may clip an inset or cropped icon's
   corners, or a Masque skin's.
+- Live retail 12.1.7 has both (`ContainerFrame.lua` 1664-1667, `Shared/ItemButtonTemplate.xml` line 19); neither is
+  built for there either.
+
+### 11e. Live retail 12.1.7 (71235) shipped the same changes
+
+Reported on patch day, 2026-12-01, at login: `ContainerFrame.lua:1889: bad argument #1 to 'SetID' (Usage:
+self:SetID(id))` from `initializeSlotButton` in `itemFrame:OnEnable`, §11a's failure on live. 12.1.7's
+`Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua` has `Initialize(containerFrame, bag, slot)` (1885-1892), `IsCombined`
+(1881) and `GetItemButtonBackgroundTexture` returning `bags-item-slot64` (1981-1988); its `ContainerFrame.xml` has no
+`ItemSlotBackgroundCombinedBagsTemplate`; its `SetItemButtonTexture_Base` resets the icon's coordinates (77-97). The one
+difference from Forever: Mainline's `ShouldUseBagIconForEmptySlot` returns false, where Forever's `Camelot/
+ContainerFrame.lua` returns `IsCombined()`; the holder answers not combined, so both draw `bags-item-slot64`.
+
+- **The fix:** §11a-c's gates went from `addon.isForever` to the client's own shape: `initializeSlotButton` hands the
+  holder to any `Initialize`, and the empty slot atlas and the crop apply on `addon.isRetail`. Retail 12.1.5's branches
+  (the two-argument `Initialize`, the template, the guild bank's `UI-Bag-Components`) were removed: no client has them.
+  Tested in game on live 12.1.7 by the user on 2026-12-01: the bags load and work (PR #1416).
+- **Checked for more** (UI source, `origin/ptr2` 12.1.5.70340 against `origin/live` 12.1.7.71235): of the Blizzard
+  functions, mixin methods and virtual templates 12.1.7 removed, BetterBags names only
+  `ItemSlotBackgroundCombinedBagsTemplate`; of the functions whose parameters changed, BetterBags calls only
+  `ContainerFrameItemButtonMixin:Initialize` (the others, such as `TabSystemMixin:AddTab` and `MapCanvasMixin:ResetZoom`,
+  share a name with BetterBags' own methods). 12.1.7 also moved `BankFrame`'s panel registration out of
+  `UIPanelWindows.lua` into `Blizzard_UIPanels_Game/BankFrameRegistration.lua` (`RegisterUIPanel`, the same
+  `area = "left", pushable = 6, width = 425`); `next/uipanels.lua` reads `UIPanelWindows` at run time, which that fills,
+  so only the spec harness changed (next-uipanels.md §27f).
+- **The mock's default client is live 12.1.7** (§11a, "The mock"). The whole-addon helper's `SetItemButtonTexture`
+  (`spec/helpers/whole_addon.lua`) resets the icon's coordinates, as both clients' does.
+- **Found by the bug review, fixed:** the classic bags' bag slot buttons under a Masque skin that crops icons lost the
+  crop on their first redraw (the reset, and Masque's `AddButton` returning for a member); `bagbutton/Updated` now
+  re-skins a recorded button (masque.md §2). It was there on Forever since 70790. The uipanels harness registered
+  Forever's bank 425 wide; Forever's is 560 (next-uipanels.md §27f).
+- **Left as is:** no spec draws an icon through a client-faithful `SetItemButtonTexture` and reads the final
+  coordinates. The crop is covered in two parts: the order specs (a `DrawItemIcon` after every icon draw) and
+  `elements_spec`'s `DrawItemIcon` reading the coordinates it sets. The item buttons' mock gives every `ItemButton`
+  `ContainerFrameItemButtonMixin`'s methods, which a plain `ItemButton` (bag slot, guild bank) does not have.
+- Mutation-tested: six mutations, each caught by the specs above (the two-argument `Initialize` off Forever, the crop,
+  the decoration's template, the bag button's atlas, the guild button's crop and atlas, each put back to Forever only).
 
 ## 12. Still pending (not yet done)
 

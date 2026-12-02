@@ -121,6 +121,7 @@ describe("NextGuildButton", function()
       table.insert(calls.registered, { kind = kind, element = element })
     end)
     override(stubs.elements, "DrawItemQuality", function() return false end)
+    override(stubs.elements, "DrawItemIcon", function() end)
     override(stubs.elements, "DrawItemQuest", function(_, button, questInfo)
       calls.quest = calls.quest or {}
       table.insert(calls.quest, { button = button, questInfo = questInfo })
@@ -296,18 +297,24 @@ describe("NextGuildButton", function()
   -- Blizzard's guild bank draws a slot with SetItemButtonTexture, SetItemButtonCount,
   -- SetItemButtonDesaturated (locked) and SetItemButtonQuality (GuildBankFrameMixin:Update).
   describe("drawing a guild item", function()
-    -- WoW: Forever 1.60.1.70790's SetItemButtonTexture resets the icon's texture coordinates (Mainline/
-    -- ItemButtonTemplate.lua, SetItemButtonTexture_Base), so the theme's icon crop is put back after it there.
-    for _, forever in ipairs({ true, false }) do
-      it(forever and "puts the style's icon crop back after drawing its icon on WoW: Forever"
-          or "leaves its icon's crop to its style on live retail", function()
-        override(addon, "isForever", forever)
+    -- WoW: Forever 1.60.1.70790's and live 12.1.7's SetItemButtonTexture reset the icon's texture coordinates
+    -- (Mainline/ItemButtonTemplate.lua, SetItemButtonTexture_Base), so the theme's icon crop is put back after it there;
+    -- the Classic clients' do not.
+    for _, client in ipairs({
+      { name = "live retail", retail = true, forever = false, crop = true },
+      { name = "WoW: Forever", retail = true, forever = true, crop = true },
+      { name = "Classic", retail = false, forever = false, crop = false },
+    }) do
+      it((client.crop and "puts the style's icon crop back after drawing its icon on "
+          or "leaves its icon's crop to its style on ") .. client.name, function()
+        override(addon, "isRetail", client.retail)
+        override(addon, "isForever", client.forever)
         local order = {}
         override(_G, "SetItemButtonTexture", function(button, texture) table.insert(order, { "texture", button, texture }) end)
         override(stubs.elements, "DrawItemIcon", function(_, button) table.insert(order, { "crop", button }) end)
         local b = guildButton:GetButton(ctx, "1002_7")
         b:SetItemFromData(ctx, item())
-        if forever then
+        if client.crop then
           assert.are.same({ { "texture", b.button, 135232 }, { "crop", b.button } }, order)
         else
           assert.are.same({ { "texture", b.button, 135232 } }, order)
@@ -641,26 +648,22 @@ describe("NextGuildButton", function()
       assert.is_false(b.button.IconBorder:IsShown())
     end)
 
-    it("draws the bags' empty slot art: Blizzard's slot background on retail", function()
-      local b = guildButton:GetButton(ctx, "1002_9")
-      b:SetFreeSlots(ctx, free({ individual = true }), 1, true)
-      assert.is_true(b.slotBackground:IsShown())
-      assert.are.equal("Interface\\ContainerFrame\\UI-Bag-Components", b.slotBackground:GetTexture())
-      b:SetItemFromData(ctx, item())
-      assert.is_false(b.slotBackground:IsShown())
-    end)
-
-    -- WoW: Forever 1.60.1.70790 removed that art from its UI (Mainline/ContainerFrame.xml's
-    -- ItemSlotBackgroundCombinedBagsTemplate) and draws an empty container slot in the bags-item-slot64 atlas.
-    it("draws the bags' empty slot art: Forever's empty slot atlas on WoW: Forever", function()
-      override(addon, "isForever", true)
-      local b = guildButton:GetButton(ctx, "1002_9")
-      b:SetFreeSlots(ctx, free({ individual = true }), 1, true)
-      assert.is_true(b.slotBackground:IsShown())
-      assert.are.equal("bags-item-slot64", b.slotBackground:GetAtlas())
-      assert.is_nil(b.slotBackground:GetTexture())
-      assert.are.same({ 0, 0, 0, 1, 1, 0, 1, 1 }, { b.slotBackground:GetTexCoord() })
-    end)
+    -- WoW: Forever 1.60.1.70790 and live 12.1.7 removed the combined bags' slot art from their UI
+    -- (Mainline/ContainerFrame.xml's ItemSlotBackgroundCombinedBagsTemplate) and draw an empty container slot in the
+    -- bags-item-slot64 atlas.
+    for _, client in ipairs({ { name = "live retail", forever = false }, { name = "WoW: Forever", forever = true } }) do
+      it("draws the bags' empty slot art: the empty container slot atlas on " .. client.name, function()
+        override(addon, "isForever", client.forever)
+        local b = guildButton:GetButton(ctx, "1002_9")
+        b:SetFreeSlots(ctx, free({ individual = true }), 1, true)
+        assert.is_true(b.slotBackground:IsShown())
+        assert.are.equal("bags-item-slot64", b.slotBackground:GetAtlas())
+        assert.is_nil(b.slotBackground:GetTexture())
+        assert.are.same({ 0, 0, 0, 1, 1, 0, 1, 1 }, { b.slotBackground:GetTexCoord() })
+        b:SetItemFromData(ctx, item())
+        assert.is_false(b.slotBackground:IsShown())
+      end)
+    end
 
     it("draws the bags' empty slot art: the backpack's empty slot on Classic", function()
       addon.isRetail = false

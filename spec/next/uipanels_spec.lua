@@ -63,6 +63,15 @@ local GUILD_BANK = {
   Mists = "Interface/AddOns/Blizzard_GuildBankUI/TBC/Blizzard_GuildBankUI.lua",
 }
 
+-- A mainline client's bank frame registers itself with RegisterUIPanel as Blizzard_UIPanels_Game loads (live 12.1.7,
+-- Forever), at the width Forever's Camelot/BankFrame.lua sets before it (Blizzard_UIPanels_Game.toc); a classic client's
+-- is in the manager's UIPanelWindows.lua.
+local BANK_REGISTRATION = "Interface/AddOns/Blizzard_UIPanels_Game/BankFrameRegistration.lua"
+local BANK = {
+  Retail = {},
+  Forever = { widthOverride = "Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua" },
+}
+
 -- A classic client's Character pane registers itself in its own addon, by game type (Blizzard_CharacterFrame.toc);
 -- retail's is in the manager's UIPanelWindows.lua.
 local CHARACTER = {
@@ -144,6 +153,12 @@ describe("NextUIPanels", function()
     end
     for name in pairs(SIZES) do
       blizzardFrame(name)
+    end
+    if BANK[client] then
+      if BANK[client].widthOverride then
+        blizzard.Assign(client, BANK[client].widthOverride, "bankFrameWidthOverride")
+      end
+      blizzard.Run(client, BANK_REGISTRATION)
     end
     panels:Init()
     uiPanels:Init()
@@ -521,6 +536,16 @@ describe("NextUIPanels", function()
       open(vendor)
       ShowUIPanel(CharacterFrame)
       assert.are.equal(style.BODY_WIDTH + reach() + 16, blizzard.Left(CharacterFrame))
+    end)
+
+    -- Forever's Camelot/BankFrame.lua sets bankFrameWidthOverride = 560 before BankFrameRegistration.lua registers the
+    -- bank frame with it (Blizzard_UIPanels_Game.toc).
+    it("gives a stand-in back the width Blizzard registered for it", function()
+      ShowUIPanel(BankFrame)
+      open(bank)
+      assert.are_not.equal(560, BankFrame:GetAttribute("UIPanelLayout-width"))
+      close(bank)
+      assert.are.equal(560, BankFrame:GetAttribute("UIPanelLayout-width"))
     end)
   end)
 

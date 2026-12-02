@@ -160,6 +160,30 @@ function M.Register(name, path, frameName)
   UIPanelWindows[frameName] = assert(loadstring("return " .. entry))()
 end
 
+-- Assign sets a global to the number a client's file assigns it at its top level (`bankFrameWidthOverride = 560;` in
+-- Forever's Camelot/BankFrame.lua, which loads before BankFrameRegistration.lua reads it), read from path on its branch,
+-- for a file the specs cannot run whole.
+---@param name string A client, as for Load.
+---@param path string
+---@param global string
+function M.Assign(name, path, global)
+  local client = assert(uiSource.CLIENTS[name], "no client " .. tostring(name))
+  local source = assert(read(client, { path })[path], client.branch .. " has no " .. path)
+  local value = ("\n" .. source):match("\n" .. global .. "%s*=%s*(%-?[%d%.]+)")
+  assert(value, path .. " on " .. client.branch .. " assigns no " .. global)
+  rawset(_G, global, tonumber(value))
+end
+
+-- Run runs a file from path on a client's branch that registers a panel with the manager's RegisterUIPanel
+-- (Blizzard_UIPanels_Game/BankFrameRegistration.lua on live 12.1.7 and Forever), once the frames it names exist.
+---@param name string A client, as for Load.
+---@param path string
+function M.Run(name, path)
+  local client = assert(uiSource.CLIENTS[name], "no client " .. tostring(name))
+  local source = assert(read(client, { path })[path], client.branch .. " has no " .. path)
+  assert(loadstring(source, "@" .. client.branch .. ":" .. path))()
+end
+
 -- Left returns where a panel the manager placed sits from the screen's left edge, in UIParent's units: it anchors each
 -- one's TOPLEFT to UIParent's at its offset divided by the frame's scale (UpdateUIPanelPositions).
 ---@param frame Frame

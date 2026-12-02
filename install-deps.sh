@@ -33,7 +33,7 @@ checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceConsole-3.0 ./libs/AceCo
 checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceDB-3.0 ./libs/AceDB-3.0
 checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceDBOptions-3.0 ./libs/AceDBOptions-3.0
 checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceEvent-3.0 ./libs/AceEvent-3.0
-# checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceGUI-3.0 ./libs/AceGUI-3.0
+checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceGUI-3.0 ./libs/AceGUI-3.0
 checkout_svn https://repos.wowace.com/wow/ace3/trunk/AceHook-3.0 ./libs/AceHook-3.0
 clone_git https://github.com/tekkub/libdatabroker-1-1 ./libs/LibDataBroker-1.1
 clone_git https://github.com/wagoio/WagoAnalyticsShim.git ./libs/WagoAnalytics

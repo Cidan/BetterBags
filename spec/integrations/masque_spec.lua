@@ -311,6 +311,18 @@ describe("Masque integration", function()
       assert.are.same({ "skin", "unskin", "skin" }, groups["Backpack"].log)
     end)
 
+    -- Live retail 12.1.7's and Forever's SetItemButtonTexture reset the icon's texture coordinates on every draw
+    -- (Blizzard_ItemButton/Mainline/ItemButtonTemplate.lua, SetItemButtonTexture_Base), and Masque sets a skin's icon crop
+    -- only as it skins (Core/Regions/Icon.lua), and AddButton returns for a button already in the group: a drawn bag slot
+    -- button is skinned again, as an item button is.
+    it("skins a bag slot button again each time it is drawn", function()
+      local bag = bagSlotButton(const.BAG_KIND.BACKPACK)
+      draw(bag)
+      draw(bag)
+      assert.is_true(groups["Backpack"].Buttons[bag.frame])
+      assert.are.same({ "skin", "skin" }, groups["Backpack"].log)
+    end)
+
     it("does not take a cleared bag slot button out of its group a second time", function()
       local bag = bagSlotButton(const.BAG_KIND.BACKPACK)
       draw(bag)
