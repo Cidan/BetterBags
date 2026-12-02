@@ -1,16 +1,28 @@
 {
-  "id": 1796226336,
+  "id": 1796226324,
   "version": "v0.9.7",
-  "channel": "alpha",
+  "channel": "release",
   "date": "2026-12-02",
-  "from": "391edc9350d8cbf95b12bd1fa7da2e5e3df4a28b",
-  "to": "1415b4b4d39edc7dee9e8015fdbe2b92bb82ea9d",
-  "headline": "Fixed an error on Retail that prevented using items by right-clicking them in BetterBags bags.",
+  "from": "v0.9.6",
+  "to": "v0.9.7",
+  "headline": "Restores Full Size Bags title-click panel chaining and companion interactions, and fixes an item right-click error on Retail.",
   "entries": [
     {
+      "category": "New",
+      "title": "Full Size Bags title-click panel chaining",
+      "details": "In Full Size Bags, left-clicking a panel title slides Backpack and an open Bank, Vendor, or Guild Bank panel together, returns a panel to its edge, or moves both across. Narrow screens display a notice, chained panels draw a far-edge feather, and Blizzard UI panels open past a left-chained Backpack.",
+      "clients": []
+    },
+    {
+      "category": "New",
+      "title": "Interactions option on Bank, Vendor, and Guild Bank",
+      "details": "The interactions option is restored on Bank, Vendor, and Guild Bank. A companion panel chained beside a closed Backpack remains out of view for up to 0.25 s until Backpack opens, unless every interaction for that companion is set to Leave Alone.",
+      "clients": []
+    },
+    {
       "category": "Fixed",
-      "title": "Right-clicking items to use them no longer fails",
-      "details": "On live retail 12.1.7, right-clicking an item in a BetterBags bag to use it no longer triggers a protected action error. Items can be used directly from BetterBags bags again.",
+      "title": "Protected function error when right-clicking items",
+      "details": "On Retail 12.1.7, right-clicking items in BetterBags bags no longer raises a protected function error, so players can use items from bags.",
       "clients": [
         "Retail"
       ]
