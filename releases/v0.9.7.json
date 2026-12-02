@@ -1,0 +1,19 @@
+{
+  "id": 1796226336,
+  "version": "v0.9.7",
+  "channel": "alpha",
+  "date": "2026-12-02",
+  "from": "391edc9350d8cbf95b12bd1fa7da2e5e3df4a28b",
+  "to": "1415b4b4d39edc7dee9e8015fdbe2b92bb82ea9d",
+  "headline": "Fixed an error on Retail that prevented using items by right-clicking them in BetterBags bags.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Right-clicking items to use them no longer fails",
+      "details": "On live retail 12.1.7, right-clicking an item in a BetterBags bag to use it no longer triggers a protected action error. Items can be used directly from BetterBags bags again.",
+      "clients": [
+        "Retail"
+      ]
+    }
+  ]
+}
