@@ -27,6 +27,8 @@ local items = StubBetterBagsModule("Items")
 local search = StubBetterBagsModule("Search")
 local completion = StubBetterBagsModule("SearchCompletion")
 local settings = StubBetterBagsModule("NextSettings")
+-- The real parser: whether a typed rule parses is the parser's answer, never the Search stub's.
+LoadBetterBagsModule("util/query.lua")
 for _, m in ipairs({ { "Sort", "util/sort.lua" }, { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
   { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
   { "NextButton", "next/controls/button.lua" }, { "NextToggle", "next/controls/toggle.lua" },
@@ -301,8 +303,10 @@ describe("NextSettingsCategories", function()
     -- The category BetterBags gives an item no category takes (Items:BuiltInCategory): the one it shows in, unless the
     -- spec says otherwise (an item shown in a category of yours, in Recent Items or a gear set).
     override(items, "BuiltInCategory", function(_, data) return data.itemInfo.blizzard or data.itemInfo.category end)
+    -- As the real one: a rule that does not parse matches nothing (QueryParser:Query returns nil) and raises no error;
+    -- one that parses can raise as it is evaluated (Search:isRarity on an operator it lacks).
     override(search, "Search", function(_, query)
-      if query == "broken (" then error("unexpected end") end
+      if query == "rarity %= rare" then error("Unknown operator: %=") end
       if query == "type = consumable" then return matches end
       if query == "ore" then return { ["0_4"] = true } end
       -- As the bags' search box: nothing typed filters nothing.
@@ -1512,9 +1516,44 @@ describe("NextSettingsCategories", function()
       typed("broken (")
       assert.are.equal("Search Results (invalid search)", tab.results:GetText())
       assert.are.same({}, ids(tab.grid))
+      typed("ore")
+      typed("rarity %= rare")
+      assert.are.equal("Search Results (invalid search)", tab.results:GetText(), "one that raises as it is evaluated")
+      assert.are.same({}, ids(tab.grid))
       typed("")
       assert.are.equal("Search Results (0 results)", tab.results:GetText(), "no search rule matches nothing")
       assert.are.same({}, ids(tab.grid))
+    end)
+
+    -- Issue #1348: a rule that does not parse matched nothing and raised no error, so it showed 0 results and Apply
+    -- Search Rule saved it, its category then empty.
+    it("shows a rule that does not parse as an invalid search, which Apply Search Rule cannot save", function()
+      for _, rule in ipairs({ "name =", "(rarity = rare AND", "alpha NOT beta", ")", "level > min(1," }) do
+        typed(rule)
+        assert.are.equal("Search Results (invalid search)", tab.results:GetText(), rule)
+        assert.are.same({}, ids(tab.grid), rule)
+        assert.is_false(tab.apply.frame:IsEnabled(), rule)
+        click(tab.apply)
+        assert.are.equal(0, #updates(), rule)
+      end
+      typed("(rarity = rare")
+      assert.are.equal("Search Results (0 results)", tab.results:GetText(), "a missing ) at the end is forgiven")
+      assert.is_true(tab.apply.frame:IsEnabled())
+    end)
+
+    it("shows a saved rule that does not parse as an invalid search, and removes it when the field is cleared", function()
+      editor.selected = "Midnight"
+      tab:Refresh(ctx())
+      filters.Potions.searchCategory = { query = "name =" }
+      editor.selected = "Potions"
+      tab:Refresh(ctx())
+      assert.are.equal("name =", tab.rule:GetText())
+      assert.are.equal("Search Results (invalid search)", tab.results:GetText())
+      assert.is_false(tab.apply.frame:IsEnabled())
+      typed("")
+      assert.is_true(tab.apply.frame:IsEnabled())
+      click(tab.apply)
+      assert.are.same({ "UpdateCategory", "Potions", { rule = "" } }, updates()[1])
     end)
 
     -- Issue #1349: the preview read the category each item is shown in, where a saved rule reads its own.

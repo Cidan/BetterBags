@@ -21,6 +21,9 @@ local items = addon:GetModule('Items')
 ---@class Search: AceModule
 local search = addon:GetModule('Search')
 
+---@class QueryParser: AceModule
+local QueryParser = addon:GetModule('QueryParser')
+
 ---@class SearchCompletion: AceModule
 local completion = addon:GetModule('SearchCompletion')
 
@@ -1891,11 +1894,15 @@ function ruleTabProto:Refresh(ctx)
 end
 
 -- matchesOf returns the items in your bags a search matches as a saved rule matches them (Search:Rules: the
--- category field is each item's own category), or nil for a search with a mistake.
+-- category field is each item's own category), or nil for a search with a mistake: one that does not parse
+-- (Search:Search matches nothing for it and raises no error) or that raises an error as it is evaluated.
 ---@private
 ---@param query string
 ---@return table[]?
 function ruleTabProto:matchesOf(query)
+  if QueryParser:Query(query) == nil then
+    return nil
+  end
   local rules = search:Rules()
   local ok, found = pcall(rules.Search, rules, query)
   if not ok then
