@@ -1,0 +1,17 @@
+{
+  "id": 1796173672,
+  "version": "v0.9.5-27-gbbc577d",
+  "channel": "alpha",
+  "date": "2026-12-02",
+  "from": "b30e85a2b100e076cfe8850575d69e382ebe84bf",
+  "to": "bbc577dd7ee57b3a9c6db77eb4ef54c61d40be9c",
+  "headline": "Fixed Lua errors when using rarity %= or rarity ! in bag searches and category rules.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "rarity %= and rarity ! searches match nothing without error",
+      "details": "Searching with rarity %= or a bare ! (such as rarity ! 3) in the bag search box or a category rule now matches no items instead of raising a Lua error. Looted items now display normally while rarity %= is in the search box or a saved rule, and the search help article no longer describes the error.",
+      "clients": []
+    }
+  ]
+}
