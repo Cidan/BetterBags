@@ -1,0 +1,43 @@
+{
+  "id": 1796179825,
+  "version": "v0.9.5-29-gbc906b5",
+  "channel": "alpha",
+  "date": "2026-12-02",
+  "from": "c7befae164757777e38710f19b8423155f7e397e",
+  "to": "bc906b5a2cb8ff610c202dc79d2271e393fa014f",
+  "headline": "Fixed Retail 12.1.7 login errors, empty slot backgrounds, and icon cropping.",
+  "entries": [
+    {
+      "category": "Fixed",
+      "title": "Fix login error preventing item button creation",
+      "details": "Fixed a login error in Retail patch 12.1.7 that prevented item buttons from being created.",
+      "clients": [
+        "Retail"
+      ]
+    },
+    {
+      "category": "Fixed",
+      "title": "Fix empty slot background errors on Retail",
+      "details": "Item slots, bag slot buttons, and guild bank slots now display the standard empty slot background on Retail instead of raising an error in patch 12.1.7.",
+      "clients": [
+        "Retail"
+      ]
+    },
+    {
+      "category": "Fixed",
+      "title": "Restore theme icon crops on Retail",
+      "details": "Theme icon crops are now reapplied after every item icon draw on Retail.",
+      "clients": [
+        "Retail"
+      ]
+    },
+    {
+      "category": "Fixed",
+      "title": "Restore Masque icon crops on bag slot buttons",
+      "details": "Masque skinning is now reapplied to bag slot buttons on update so Masque icon crops are not removed on redraw in Retail 12.1.7.",
+      "clients": [
+        "Retail"
+      ]
+    }
+  ]
+}
